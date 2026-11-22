@@ -1,0 +1,75 @@
+{% load i18n static storefront_tags %}
+<footer class="site-footer jm-footer an-footer">
+  <div class="container">
+    <div class="an-footer__grid">
+      <div class="an-footer__brand">
+        <a href="{% url 'cms:homepage' %}" class="an-footer__logo">
+          <img src="{% if site_settings.logo %}{{ site_settings.logo.url }}{% else %}{% static 'img/annoor-logo.png' %}{% endif %}" alt="" width="36" height="36">
+          <span>{{ site_settings.site_name|default:"AnNoor" }}</span>
+        </a>
+        <p class="an-footer__tagline">{% trans "The UAE marketplace for many trusted stores, one cart." %}</p>
+        <ul class="an-footer__badges" role="list">
+          <li>{% trans "Cash on Delivery" %}</li>
+          <li>{% trans "Verified UAE sellers" %}</li>
+        </ul>
+        <div class="an-footer__social">
+          {% if site_settings.facebook_url %}<a href="{{ site_settings.facebook_url }}" rel="noopener">Facebook</a>{% endif %}
+          {% if site_settings.instagram_url %}<a href="{{ site_settings.instagram_url }}" rel="noopener">Instagram</a>{% endif %}
+          {% if site_settings.twitter_url %}<a href="{{ site_settings.twitter_url }}" rel="noopener">Twitter</a>{% endif %}
+        </div>
+      </div>
+
+      <nav aria-label="{% trans 'Shop' %}">
+        <h6>{% trans "Shop" %}</h6>
+        <a href="{% url 'catalog:plp' %}">{% trans "All Products" %}</a>
+        <a href="{% url 'vendors:stores' %}">{% trans "All Stores" %}</a>
+        <a href="{% url 'catalog:plp' %}?deals=1">{% trans "Deals" %}</a>
+        <a href="{% url 'catalog:plp' %}?new_arrival=1">{% trans "New Arrivals" %}</a>
+        <a href="{% url 'catalog:plp' %}?bestseller=1">{% trans "Best Sellers" %}</a>
+      </nav>
+
+      <nav aria-label="{% trans 'Sell on AnNoor' %}">
+        <h6>{% trans "Sellers" %}</h6>
+        <a href="{% url 'vendors:register' %}">{% trans "Become a seller" %}</a>
+        <a href="{% url 'vendors:login' %}">{% trans "Seller login" %}</a>
+      </nav>
+
+      <nav aria-label="{% trans 'Customer care' %}">
+        <h6>{% trans "Customer Care" %}</h6>
+        <a href="{% url 'orders:track' %}">{% trans "Track an order" %}</a>
+        <a href="{% url 'core:help' %}">{% trans "Help & Support" %}</a>
+        <a href="{% url 'core:faq' %}">{% trans "FAQ" %}</a>
+        <a href="{% url 'core:contact-us' %}">{% trans "Contact Us" %}</a>
+      </nav>
+
+      <nav aria-label="{% trans 'Company' %}">
+        <h6>{% trans "Company" %}</h6>
+        <a href="{% url 'core:about-us' %}">{% trans "About Us" %}</a>
+        <a href="{% url 'core:blog' %}">{% trans "Blog" %}</a>
+        {% for p in cms_pages %}<a href="{% url 'core:page' p.slug %}">{{ p.title|title }}</a>{% endfor %}
+      </nav>
+
+      <div class="jm-footer__contact">
+        <h6>{% trans "Contact" %}</h6>
+        {% include "includes/jm_locations.html" with compact=1 %}
+        {% if site_settings.contact_email %}<p class="mb-0"><a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a></p>{% endif %}
+      </div>
+    </div>
+
+    {% published_policies as footer_policies %}
+    {% if footer_policies %}
+    <ul class="an-footer__policies" aria-label="{% trans 'Policies' %}">
+      {% for p in footer_policies %}<li><a href="{% url 'core:policy' p.slug %}">{{ p.title }}</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    <div class="an-footer__legal">
+      <p class="mb-1">&copy; {% now "Y" %} {{ site_settings.site_name|default:"AnNoor" }}. {% trans "All rights reserved." %}</p>
+      <p class="mb-0">
+        {% trans "Platform owned, developed and managed by" %} <strong>{{ site_settings.legal_name }}</strong>
+        {% if site_settings.trade_license_no %}&middot; {% trans "Trade licence" %} {{ site_settings.trade_license_no }}{% endif %}
+        {% if site_settings.business_address %}&middot; {{ site_settings.business_address }}{% endif %}
+      </p>
+    </div>
+  </div>
+</footer>

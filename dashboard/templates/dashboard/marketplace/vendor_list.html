@@ -1,0 +1,34 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_extras %}
+{% block title %}Vendors{% endblock %}
+{% block page_title %}Vendors{% endblock %}
+{% block page_actions %}<a href="{% url 'dashboard:vendor-create' %}" class="btn btn-primary"><i class="ti ti-plus me-1"></i>Add new vendor</a>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for value, label in statuses %}<a href="?status={{ value }}" class="badge {{ value|order_status_badge }} text-decoration-none fs-6">{{ label }}: {% for k, v in counts.items %}{% if k == value %}{{ v }}{% endif %}{% endfor %}</a>{% endfor %}
+</div>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-4"><input name="q" value="{{ query }}" class="form-control" placeholder="Store, business, email or phone"></div>
+  <div class="col-md-3"><select name="status" class="form-select"><option value="">All statuses</option>{% for v, l in statuses %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button> <a href="?" class="btn btn-outline-secondary">Clear</a></div>
+</form>
+<div class="card table-responsive"><table class="table mb-0 align-middle text-nowrap table-hover">
+  <thead class="table-light"><tr><th>Store</th><th>Business</th><th>Contact</th><th>Status</th><th>Storefront</th><th>Marketplace</th><th class="text-end">Products</th><th>Registered</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for v in objects %}
+  <tr>
+    <td><a href="{% url 'dashboard:vendor-detail' v.pk %}" class="fw-semibold">{{ v.store_name }}</a><div class="small text-secondary">/store/{{ v.slug }}</div></td>
+    <td>{{ v.business_name }}</td>
+    <td>{{ v.contact_name }}<div class="small text-secondary">{{ v.email }} · {{ v.phone }}</div></td>
+    <td><span class="badge {{ v.status|order_status_badge }}">{{ v.get_status_display }}</span>{% if not v.email_verified %}<div class="small text-warning">{% if v.invitation_pending %}Invite pending{% else %}Email unverified{% endif %}</div>{% endif %}</td>
+    <td>{% if v.store_visible %}<span class="badge bg-success-subtle text-success">On</span>{% else %}<span class="badge bg-danger-subtle text-danger">Off</span>{% endif %}</td>
+    <td>{% if v.is_listed_on_marketplace %}<span class="badge bg-success-subtle text-success">Listed</span>{% elif not v.allow_marketplace_listing %}<span class="badge bg-secondary-subtle text-secondary">Vendor opted out</span>{% elif not v.marketplace_enabled %}<span class="badge bg-danger-subtle text-danger">Blocked</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">Not live</span>{% endif %}</td>
+    <td class="text-end">{{ v.product_count }}{% if v.pending_product_count %} <span class="badge bg-warning-subtle text-warning">{{ v.pending_product_count }} pending</span>{% endif %}</td>
+    <td>{{ v.created_at|date:"d M Y" }}</td>
+    <td class="text-end"><a class="btn btn-sm btn-light" href="{% url 'dashboard:vendor-detail' v.pk %}"><i class="ti ti-eye"></i></a>
+      <a class="btn btn-sm btn-light" href="{% url 'dashboard:vendor-update' v.pk %}"><i class="ti ti-edit"></i></a></td>
+  </tr>
+  {% empty %}<tr><td colspan="9" class="text-center text-secondary py-5">No vendors found.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% include "dashboard/partials/_pagination.html" %}
+{% endblock %}

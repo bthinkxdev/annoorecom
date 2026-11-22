@@ -1,0 +1,7 @@
+{% load i18n %}
+{# Progress: Cart > Checkout > Confirmation (Cash on Delivery has no separate payment step). Needs: step (1-3). #}
+<ol class="an-stepper" aria-label="{% trans 'Checkout progress' %}">
+  <li class="{% if step > 1 %}is-done{% elif step == 1 %}is-current{% endif %}"{% if step == 1 %} aria-current="step"{% endif %}><span class="an-stepper__dot">{% if step > 1 %}&#10003;{% else %}1{% endif %}</span><span class="an-stepper__label">{% trans "Cart" %}</span></li>
+  <li class="{% if step > 2 %}is-done{% elif step == 2 %}is-current{% endif %}"{% if step == 2 %} aria-current="step"{% endif %}><span class="an-stepper__dot">{% if step > 2 %}&#10003;{% else %}2{% endif %}</span><span class="an-stepper__label">{% trans "Checkout" %}</span></li>
+  <li class="{% if step == 3 %}is-current{% endif %}"{% if step == 3 %} aria-current="step"{% endif %}><span class="an-stepper__dot">3</span><span class="an-stepper__label">{% trans "Confirmation" %}</span></li>
+</ol>

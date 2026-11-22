@@ -1,0 +1,21 @@
+{% extends "vendors/portal/base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card"><div class="card-body">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="row">
+    <div class="col-md-6 mb-3"><label class="form-label">Collection name</label>{{ form.name }}{% for e in form.name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    <div class="col-md-3 mb-3"><label class="form-label">Display order</label>{{ form.display_order }}</div>
+    <div class="col-md-3 mb-3 pt-4"><div class="form-check">{{ form.is_active }} <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Visible on my store</label></div></div>
+    <div class="col-12 mb-3"><label class="form-label">Description</label>{{ form.description }}</div>
+    <div class="col-md-6 mb-3"><label class="form-label">Image (optional)</label>{{ form.image }}{% for e in form.image.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+  </div>
+  <h3 class="h6">Products in this collection</h3>
+  <div class="border rounded p-3 mb-3" style="max-height:320px;overflow:auto;">
+    {% for c in form.products %}<div class="form-check">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>
+    {% empty %}<span class="text-secondary">Add products first, then group them here.</span>{% endfor %}
+  </div>
+  <button class="btn btn-primary">Save collection</button> <a href="{% url 'vendors:portal-collections' %}" class="btn btn-light">Cancel</a>
+</div></form>
+{% endblock %}

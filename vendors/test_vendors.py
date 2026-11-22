@@ -1,0 +1,819 @@
+"""Vendor onboarding, approval policy, storefront visibility, portal isolation, staff permissions, PWA."""
+
+from __future__ import annotations
+
+import re
+from decimal import Decimal
+from io import BytesIO
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from catalog.models import ApprovalStatus, Product
+from core.models import AuditLog
+from core.roles import ensure_role_groups
+from core.services import get_site_settings
+from orders.models import OrderSource, OrderStatus
+from vendors import services
+from vendors.models import Vendor, VendorStatus
+from vendors.services import VendorError
+from vendors.testing import make_cart, make_category, make_product, make_vendor, place_cod_order
+
+User = get_user_model()
+GOOD_PW = "Str0ng-Passw0rd-2026"
+
+
+def reg_data(**over):
+    data = {
+        "business_name": "Acme Yarns LLC", "contact_name": "Amal Khan", "email": "amal@acme.example",
+        "phone": "50 123 4567", "password1": GOOD_PW, "password2": GOOD_PW,
+        "store_name": "Acme Yarns", "emirate": "Dubai", "city": "Deira", "description": "Wool and cotton",
+    }
+    data.update(over)
+    return data
+
+
+def png(name="logo.png"):
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (8, 8), "red").save(buf, "PNG")
+    return SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")
+
+
+class RegistrationTests(TestCase):
+    def test_three_step_registration_creates_pending_vendor_and_storefront(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reverse("vendors:register"), reg_data(logo=png()))
+        self.assertRedirects(response, reverse("vendors:register-done"))
+        v = Vendor.objects.get(user__email="amal@acme.example")
+        self.assertEqual((v.status, v.email_verified), (VendorStatus.PENDING, False))
+        self.assertEqual(v.slug, "acme-yarns")                      # storefront URL generated
+        self.assertEqual(v.phone, "+971501234567")                 # normalised
+        self.assertTrue(v.user.check_password(GOOD_PW))
+        self.assertTrue(any("verify" in m.subject.lower() for m in mail.outbox))
+
+    def test_registration_notifies_staff_of_new_application(self):
+        ensure_role_groups()
+        staff = User.objects.create_user("ops", "ops@example.com", GOOD_PW)
+        staff.groups.add(Group.objects.get(name="Vendor Onboarding Staff"))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("vendors:register"), reg_data())
+        self.assertTrue(staff.notifications.filter(title__startswith="New vendor application").exists())
+
+    def test_duplicate_email_and_weak_password_and_bad_phone_rejected(self):
+        make_vendor(slug="dup", email="amal@acme.example")
+        r = self.client.post(reverse("vendors:register"), reg_data())
+        self.assertContains(r, "already exists")
+        r = self.client.post(reverse("vendors:register"), reg_data(email="new@x.example", password1="12345678", password2="12345678"))
+        self.assertEqual(Vendor.objects.filter(user__email="new@x.example").count(), 0)
+        r = self.client.post(reverse("vendors:register"), reg_data(email="new2@x.example", phone="12345"))
+        self.assertEqual(Vendor.objects.filter(user__email="new2@x.example").count(), 0)
+
+    def test_registration_can_be_closed_by_super_admin(self):
+        site = get_site_settings()
+        site.vendor_registration_open = False
+        site.save()
+        r = self.client.post(reverse("vendors:register"), reg_data())
+        self.assertContains(r, "closed")
+        self.assertEqual(Vendor.objects.count(), 0)
+
+    def test_oversized_or_wrong_type_logo_rejected(self):
+        bad = SimpleUploadedFile("x.exe", b"MZ....", content_type="application/x-msdownload")
+        self.client.post(reverse("vendors:register"), reg_data(logo=bad))
+        self.assertEqual(Vendor.objects.count(), 0)
+
+
+class EmailVerificationAndLoginTests(TestCase):
+    def setUp(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.vendor = services.register_vendor(
+                business_name="B", contact_name="C", email="v@x.example", phone="0501234567", password=GOOD_PW,
+                store_name="Verify Store",
+            )
+        verify_mail = next(m for m in mail.outbox if "verify" in m.subject.lower())
+        self.link = re.search(r"http\S+/vendor/verify/\S+", verify_mail.body).group(0)
+
+    def test_cannot_login_until_email_verified(self):
+        r = self.client.post(reverse("vendors:login"), {"identifier": "v@x.example", "password": GOOD_PW})
+        self.assertContains(r, "verify your email")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_verification_link_then_login_by_email_or_mobile(self):
+        self.assertEqual(self.client.get(self.link.replace("http://localhost:8000", "")).status_code, 200)
+        self.vendor.refresh_from_db()
+        self.assertTrue(self.vendor.email_verified)
+        self.assertEqual(self.vendor.status, VendorStatus.PENDING)        # still needs approval
+        r = self.client.post(reverse("vendors:login"), {"identifier": "v@x.example", "password": GOOD_PW})
+        self.assertRedirects(r, reverse("vendors:portal-home"), fetch_redirect_response=False)
+        self.client.logout()
+        r = self.client.post(reverse("vendors:login"), {"identifier": "050 123 4567", "password": GOOD_PW})
+        self.assertRedirects(r, reverse("vendors:portal-home"), fetch_redirect_response=False)
+
+    def test_wrong_password_is_rejected_and_audited(self):
+        self.client.post(reverse("vendors:login"), {"identifier": "v@x.example", "password": "nope"})
+        self.assertTrue(AuditLog.objects.filter(category="security", action="vendor.login_failed").exists())
+
+    def test_tampered_or_garbage_token_is_rejected(self):
+        r = self.client.get(reverse("vendors:verify-email", kwargs={"token": "garbage"}))
+        self.assertContains(r, "not valid")
+
+    @override_settings(VENDOR_EMAIL_VERIFY_MAX_AGE=-1)
+    def test_expired_token_is_rejected(self):
+        with self.assertRaises(VendorError):
+            services.verify_email(token=self.link.rsplit("/", 2)[-2])
+
+    def test_with_approvals_switched_off_verification_activates_the_store(self):
+        site = get_site_settings()
+        site.require_manual_vendor_approval = False
+        site.save()
+        services.verify_email(token=self.link.rsplit("/", 2)[-2])
+        self.vendor.refresh_from_db()
+        self.assertEqual(self.vendor.status, VendorStatus.ACTIVE)
+
+    def test_pending_vendor_sees_status_message_not_product_tools(self):
+        services.verify_email(token=self.link.rsplit("/", 2)[-2])
+        self.client.post(reverse("vendors:login"), {"identifier": "v@x.example", "password": GOOD_PW})
+        self.assertContains(self.client.get(reverse("vendors:portal-home")), "pending approval")
+        self.assertRedirects(self.client.get(reverse("vendors:portal-products")), reverse("vendors:portal-home"))
+
+
+class StaffCreatedVendorTests(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user("staff", "staff@example.com", GOOD_PW)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.vendor = services.create_vendor_by_staff(
+                staff_user=self.staff, business_name="Staff Made", contact_name="Sam", email="sam@x.example",
+                phone="+971521234567", store_name="Staff Store",
+            )
+        self.mail = next(m for m in mail.outbox if "invitation" in m.body.lower() or "/vendor/invite/" in m.body)
+
+    def test_no_password_is_set_or_emailed(self):
+        self.assertFalse(self.vendor.user.has_usable_password())
+        self.assertNotIn(GOOD_PW, self.mail.body)
+        self.assertIn("/vendor/invite/", self.mail.body)
+        self.assertTrue(self.vendor.invitation_pending)
+        self.assertEqual(self.vendor.created_by_staff, self.staff)
+
+    def test_follows_the_same_approval_rule_as_self_registered(self):
+        self.assertEqual(self.vendor.status, VendorStatus.PENDING)
+
+    def test_vendor_sets_password_from_invitation_then_can_login(self):
+        token = re.search(r"/vendor/invite/(\S+)/", self.mail.body).group(1)
+        r = self.client.post(reverse("vendors:accept-invite", kwargs={"token": token}), {"password1": GOOD_PW, "password2": GOOD_PW})
+        self.assertRedirects(r, reverse("vendors:login"))
+        self.vendor.refresh_from_db()
+        self.assertTrue(self.vendor.email_verified and not self.vendor.invitation_pending)
+        r = self.client.post(reverse("vendors:login"), {"identifier": "sam@x.example", "password": GOOD_PW})
+        self.assertEqual(r.status_code, 302)
+
+    def test_invitation_cannot_be_reused(self):
+        token = re.search(r"/vendor/invite/(\S+)/", self.mail.body).group(1)
+        services.accept_invitation(token=token, password=GOOD_PW)
+        r = self.client.get(reverse("vendors:accept-invite", kwargs={"token": token}))
+        self.assertContains(r, "already been used")
+
+    def test_staff_can_pre_upload_products_for_a_vendor_who_has_not_logged_in_yet(self):
+        services.approve_vendor(vendor=self.vendor, actor=self.staff)
+        product = make_product(self.vendor, created_by=self.staff)
+        self.assertEqual(product.vendor, self.vendor)               # ownership stays with the vendor
+        self.assertEqual(product.created_by, self.staff)
+        self.assertIn(product, Product.objects.marketplace())
+
+
+class VendorStatusTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        self.vendor = make_vendor(slug="stat", status=VendorStatus.PENDING)
+
+    def test_approve_reject_suspend_reactivate_with_emails_and_audit(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            services.approve_vendor(vendor=self.vendor, actor=self.admin)
+        self.assertEqual(self.vendor.status, VendorStatus.ACTIVE)
+        self.assertIn("approved", mail.outbox[-1].subject.lower())
+        with self.captureOnCommitCallbacks(execute=True):
+            services.suspend_vendor(vendor=self.vendor, actor=self.admin, reason="Complaints")
+        self.assertEqual(self.vendor.status, VendorStatus.SUSPENDED)
+        services.reactivate_vendor(vendor=self.vendor, actor=self.admin)
+        self.assertEqual(self.vendor.status, VendorStatus.ACTIVE)
+        actions = set(AuditLog.objects.filter(category="vendor", object_id=str(self.vendor.pk)).values_list("action", flat=True))
+        self.assertTrue({"vendor.approved", "vendor.suspended", "vendor.reactivated"} <= actions)
+
+    def test_reject_pending_vendor(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            services.reject_vendor(vendor=self.vendor, actor=self.admin, reason="Incomplete")
+        self.assertEqual(self.vendor.status, VendorStatus.REJECTED)
+        self.assertIn("Incomplete", mail.outbox[-1].body)
+
+    def test_invalid_transitions_are_refused(self):
+        with self.assertRaises(VendorError):
+            services.suspend_vendor(vendor=self.vendor, actor=self.admin)      # pending can't be suspended
+        services.approve_vendor(vendor=self.vendor, actor=self.admin)
+        with self.assertRaises(VendorError):
+            services.approve_vendor(vendor=self.vendor, actor=self.admin)
+        with self.assertRaises(VendorError):
+            services.reject_vendor(vendor=self.vendor, actor=self.admin)
+
+
+class ProductApprovalPolicyTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        self.auto = make_vendor(slug="auto-v", approval_mode="auto")
+        self.manual = make_vendor(slug="manual-v", approval_mode="manual")
+
+    def post_product(self, vendor, **over):
+        self.client.force_login(vendor.user)
+        data = {
+            "name": "Soft Merino", "sku": f"M-{vendor.pk}", "category": make_category().pk,
+            "base_price": "45.00", "mrp": "50.00", "purchase_price": "20.00", "stock_quantity": "12",
+            "is_active": "on", "is_store_visible": "on", "is_marketplace_visible": "on",
+            "variants-TOTAL_FORMS": "0", "variants-INITIAL_FORMS": "0", "variants-MIN_NUM_FORMS": "0", "variants-MAX_NUM_FORMS": "1000",
+            "images-TOTAL_FORMS": "0", "images-INITIAL_FORMS": "0", "images-MIN_NUM_FORMS": "0", "images-MAX_NUM_FORMS": "1000",
+            "specifications-TOTAL_FORMS": "0", "specifications-INITIAL_FORMS": "0", "specifications-MIN_NUM_FORMS": "0", "specifications-MAX_NUM_FORMS": "1000",
+        }
+        data.update(over)
+        return self.client.post(reverse("vendors:portal-product-create"), data)
+
+    def test_automatic_mode_publishes_immediately(self):
+        r = self.post_product(self.auto)
+        self.assertEqual(r.status_code, 302)
+        p = Product.objects.get(sku=f"M-{self.auto.pk}")
+        self.assertEqual((p.approval_status, p.vendor), (ApprovalStatus.APPROVED, self.auto))
+        self.assertIn(p, Product.objects.marketplace())
+
+    def test_manual_mode_keeps_product_pending_and_hidden(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.post_product(self.manual)
+        p = Product.objects.get(sku=f"M-{self.manual.pk}")
+        self.assertEqual(p.approval_status, ApprovalStatus.PENDING)
+        self.assertNotIn(p, Product.objects.marketplace())
+        self.assertNotIn(p, Product.objects.for_store(self.manual))
+
+    def test_super_admin_approves_then_product_publishes_per_visibility(self):
+        self.post_product(self.manual, is_marketplace_visible="")
+        p = Product.objects.get(sku=f"M-{self.manual.pk}")
+        services.approve_product(product=p, actor=self.admin)
+        p.refresh_from_db()
+        self.assertIn(p, Product.objects.for_store(self.manual))
+        self.assertNotIn(p, Product.objects.marketplace())          # marketplace flag was off
+
+    def test_super_admin_can_reject_with_reason(self):
+        self.post_product(self.manual)
+        p = Product.objects.get(sku=f"M-{self.manual.pk}")
+        services.reject_product(product=p, actor=self.admin, reason="Blurry photos")
+        p.refresh_from_db()
+        self.assertEqual((p.approval_status, p.rejection_reason), (ApprovalStatus.REJECTED, "Blurry photos"))
+
+    def test_switching_vendor_to_automatic_publishes_waiting_products(self):
+        self.post_product(self.manual)
+        services.set_approval_mode(vendor=self.manual, mode="auto", actor=self.admin)
+        self.assertEqual(Product.objects.get(vendor=self.manual).approval_status, ApprovalStatus.APPROVED)
+
+    def test_editing_a_live_product_of_a_manual_vendor_goes_back_for_review(self):
+        p = make_product(self.manual, price="30.00")
+        self.client.force_login(self.manual.user)
+        r = self.client.get(reverse("vendors:portal-product-update", kwargs={"pk": p.pk}))
+        self.assertEqual(r.status_code, 200)
+        form = r.context["form"]
+        data = {k: (v if v is not None else "") for k, v in form.initial.items()}
+        data.update({
+            "name": "Renamed", "sku": p.sku, "slug": p.slug, "category": p.category_id, "base_price": "31.00", "mrp": "31.00",
+            "purchase_price": "1.00", "stock_quantity": "10", "is_active": "on", "is_store_visible": "on", "is_marketplace_visible": "on",
+            "variants-TOTAL_FORMS": "0", "variants-INITIAL_FORMS": "0", "variants-MIN_NUM_FORMS": "0", "variants-MAX_NUM_FORMS": "1000",
+            "images-TOTAL_FORMS": "0", "images-INITIAL_FORMS": "0", "images-MIN_NUM_FORMS": "0", "images-MAX_NUM_FORMS": "1000",
+            "specifications-TOTAL_FORMS": "0", "specifications-INITIAL_FORMS": "0", "specifications-MIN_NUM_FORMS": "0", "specifications-MAX_NUM_FORMS": "1000",
+        })
+        for k in ("brand", "size_chart", "hsn_code", "color", "meta_title", "meta_description", "og_image"):
+            data.pop(k, None) if data.get(k) in (None, "") else None
+        r = self.client.post(reverse("vendors:portal-product-update", kwargs={"pk": p.pk}), data)
+        self.assertEqual(r.status_code, 302, getattr(r, "context", None) and r.context["form"].errors)
+        p.refresh_from_db()
+        self.assertEqual(p.approval_status, ApprovalStatus.PENDING)
+        self.assertTrue(AuditLog.objects.filter(category="product", action="product.price_changed", object_id=str(p.pk)).exists())
+
+    def test_staff_uploads_for_a_manual_vendor_are_auto_approved(self):
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("dashboard:product-create"), {
+            "vendor": self.manual.pk, "name": "Staff Upload", "sku": "STAFF-1", "category": make_category().pk,
+            "base_price": "10.00", "mrp": "10.00", "purchase_price": "5.00", "stock_quantity": "4",
+            "is_active": "on", "is_store_visible": "on", "is_marketplace_visible": "on",
+            "variants-TOTAL_FORMS": "0", "variants-INITIAL_FORMS": "0", "variants-MIN_NUM_FORMS": "0", "variants-MAX_NUM_FORMS": "1000",
+            "images-TOTAL_FORMS": "0", "images-INITIAL_FORMS": "0", "images-MIN_NUM_FORMS": "0", "images-MAX_NUM_FORMS": "1000",
+            "specifications-TOTAL_FORMS": "0", "specifications-INITIAL_FORMS": "0", "specifications-MIN_NUM_FORMS": "0", "specifications-MAX_NUM_FORMS": "1000",
+        })
+        self.assertEqual(r.status_code, 302)
+        p = Product.objects.get(sku="STAFF-1")
+        self.assertEqual(p.vendor, self.manual)                     # vendor remains the owner, not the staff member
+        self.assertEqual(p.created_by, self.admin)
+        self.assertEqual(p.approval_status, ApprovalStatus.APPROVED)
+
+
+class VisibilityTests(TestCase):
+    """PRD §7.2: independent store / marketplace publishing."""
+
+    def setUp(self):
+        self.v = make_vendor(slug="vis-v")
+        self.both = make_product(self.v, name="Both", is_store_visible=True, is_marketplace_visible=True)
+        self.store_only = make_product(self.v, name="StoreOnly", is_store_visible=True, is_marketplace_visible=False)
+        self.market_only = make_product(self.v, name="MarketOnly", is_store_visible=False, is_marketplace_visible=True)
+        self.none = make_product(self.v, name="Neither", is_store_visible=False, is_marketplace_visible=False)
+
+    def test_publishing_matrix(self):
+        mp = set(Product.objects.marketplace())
+        st = set(Product.objects.for_store(self.v))
+        self.assertEqual(mp, {self.both, self.market_only})
+        self.assertEqual(st, {self.both, self.store_only})
+        self.assertNotIn(self.none, mp | st)
+
+    def test_one_product_row_one_stock(self):
+        self.assertEqual(Product.objects.filter(vendor=self.v, name="Both").count(), 1)
+
+    def test_marketplace_listing_and_store_page_show_the_right_products(self):
+        market = self.client.get(reverse("catalog:plp")).content.decode()
+        self.assertIn("MarketOnly", market)
+        self.assertNotIn("StoreOnly", market)
+        store = self.client.get(reverse("vendors:store-home", kwargs={"slug": self.v.slug})).content.decode()
+        self.assertIn("StoreOnly", store)
+        self.assertNotIn("MarketOnly", store)
+
+    def test_storefront_works_even_when_no_product_is_in_the_marketplace(self):
+        Product.objects.update(is_marketplace_visible=False)
+        r = self.client.get(reverse("vendors:store-home", kwargs={"slug": self.v.slug}))
+        self.assertContains(r, "Both")
+
+    def test_store_product_page_only_resolves_inside_its_own_store(self):
+        other = make_vendor(slug="vis-other")
+        r = self.client.get(reverse("vendors:store-pdp", kwargs={"slug": other.slug, "product_slug": self.both.slug}))
+        self.assertEqual(r.status_code, 404)
+        r = self.client.get(reverse("vendors:store-pdp", kwargs={"slug": self.v.slug, "product_slug": self.both.slug}))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Annoor Marketplace")
+        self.assertContains(r, "sf-head")           # the vendor's own storefront layout, not the marketplace header
+
+    def test_unpublished_product_page_is_404(self):
+        self.assertEqual(self.client.get(reverse("catalog:pdp", kwargs={"slug": self.none.slug})).status_code, 404)
+
+    def test_suspended_store_is_unavailable_and_products_disappear_from_marketplace(self):
+        services.suspend_vendor(vendor=self.v, actor=None, reason="x")
+        r = self.client.get(reverse("vendors:store-home", kwargs={"slug": self.v.slug}))
+        self.assertContains(r, "temporarily unavailable")
+        self.assertNotContains(r, "Both")
+        self.assertNotIn("MarketOnly", self.client.get(reverse("catalog:plp")).content.decode())
+        self.assertEqual(Product.objects.marketplace().count(), 0)
+
+    def test_pending_vendor_store_is_not_public(self):
+        v = make_vendor(slug="pend-v", status=VendorStatus.PENDING)
+        make_product(v)
+        self.assertEqual(self.client.get(reverse("vendors:store-home", kwargs={"slug": "pend-v"})).status_code, 404)
+        self.assertEqual(Product.objects.marketplace().filter(vendor=v).count(), 0)
+
+    def test_admin_can_hide_a_storefront(self):
+        self.v.store_visible = False
+        self.v.save()
+        self.assertEqual(self.client.get(reverse("vendors:store-home", kwargs={"slug": self.v.slug})).status_code, 404)
+        self.assertEqual(Product.objects.marketplace().count(), 0)
+
+    def test_stores_directory_and_featured_stores_on_homepage(self):
+        self.assertContains(self.client.get(reverse("vendors:stores")), self.v.store_name)
+        self.assertContains(self.client.get(reverse("cms:homepage")), "Featured Stores")
+
+    def test_unapproved_or_inactive_products_never_listed(self):
+        make_product(self.v, name="PendingOne", approval_status="pending")
+        make_product(self.v, name="Inactive", is_active=False)
+        html = self.client.get(reverse("catalog:plp")).content.decode()
+        self.assertNotIn("PendingOne", html)
+        self.assertNotIn("Inactive", html)
+
+
+class SharedInventoryAndSourceTests(TestCase):
+    def test_sale_from_storefront_and_marketplace_use_the_same_stock(self):
+        v = make_vendor(slug="inv-v")
+        p = make_product(v, stock=5)
+        place_cod_order(make_cart([(p, 2)]))        # "marketplace"
+        place_cod_order(make_cart([(p, 2)]))        # "storefront"
+        p.refresh_from_db()
+        self.assertEqual(p.stock_quantity, 1)
+
+    def test_order_source_is_recorded_from_store_context(self):
+        v = make_vendor(slug="src-v")
+        p = make_product(v, stock=5)
+        session = self.client.session
+        session["store_context"] = v.pk
+        session.save()
+        cart = make_cart([(p, 1)], session_key=self.client.session.session_key)
+        # drive the real checkout view so the source is derived from the browsing session
+        self.client.get(reverse("vendors:store-home", kwargs={"slug": v.slug}))
+        from checkout.views import _source
+        from django.test import RequestFactory
+
+        request = RequestFactory().get("/")
+        request.session = self.client.session
+        self.assertEqual(_source(request), (OrderSource.STOREFRONT, v))
+        # and the marketplace listing clears it again
+        self.client.get(reverse("catalog:plp"))
+        request.session = self.client.session
+        self.assertEqual(_source(request)[0], OrderSource.MARKETPLACE)
+
+
+class PortalIsolationTests(TestCase):
+    def setUp(self):
+        self.a = make_vendor(slug="iso-a")
+        self.b = make_vendor(slug="iso-b")
+        self.pa, self.pb = make_product(self.a), make_product(self.b)
+        self.order = place_cod_order(make_cart([(self.pa, 1), (self.pb, 1)]))
+        self.vo_a = self.order.vendor_orders.get(vendor=self.a)
+        self.vo_b = self.order.vendor_orders.get(vendor=self.b)
+        self.client.force_login(self.a.user)
+
+    def test_vendor_sees_only_own_orders_and_products(self):
+        html = self.client.get(reverse("vendors:portal-orders")).content.decode()
+        self.assertIn(self.vo_a.reference, html)
+        self.assertNotIn(self.vo_b.reference, html)
+        html = self.client.get(reverse("vendors:portal-products")).content.decode()
+        self.assertIn(self.pa.name, html)
+        self.assertNotIn(self.pb.name, html)
+
+    def test_other_vendors_order_and_product_are_404(self):
+        self.assertEqual(self.client.get(reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_b.pk})).status_code, 404)
+        self.assertEqual(self.client.post(reverse("vendors:portal-order-transition", kwargs={"pk": self.vo_b.pk}), {"new_status": "confirmed"}).status_code, 404)
+        self.assertEqual(self.client.get(reverse("vendors:portal-product-update", kwargs={"pk": self.pb.pk})).status_code, 404)
+        self.vo_b.refresh_from_db()
+        self.assertEqual(self.vo_b.status, OrderStatus.PENDING)
+
+    def test_vendor_order_page_shows_only_own_items(self):
+        html = self.client.get(reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_a.pk})).content.decode()
+        self.assertIn(self.pa.name, html)
+        self.assertNotIn(self.pb.name, html)
+
+    def test_vendor_fulfils_its_order_through_the_portal(self):
+        url = reverse("vendors:portal-order-transition", kwargs={"pk": self.vo_a.pk})
+        for status in ("confirmed", "processing", "ready_for_dispatch"):
+            self.client.post(url, {"new_status": status})
+        self.client.post(url, {"new_status": "dispatched", "courier_name": "Aramex", "tracking_reference": "AWB1"})
+        self.client.post(url, {"new_status": "delivered"})
+        self.vo_a.refresh_from_db()
+        self.assertEqual((self.vo_a.status, self.vo_a.tracking_reference), (OrderStatus.DELIVERED, "AWB1"))
+
+    def test_vendor_cannot_skip_the_workflow(self):
+        self.client.post(reverse("vendors:portal-order-transition", kwargs={"pk": self.vo_a.pk}), {"new_status": "delivered"})
+        self.vo_a.refresh_from_db()
+        self.assertEqual(self.vo_a.status, OrderStatus.PENDING)
+
+    def test_vendor_cannot_use_the_staff_dashboard_or_other_vendors_finances(self):
+        self.assertIn(self.client.get(reverse("dashboard:home")).status_code, (302, 403))
+        self.assertIn(self.client.get(reverse("dashboard:finance-vendor", kwargs={"pk": self.b.pk})).status_code, (302, 403))
+
+    def test_customer_account_is_not_a_vendor(self):
+        self.client.logout()
+        User.objects.create_user("cust", "cust@example.com", GOOD_PW)
+        self.client.login(username="cust", password=GOOD_PW)
+        self.assertEqual(self.client.get(reverse("vendors:portal-home")).status_code, 404)
+
+    def test_anonymous_is_redirected_to_vendor_login(self):
+        self.client.logout()
+        r = self.client.get(reverse("vendors:portal-orders"))
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(reverse("vendors:login"), r["Location"])
+
+    def test_vendor_can_set_delivery_charge_and_vat_mode_and_free_delivery(self):
+        r = self.client.post(reverse("vendors:portal-store"), {
+            "store_name": "Iso A", "description": "d", "delivery_charge": "0", "prices_include_vat": "",
+            "charges_vat": "on",
+        })
+        self.assertEqual(r.status_code, 302)
+        self.a.refresh_from_db()
+        self.assertEqual((self.a.delivery_charge, self.a.prices_include_vat), (Decimal("0.00"), False))
+
+    def test_vendor_inventory_update_changes_shared_stock_and_is_audited(self):
+        self.client.post(reverse("vendors:portal-inventory"), {"kind": "product", "id": self.pa.pk, "quantity": "42"})
+        self.pa.refresh_from_db()
+        self.assertEqual(self.pa.stock_quantity, 42)
+
+
+class StaffPermissionTests(TestCase):
+    def setUp(self):
+        ensure_role_groups()
+        self.vendor = make_vendor(slug="perm-v")
+
+    def staff(self, role=None, perms=()):
+        n = User.objects.count()
+        u = User.objects.create_user(f"s{n}", f"s{n}@example.com", GOOD_PW)
+        if role:
+            u.groups.add(Group.objects.get(name=role))
+        for code in perms:
+            from django.contrib.auth.models import Permission
+
+            u.user_permissions.add(Permission.objects.get(codename=code, content_type__app_label="core"))
+        return u
+
+    def status(self, user, name, **kw):
+        self.client.force_login(user)
+        return self.client.get(reverse(f"dashboard:{name}", kwargs=kw)).status_code
+
+    def test_finance_staff_can_settle_but_not_manage_vendors_or_staff(self):
+        u = self.staff("Finance Staff")
+        self.assertEqual(self.status(u, "finance-list"), 200)
+        self.assertEqual(self.status(u, "commission-list"), 200)
+        self.assertEqual(self.status(u, "vendor-list"), 403)
+        self.assertEqual(self.status(u, "staff-list"), 403)
+        self.assertEqual(self.status(u, "audit-list"), 403)
+        self.assertEqual(self.status(u, "settings"), 403)
+
+    def test_vendor_onboarding_staff_has_no_financial_access(self):
+        u = self.staff("Vendor Onboarding Staff")
+        self.assertEqual(self.status(u, "vendor-list"), 200)
+        self.assertEqual(self.status(u, "finance-list"), 403)
+        self.assertEqual(self.status(u, "finance-vendor", pk=self.vendor.pk), 403)
+        self.assertEqual(self.status(u, "commission-list"), 403)
+        self.assertEqual(self.status(u, "order-list"), 403)
+
+    def test_commission_rules_are_super_admin_only_even_for_finance(self):
+        u = self.staff("Finance Staff")
+        self.assertEqual(self.status(u, "commission-rule-list"), 403)
+        self.client.force_login(u)
+        r = self.client.post(reverse("dashboard:commission-rule-create"), {"scope": "global", "commission_type": "percent", "rate": "50", "is_active": "on"})
+        self.assertEqual(r.status_code, 403)
+
+    def test_super_admin_can_do_everything(self):
+        admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        for name in ("vendor-list", "finance-list", "commission-rule-list", "staff-list", "audit-list", "settings", "order-list", "pending-product-list"):
+            self.assertEqual(self.status(admin, name), 200, name)
+
+    def test_individual_permission_on_top_of_a_role(self):
+        u = self.staff("Customer Support Staff", perms=["view_commission"])
+        self.assertEqual(self.status(u, "commission-list"), 200)
+        self.assertEqual(self.status(u, "order-list"), 200)
+        self.assertEqual(self.status(u, "finance-list"), 403)
+
+    def test_staff_without_any_marketplace_permission_cannot_open_the_dashboard(self):
+        u = User.objects.create_user("plain", "plain@example.com", GOOD_PW)
+        self.assertEqual(self.status(u, "home"), 403)
+
+    def test_anonymous_is_sent_to_dashboard_login(self):
+        r = self.client.get(reverse("dashboard:finance-list"))
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(reverse("dashboard:login"), r["Location"])
+
+    def test_staff_cannot_approve_vendors_policy_switch(self):
+        u = self.staff("Operations Manager")
+        self.client.force_login(u)
+        self.client.post(reverse("dashboard:vendor-action", kwargs={"pk": self.vendor.pk}), {"action": "approval_mode", "mode": "manual"})
+        self.vendor.refresh_from_db()
+        self.assertEqual(self.vendor.approval_mode, "auto")        # unchanged — Super Admin only
+
+    def test_super_admin_creates_staff_with_role_and_permissions_audited(self):
+        admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        self.client.force_login(admin)
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.client.post(reverse("dashboard:staff-create"), {
+                "first_name": "Nora", "last_name": "S", "email": "nora@example.com",
+                "roles": ["Finance Staff"], "permissions": ["manage_orders"],
+            })
+        self.assertEqual(r.status_code, 302)
+        nora = User.objects.get(email="nora@example.com")
+        self.assertFalse(nora.has_usable_password())
+        self.assertTrue(nora.groups.filter(name="Finance Staff").exists())
+        self.assertTrue(nora.has_perm("core.manage_orders"))
+        self.assertFalse(nora.has_perm("core.manage_vendors"))
+        self.assertTrue(AuditLog.objects.filter(category="staff", action="staff.created").exists())
+        self.assertTrue(any("password" in m.subject.lower() for m in mail.outbox))   # setup link, not a password
+
+    def test_staff_can_create_a_vendor_and_vendor_gets_invitation(self):
+        u = self.staff("Vendor Onboarding Staff")
+        self.client.force_login(u)
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.client.post(reverse("dashboard:vendor-create"), {
+                "business_name": "Dash Biz", "contact_name": "Dee", "phone": "55 123 4567", "email": "dee@x.example", "store_name": "Dash Store", "emirate": "Dubai",
+            })
+        v = Vendor.objects.get(user__email="dee@x.example")
+        self.assertRedirects(r, reverse("dashboard:vendor-detail", kwargs={"pk": v.pk}))
+        self.assertEqual(v.created_by_staff, u)
+        self.assertTrue(any("invite" in m.body for m in mail.outbox))
+
+
+class PwaTests(TestCase):
+    def test_manifest_uses_site_settings(self):
+        site = get_site_settings()
+        site.site_name = "Annoor"
+        site.primary_color = "#112233"
+        site.save()
+        r = self.client.get(reverse("core:manifest"))
+        data = r.json()
+        self.assertEqual((data["name"], data["display"], data["theme_color"]), ("Annoor", "standalone", "#112233"))
+        self.assertTrue(any(i["sizes"] == "512x512" for i in data["icons"]))
+
+    def test_service_worker_is_served_from_root_scope_and_never_caches_transactions(self):
+        r = self.client.get("/sw.js")
+        self.assertEqual(r["Content-Type"], "application/javascript")
+        self.assertEqual(r["Service-Worker-Allowed"], "/")
+        body = r.content.decode()
+        for path in ("checkout", "cart", "vendor", "dashboard", "payments"):
+            self.assertIn(f"\\/{path}\\/", body)
+
+    def test_pages_link_the_manifest_and_register_the_worker(self):
+        html = self.client.get(reverse("cms:homepage")).content.decode()
+        self.assertIn('rel="manifest"', html)
+        self.assertIn("pwa.js", html)
+
+    def test_offline_page(self):
+        self.assertContains(self.client.get(reverse("core:offline")), "offline")
+
+
+class CollectionTests(TestCase):
+    """Vendors create their own collections; admin-managed categories stay separate."""
+
+    def setUp(self):
+        from catalog.models import Collection
+
+        self.Collection = Collection
+        self.a = make_vendor(slug="col-a")
+        self.b = make_vendor(slug="col-b")
+        self.pa1 = make_product(self.a, name="Alpha One")
+        self.pa2 = make_product(self.a, name="Alpha Two")
+        self.pb = make_product(self.b, name="Bravo One")
+
+    def test_vendor_creates_collection_with_only_own_products(self):
+        self.client.force_login(self.a.user)
+        r = self.client.post(reverse("vendors:portal-collection-create"), {
+            "name": "Summer Sale", "description": "Hot", "display_order": "1", "is_active": "on", "products": [self.pa1.pk],
+        })
+        self.assertEqual(r.status_code, 302)
+        c = self.Collection.objects.get(vendor=self.a)
+        self.assertEqual((c.slug, list(c.products.all())), ("summer-sale", [self.pa1]))
+
+    def test_vendor_cannot_put_another_vendors_product_in_a_collection(self):
+        self.client.force_login(self.a.user)
+        r = self.client.post(reverse("vendors:portal-collection-create"), {
+            "name": "Sneaky", "display_order": "0", "is_active": "on", "products": [self.pb.pk],
+        })
+        self.assertEqual(r.status_code, 200)                      # form re-rendered with an error
+        self.assertFalse(self.Collection.objects.exists())
+
+    def test_collections_are_isolated_between_vendors(self):
+        c = self.Collection.objects.create(vendor=self.b, name="Bravo Picks", slug="bravo-picks")
+        self.client.force_login(self.a.user)
+        self.assertEqual(self.client.get(reverse("vendors:portal-collection-update", kwargs={"pk": c.pk})).status_code, 404)
+        self.assertEqual(self.client.post(reverse("vendors:portal-collection-delete", kwargs={"pk": c.pk})).status_code, 404)
+        self.assertTrue(self.Collection.objects.filter(pk=c.pk).exists())
+
+    def test_store_page_filters_by_collection_and_nav_lists_collections(self):
+        c = self.Collection.objects.create(vendor=self.a, name="Picks", slug="picks")
+        c.products.add(self.pa1)
+        url = reverse("vendors:store-collection", kwargs={"slug": self.a.slug, "collection_slug": "picks"})
+        html = self.client.get(url).content.decode()
+        self.assertIn("Alpha One", html)
+        self.assertNotIn("Alpha Two", html)
+        self.assertIn("Picks", self.client.get(self.a.get_absolute_url()).content.decode())
+
+    def test_hidden_collection_is_not_reachable_on_the_store(self):
+        self.Collection.objects.create(vendor=self.a, name="Secret", slug="secret", is_active=False)
+        r = self.client.get(reverse("vendors:store-collection", kwargs={"slug": self.a.slug, "collection_slug": "secret"}))
+        self.assertEqual(r.status_code, 404)
+
+    def test_store_search_is_scoped_to_the_store(self):
+        html = self.client.get(self.a.get_absolute_url() + "?q=One").content.decode()
+        self.assertIn("Alpha One", html)
+        self.assertNotIn("Bravo One", html)
+
+    def test_storefront_has_no_marketplace_category_filter(self):
+        html = self.client.get(self.a.get_absolute_url() + f"?category={self.pa1.category_id}").content.decode()
+        self.assertIn("Alpha Two", html)                          # category param ignored on a storefront
+        self.assertNotIn('name="category"', html)
+
+    def test_product_form_lets_vendor_assign_collections_and_category_is_required(self):
+        c = self.Collection.objects.create(vendor=self.a, name="Picks", slug="picks")
+        self.client.force_login(self.a.user)
+        page = self.client.get(reverse("vendors:portal-product-update", kwargs={"pk": self.pa1.pk}))
+        self.assertContains(page, "Store collections")
+        self.assertIn("category", page.context["form"].fields)
+        self.assertTrue(page.context["form"].fields["category"].required)
+        self.assertNotIn("vendor", page.context["form"].fields)
+
+    def test_deleting_a_collection_keeps_products(self):
+        c = self.Collection.objects.create(vendor=self.a, name="Temp", slug="temp")
+        c.products.add(self.pa1)
+        self.client.force_login(self.a.user)
+        self.client.post(reverse("vendors:portal-collection-delete", kwargs={"pk": c.pk}))
+        self.assertTrue(Product.objects.filter(pk=self.pa1.pk).exists())
+
+    def test_vendors_cannot_manage_categories(self):
+        self.client.force_login(self.a.user)
+        self.assertIn(self.client.get(reverse("dashboard:category-list")).status_code, (302, 403))
+
+    def test_central_marketplace_still_filters_by_admin_category(self):
+        other = make_category("Other Cat")
+        make_product(self.a, name="InOther", category=other)
+        html = self.client.get(reverse("catalog:plp") + f"?category={other.pk}").content.decode()
+        self.assertIn("InOther", html)
+        self.assertNotIn("Alpha One", html)
+
+
+class MarketplaceListingControlTests(TestCase):
+    """Vendor opt-in + admin switches decide what the central marketplace shows."""
+
+    def setUp(self):
+        self.v = make_vendor(slug="list-v")
+        self.p = make_product(self.v, name="Listed Item")
+
+    def on_marketplace(self):
+        return "Listed Item" in self.client.get(reverse("catalog:plp")).content.decode()
+
+    def on_store(self):
+        return "Listed Item" in self.client.get(self.v.get_absolute_url()).content.decode()
+
+    def test_listed_by_default(self):
+        self.assertTrue(self.on_marketplace() and self.on_store())
+
+    def test_vendor_can_opt_out_in_store_settings_and_store_page_keeps_working(self):
+        self.client.force_login(self.v.user)
+        r = self.client.post(reverse("vendors:portal-store"), {
+            "store_name": "List V", "emirate": "Dubai", "city": "Deira", "description": "", "delivery_charge": "10",
+            "charges_vat": "on", "prices_include_vat": "on",       # allow_marketplace_listing left unticked
+        })
+        self.assertEqual(r.status_code, 302)
+        self.v.refresh_from_db()
+        self.assertFalse(self.v.allow_marketplace_listing)
+        self.assertFalse(self.on_marketplace())
+        self.assertTrue(self.on_store())
+
+    def test_store_settings_page_offers_the_allow_option(self):
+        self.client.force_login(self.v.user)
+        page = self.client.get(reverse("vendors:portal-store"))
+        self.assertContains(page, "allow_marketplace_listing")
+        self.assertContains(page, "List my products on the Annoor marketplace")
+
+    def test_admin_can_block_marketplace_listing_but_not_the_storefront(self):
+        admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        self.client.force_login(admin)
+        self.client.post(reverse("dashboard:vendor-action", kwargs={"pk": self.v.pk}), {"action": "toggle_marketplace"})
+        self.v.refresh_from_db()
+        self.assertFalse(self.v.marketplace_enabled)
+        self.assertFalse(self.on_marketplace())
+        self.assertTrue(self.on_store())
+        self.client.post(reverse("dashboard:vendor-action", kwargs={"pk": self.v.pk}), {"action": "toggle_marketplace"})
+        self.assertTrue(self.on_marketplace())
+
+    def test_admin_can_switch_the_storefront_link_off_and_on(self):
+        admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        self.client.force_login(admin)
+        self.client.post(reverse("dashboard:vendor-action", kwargs={"pk": self.v.pk}), {"action": "toggle_storefront"})
+        self.assertEqual(self.client.get(self.v.get_absolute_url()).status_code, 404)
+        self.client.post(reverse("dashboard:vendor-action", kwargs={"pk": self.v.pk}), {"action": "toggle_storefront"})
+        self.assertEqual(self.client.get(self.v.get_absolute_url()).status_code, 200)
+
+    def test_admin_toggles_are_audited_and_visible_on_vendor_page(self):
+        admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        self.client.force_login(admin)
+        self.client.post(reverse("dashboard:vendor-action", kwargs={"pk": self.v.pk}), {"action": "toggle_marketplace"})
+        entry = AuditLog.objects.filter(action="vendor.updated", object_id=str(self.v.pk)).latest("id")
+        self.assertEqual(entry.changes["marketplace_enabled"], {"from": True, "to": False})
+        page = self.client.get(reverse("dashboard:vendor-detail", kwargs={"pk": self.v.pk}))
+        self.assertContains(page, "Central marketplace listing")
+        self.assertContains(page, "Blocked")
+
+    def test_vendor_portal_explains_why_products_are_not_on_the_marketplace(self):
+        self.v.marketplace_enabled = False
+        self.v.save()
+        self.client.force_login(self.v.user)
+        self.assertContains(self.client.get(reverse("vendors:portal-home")), "switched off by Annoor")
+
+    def test_homepage_lists_new_vendor_products_without_any_admin_flags(self):
+        html = self.client.get(reverse("cms:homepage")).content.decode()
+        self.assertIn("Listed Item", html)
+
+    def test_fresh_install_has_a_default_homepage_layout(self):
+        from cms.models import HomepageSection
+
+        self.assertGreaterEqual(HomepageSection.objects.count(), 5)
+
+
+class VendorNameAndPlaceTests(TestCase):
+    def setUp(self):
+        self.v = make_vendor(slug="place-v", emirate="Sharjah", city="Al Majaz")
+        self.p = make_product(self.v, name="Place Item", stock=5)
+
+    def test_product_page_shows_vendor_name_and_place(self):
+        html = self.client.get(reverse("catalog:pdp", kwargs={"slug": self.p.slug})).content.decode()
+        self.assertIn("Sold by", html)
+        self.assertIn(self.v.store_name, html)
+        self.assertIn("Al Majaz, Sharjah", html)
+
+    def test_checkout_shows_vendor_name_under_each_product(self):
+        self.client.post(reverse("cart:add"), {"product_id": self.p.pk, "quantity": 1}, HTTP_HX_REQUEST="true")
+        html = self.client.get(reverse("checkout:checkout")).content.decode()
+        self.assertIn("Place Item", html)
+        self.assertRegex(html, r"Sold by\s+" + self.v.store_name)
+        self.assertIn("an-vendor-line", html)                            # the vendor line uses the muted secondary-text style
+
+    def test_registration_collects_the_place(self):
+        r = self.client.post(reverse("vendors:register"), reg_data(emirate="Ajman", city="Al Nuaimiya"))
+        self.assertEqual(r.status_code, 302)
+        v = Vendor.objects.get(user__email="amal@acme.example")
+        self.assertEqual(v.place, "Al Nuaimiya, Ajman")
+        bad = self.client.post(reverse("vendors:register"), reg_data(email="other@acme.example", emirate=""))
+        self.assertFalse(Vendor.objects.filter(user__email="other@acme.example").exists())

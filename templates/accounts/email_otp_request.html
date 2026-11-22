@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% trans "Login" %} | Annoor{% endblock %}
+
+{% block content %}
+<div class="container page-container an-auth">
+  <div class="an-auth__card">
+    <span class="an-auth__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+    <h1>{% trans "Login" %}</h1>
+    <p class="an-auth__lead">{% trans "Enter your email address to receive a secure login verification code" %}</p>
+
+    {% if form.non_field_errors %}
+    <div class="an-alert" role="alert">{% for error in form.non_field_errors %}{{ error }} {% endfor %}</div>
+    {% endif %}
+
+    <form method="post" action="{% url 'accounts:login-email-otp' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="an-form" novalidate>
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+      <div class="mb-3">
+        <label class="form-label" for="id_email">{% trans "Email Address" %}</label>
+        <input type="email" name="email" id="id_email" class="form-control" required autocomplete="email" inputmode="email" value="{{ form.email.value|default:'' }}">
+        {% if form.email.errors %}<div class="an-form__error">{% for error in form.email.errors %}{{ error }} {% endfor %}</div>{% endif %}
+      </div>
+
+      {% include "shared/image_captcha.html" with scope="customer_login" field_id="image_captcha_customer_login" label="Security check" captcha_bust=captcha_bust %}
+
+      <button type="submit" class="btn btn-annoor w-100 mt-3">{% trans "Send Verification Code" %}</button>
+    </form>
+    <p class="an-auth__alt">{% trans "New here? Enter your email and we will create your account." %}</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script src="{% static 'common/js/image-captcha.js' %}" defer></script>
+{% endblock %}

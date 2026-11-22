@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load i18n notification_tags %}
+{% comment %}
+  Shared account shell: top tabs on mobile, sidebar on desktop.
+  Child templates fill `account_body`. Anonymous visitors (guest wishlist) get the body without the navigation.
+{% endcomment %}
+
+{% block content %}
+<div class="container page-container an-acct">
+  <div class="an-acct__layout{% if user.is_authenticated %} has-nav{% endif %}">
+    {% if user.is_authenticated %}
+    {% unread_notification_count user as unread_count %}
+    {% with vn=request.resolver_match.view_name %}
+    <nav class="an-acct-nav" aria-label="{% trans 'My account' %}">
+      <div class="an-acct-nav__greet">
+        <strong>{{ user.get_full_name|default:user.email|default:user.get_username }}</strong>
+        {% if user.get_full_name %}<span>{{ user.email }}</span>{% endif %}
+      </div>
+      <ul class="an-acct-nav__list">
+        <li><a class="an-acct-nav__link{% if vn == 'accounts:dashboard' %} is-active{% endif %}" href="{% url 'accounts:dashboard' %}"{% if vn == 'accounts:dashboard' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          {% trans "Dashboard" %}</a></li>
+        <li><a class="an-acct-nav__link{% if vn == 'orders:list' or vn == 'orders:detail' or vn == 'orders:tracking' %} is-active{% endif %}" href="{% url 'orders:list' %}"{% if vn == 'orders:list' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+          {% trans "My Orders" %}</a></li>
+        <li><a class="an-acct-nav__link{% if vn == 'accounts:wishlist' %} is-active{% endif %}" href="{% url 'accounts:wishlist' %}"{% if vn == 'accounts:wishlist' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+          {% trans "Wishlist" %}</a></li>
+        <li><a class="an-acct-nav__link{% if vn == 'accounts:addresses' or vn == 'accounts:address-create' or vn == 'accounts:address-edit' %} is-active{% endif %}" href="{% url 'accounts:addresses' %}"{% if vn == 'accounts:addresses' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-5.7 7-11a7 7 0 0 0-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          {% trans "Saved Addresses" %}</a></li>
+        <li><a class="an-acct-nav__link{% if vn == 'notifications:list' %} is-active{% endif %}" href="{% url 'notifications:list' %}"{% if vn == 'notifications:list' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+          {% trans "Notifications" %}
+          {% if unread_count %}<span class="an-acct-nav__badge" title="{% trans 'Unread' %}">{{ unread_count }}</span>{% endif %}</a></li>
+        <li><a class="an-acct-nav__link{% if vn == 'accounts:edit-profile' %} is-active{% endif %}" href="{% url 'accounts:edit-profile' %}"{% if vn == 'accounts:edit-profile' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          {% trans "Profile" %}</a></li>
+        <li><a class="an-acct-nav__link{% if vn == 'accounts:settings' %} is-active{% endif %}" href="{% url 'accounts:settings' %}"{% if vn == 'accounts:settings' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          {% trans "Settings" %}</a></li>
+        <li class="an-acct-nav__link--out"><a class="an-acct-nav__link an-acct-nav__out" href="{% url 'accounts:logout' %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" class="an-flip"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          {% trans "Logout" %}</a></li>
+      </ul>
+    </nav>
+    {% endwith %}
+    {% endif %}
+
+    <div class="an-acct__main">
+      {% block account_body %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

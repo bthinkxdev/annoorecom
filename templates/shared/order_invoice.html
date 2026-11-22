@@ -1,0 +1,24 @@
+{% load storefront_tags %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice {{ order.order_number }}</title>
+<style>
+  @page { size: A4; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #222; background: #f3f4f6; margin: 0; padding: 16px; }
+  .bar { position: fixed; top: 12px; right: 12px; }
+  .bar button { background: #087E83; color: #fff; border: 0; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .inv { background: #fff; max-width: 210mm; margin: 0 auto 16px; padding: 14mm; box-shadow: 0 2px 8px rgba(0,0,0,.08); page-break-after: always; }
+  .inv:last-child { page-break-after: auto; }
+  h1 { font-size: 16pt; margin: 0 0 4px; } h2 { font-size: 11pt; margin: 14px 0 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  th, td { padding: 5px 6px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+  th { background: #f9fafb; font-size: 9pt; text-transform: uppercase; color: #555; }
+  .r { text-align: right; } .muted { color: #666; font-size: 9pt; } .tot td { font-weight: 700; border-top: 2px solid #222; }
+  .head { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid #087E83; padding-bottom: 8px; }
+  .vend { margin-top: 12px; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 10px; }
+  @media print { body { background: #fff; padding: 0; } .bar { display: none; } .inv { box-shadow: none; margin: 0; } }
+</style>
+</head><body>
+<div class="bar"><button onclick="window.print()">Print / Save as PDF</button></div>
+{% include "shared/_invoice_body.html" %}
+</body></html>

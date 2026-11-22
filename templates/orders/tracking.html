@@ -1,0 +1,40 @@
+{% extends "accounts/account_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Order tracking" %} - {{ order.order_number }} | Annoor{% endblock %}
+
+{% block account_body %}
+<div class="an-acct-head">
+  <div>
+    <h1>{% trans "Order" %} #{{ order.order_number }}</h1>
+    <p class="an-acct-head__sub">{% trans "Current status" %}: <span class="an-status an-status--{{ order.order_status }}">{{ order.get_order_status_display }}</span></p>
+  </div>
+  <a href="{% url 'orders:detail' order.pk %}" class="btn btn-outline-secondary btn-sm"><span class="an-flip">&larr;</span> {% trans "Back to Order" %}</a>
+</div>
+
+{% for vo in order.vendor_orders.all %}
+<section class="an-card an-vendor" aria-labelledby="track-vendor-{{ vo.pk }}">
+  <div class="an-vendor__head">
+    <div>
+      <span id="track-vendor-{{ vo.pk }}" class="an-vendor__name">{{ vo.vendor.store_name }}</span>
+      <span class="an-vendor__ref">{{ vo.reference }}</span>
+    </div>
+    <span class="an-status an-status--{{ vo.status }}">{{ vo.get_status_display }}</span>
+  </div>
+  <div class="an-card__body">
+    {% if vo.tracking_reference %}<p class="small text-muted">{% trans "Courier" %}: {{ vo.courier_name }} &middot; {% trans "Tracking no." %} <span class="an-track__code">{{ vo.tracking_reference }}</span></p>{% endif %}
+    <ol class="an-timeline">
+      {% for entry in vo.status_history.all %}
+      <li class="an-timeline__step{% if forloop.last %} is-current{% endif %}">
+        <span class="an-timeline__title">{{ entry.get_to_status_display|default:entry.to_status }}</span>
+        <time class="an-timeline__time" datetime="{{ entry.changed_at|date:'c' }}">{{ entry.changed_at|date:"d M Y, H:i" }}</time>
+        {% if entry.note %}<p class="an-timeline__note">{{ entry.note }}</p>{% endif %}
+      </li>
+      {% empty %}
+      <li class="text-muted small">{% trans "No status updates yet." %}</li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

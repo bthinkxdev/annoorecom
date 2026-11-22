@@ -1,0 +1,111 @@
+{% extends "accounts/account_base.html" %}
+{% load i18n storefront_tags %}
+
+{% block title %}{% trans "Order Details" %} {{ order.order_number }} | Annoor{% endblock %}
+
+{% block account_body %}
+<div class="an-acct-head">
+  <div>
+    <h1>{% trans "Order" %} #{{ order.order_number }}</h1>
+    <p class="an-acct-head__sub">
+      {{ order.created_at|date:"d M Y, H:i" }} &middot;
+      <span class="an-status an-status--{{ order.order_status }}">{{ order.get_order_status_display }}</span>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'orders:tracking' order_id=order.pk %}" class="btn btn-annoor btn-sm">{% trans "Track Order" %}</a>
+    <a href="{% url 'accounts:customer-invoice' order.pk %}" class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener">{% trans "View Invoice" %}</a>
+  </div>
+</div>
+
+<div class="an-detail-grid">
+  <div>
+    {% for vo in vendor_orders %}
+    <section class="an-card an-vendor" aria-labelledby="vendor-{{ vo.pk }}">
+      <div class="an-vendor__head">
+        <div>
+          <a id="vendor-{{ vo.pk }}" href="{{ vo.vendor.get_absolute_url }}" class="an-vendor__name">{{ vo.vendor.store_name }}</a>
+          <span class="an-vendor__ref">{{ vo.reference }}</span>
+          <div class="an-vendor__contact">
+            {% if vo.vendor.place %}<span class="text-muted">{{ vo.vendor.place }}</span>{% endif %}
+            {% with phone=vo.vendor.store_phone|default:vo.vendor.phone %}{% if phone %}<a href="tel:{{ phone }}">{{ phone }}</a>{% endif %}{% endwith %}
+            {% with mail=vo.vendor.store_email|default:vo.vendor.email %}{% if mail %}<a href="mailto:{{ mail }}">{{ mail }}</a>{% endif %}{% endwith %}
+            {% if vo.vendor.whatsapp_digits %}<a href="https://wa.me/{{ vo.vendor.whatsapp_digits }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+          </div>
+        </div>
+        <span class="an-status an-status--{{ vo.status }}">{{ vo.get_status_display }}</span>
+      </div>
+
+      <ul class="an-items">
+        {% for item in vo.items.all %}
+        <li class="an-item">
+          <div>
+            <span class="an-item__name">{{ item.display_name }}</span>
+            {% if item.variant_name %}<span class="an-item__sub d-block">{{ item.variant_name }}</span>{% endif %}
+            {% if vo.status == 'delivered' %}
+            <button type="button" class="btn btn-sm btn-outline-annoor mt-2" data-bs-toggle="modal" data-bs-target="#reviewModal{{ item.product_id }}">{% trans "Write a Review" %}</button>
+            {% endif %}
+          </div>
+          <div class="an-item__price">AED {{ item.line_total|floatformat:2 }}<span class="an-item__qty">&times; {{ item.quantity }}</span></div>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <div class="an-totals">
+        {% if vo.discount_total %}<div class="an-discount-row"><span>{% trans "Coupon" %} {{ vo.coupon_code }} ({% trans "already deducted from the items" %})</span><span>&minus; AED {{ vo.discount_total|floatformat:2 }}</span></div>{% endif %}
+        <div><span>{% trans "VAT" %}</span><span>AED {{ vo.vat_amount|floatformat:2 }}</span></div>
+        <div><span>{% trans "Delivery" %}</span><span>{% if vo.delivery_gross == 0 %}{% trans "Free" %}{% else %}AED {{ vo.delivery_gross|floatformat:2 }}{% endif %}</span></div>
+        <div class="an-totals__sum"><span>{% trans "Subtotal" %}</span><span>AED {{ vo.total|floatformat:2 }}</span></div>
+      </div>
+      {% if vo.tracking_reference %}<div class="an-courier">{% trans "Courier" %}: {{ vo.courier_name }} {{ vo.tracking_reference }}</div>{% endif %}
+    </section>
+
+    {% if vo.status == 'delivered' %}
+    {% for item in vo.items.all %}
+    <div class="modal fade" id="reviewModal{{ item.product_id }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">{% trans "Review" %} - {{ item.display_name }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button></div>
+        <form action="{% url 'catalog:submit-review' item.product_id %}" method="post">{% csrf_token %}
+          <div class="modal-body an-form">
+            <div class="mb-3"><label class="form-label">{% trans "Rating (1-5)" %}</label><input type="number" class="form-control" name="rating" min="1" max="5" required></div>
+            <div class="mb-3"><label class="form-label">{% trans "Title" %}</label><input type="text" class="form-control" name="title" required></div>
+            <div class="mb-3"><label class="form-label">{% trans "Review Body" %}</label><textarea class="form-control" name="body" rows="4" required></textarea></div>
+          </div>
+          <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+            <button type="submit" class="btn btn-annoor">{% trans "Submit Review" %}</button></div>
+        </form>
+      </div></div>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <aside>
+    <section class="an-card">
+      <div class="an-card__head"><h2>{% trans "Payment Summary" %}</h2></div>
+      <div class="an-card__body">
+        <div class="an-summary-row"><span>{% trans "Products (excl. VAT)" %}</span><span>AED {{ order.subtotal|floatformat:2 }}</span></div>
+        {% if order.discount_total %}<div class="an-summary-row an-discount-row"><span>{% trans "Coupon discount (incl. VAT)" %}</span><span>&minus; AED {{ order.discount_total|floatformat:2 }}</span></div>{% endif %}
+        <div class="an-summary-row"><span>{% trans "Delivery (excl. VAT)" %}</span><span>AED {{ order.delivery_charge|floatformat:2 }}</span></div>
+        <div class="an-summary-row"><span>{% trans "VAT" %}</span><span>AED {{ order.vat_total|floatformat:2 }}</span></div>
+        <div class="an-summary-row an-summary-row--total"><span>{% trans "Total" %}</span><span>AED {{ order.total_amount|floatformat:2 }}</span></div>
+        <p class="small text-muted mt-3 mb-0">{{ order.payment_method_display }} &middot; {{ order.payment_status_display }}</p>
+      </div>
+    </section>
+
+    <section class="an-card">
+      <div class="an-card__head"><h2>{% trans "Delivery Information" %}</h2></div>
+      <div class="an-card__body">
+        {% with a=order.delivery_address_snapshot %}
+        <p class="mb-0"><strong>{{ a.name }}</strong><br>{{ a.line1 }}{% if a.line2 %}, {{ a.line2 }}{% endif %}<br>
+          {{ a.city }}{% if a.state %}, {{ a.state }}{% endif %}{% if a.pincode %} {{ a.pincode }}{% endif %}
+          {% if a.phone %}<br>{% trans "Phone" %}: {{ a.phone }}{% endif %}</p>
+        {% endwith %}
+        <p class="small text-muted mt-3 mb-0">{% trans "Tracking reference" %}: <span class="an-track__code">{{ order.public_reference }}</span></p>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

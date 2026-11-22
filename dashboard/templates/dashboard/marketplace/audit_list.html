@@ -1,0 +1,23 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block page_title %}Audit log{% endblock %}
+{% block page_actions %}<a href="?{{ querystring }}{% if querystring %}&{% endif %}export=csv" class="btn btn-outline-secondary"><i class="ti ti-download me-1"></i>Export CSV</a>{% endblock %}
+{% block content %}
+<p class="text-secondary small">Immutable record of financial operations, order status changes and Super Admin configuration changes.</p>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-3"><input name="q" value="{{ query }}" class="form-control" placeholder="Action, object, user"></div>
+  <div class="col-md-2"><select name="category" class="form-select"><option value="">All categories</option>{% for v, l in categories %}<option value="{{ v }}" {% if v == category %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><input type="date" name="from" value="{{ date_from }}" class="form-control"></div>
+  <div class="col-md-2"><input type="date" name="to" value="{{ date_to }}" class="form-control"></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button> <a href="?" class="btn btn-outline-secondary">Clear</a></div>
+</form>
+<div class="card table-responsive"><table class="table mb-0 align-middle table-sm">
+  <thead class="table-light"><tr><th>Time</th><th>Category</th><th>Action</th><th>Object</th><th>By</th><th>Details</th></tr></thead>
+  <tbody>{% for e in objects %}<tr>
+    <td class="text-nowrap">{{ e.created_at|date:"d M Y H:i:s" }}</td><td><span class="badge bg-light text-dark border">{{ e.get_category_display }}</span></td>
+    <td>{{ e.action }}</td><td>{{ e.object_repr|truncatechars:40 }}<div class="small text-secondary">{{ e.object_type }} #{{ e.object_id }}</div></td>
+    <td>{{ e.actor_label|default:"system" }}<div class="small text-secondary">{{ e.ip_address|default:"" }}</div></td>
+    <td><code class="small text-break">{{ e.changes }}</code></td></tr>
+  {% empty %}<tr><td colspan="6" class="text-center text-secondary py-5">No entries.</td></tr>{% endfor %}</tbody></table></div>
+{% include "dashboard/partials/_pagination.html" %}
+{% endblock %}

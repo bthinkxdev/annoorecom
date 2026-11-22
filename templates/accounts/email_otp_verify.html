@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Verify OTP Code" %} | Annoor{% endblock %}
+
+{% block content %}
+<div class="container page-container an-auth">
+  <div class="an-auth__card">
+    <span class="an-auth__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.5"/></svg>
+    </span>
+    <h1>{% trans "Verification Code" %}</h1>
+    <p class="an-auth__lead">
+      {% trans "We've sent a 4-digit secure code to your email" %}<br>
+      <strong class="text-dark">{{ email }}</strong>
+    </p>
+
+    {% if form.non_field_errors or form.otp_code.errors %}
+    <div class="an-alert" role="alert">
+      <div>
+        {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        {% for error in form.otp_code.errors %}<div>{{ error }}</div>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <form method="post" id="otp-verify-form" action="{% url 'accounts:verify-email-otp' %}?email={{ email|urlencode }}&purpose={{ purpose|urlencode }}{% if next %}&next={{ next|urlencode }}{% endif %}" class="an-form" novalidate>
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+      <div class="d-none">
+        {{ form.email }}
+        {{ form.otp_code }}
+      </div>
+
+      <div class="mb-4 text-center">
+        <label class="form-label mb-3" for="id_otp_code">{% trans "Enter 4-Digit Code" %}</label>
+        <div class="otp-inputs-wrapper" dir="ltr">
+          <input type="text" maxlength="1" class="otp-digit-field form-control" pattern="[0-9]" inputmode="numeric" autocomplete="off" aria-label="{% trans 'Digit 1' %}" />
+          <input type="text" maxlength="1" class="otp-digit-field form-control" pattern="[0-9]" inputmode="numeric" autocomplete="off" aria-label="{% trans 'Digit 2' %}" />
+          <input type="text" maxlength="1" class="otp-digit-field form-control" pattern="[0-9]" inputmode="numeric" autocomplete="off" aria-label="{% trans 'Digit 3' %}" />
+          <input type="text" maxlength="1" class="otp-digit-field form-control" pattern="[0-9]" inputmode="numeric" autocomplete="off" aria-label="{% trans 'Digit 4' %}" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-annoor w-100 d-flex align-items-center justify-content-center gap-2">
+        <span>{% trans "Verify & Proceed" %}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="an-flip" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      </button>
+    </form>
+
+    <div class="text-center mt-3">
+      <div id="resend-status-msg" class="alert alert-success d-none py-2 small mb-3" role="status"></div>
+      <div id="countdown-wrapper" class="small text-muted py-2">
+        {% trans "Resend code in" %} <strong id="timer-display" class="text-annoor">01:00</strong>
+      </div>
+      <a href="javascript:void(0);" id="resend-btn" class="btn btn-link btn-resend-link small fw-bold text-decoration-none d-none">{% trans "Resend Code" %}</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var duration = 60; 
+    var display = document.querySelector('#timer-display');
+    var countdownWrapper = document.querySelector('#countdown-wrapper');
+    var resendBtn = document.querySelector('#resend-btn');
+    var resendStatusMsg = document.querySelector('#resend-status-msg');
+    var interval = null;
+
+    function startTimer() {
+      if (interval) clearInterval(interval);
+      var timer = duration;
+      display.textContent = "01:00";
+      countdownWrapper.classList.remove('d-none');
+      resendBtn.classList.add('d-none');
+      
+      interval = setInterval(function () {
+        var minutes = parseInt(timer / 60, 10);
+        var seconds = parseInt(timer % 60, 10);
+
+        minutes = minutes < 10 ? "0" + minutes : minutes;
+        seconds = seconds < 10 ? "0" + seconds : seconds;
+
+        display.textContent = minutes + ":" + seconds;
+
+        if (--timer < 0) {
+          clearInterval(interval);
+          countdownWrapper.classList.add('d-none');
+          resendBtn.classList.remove('d-none');
+        }
+      }, 1000);
+    }
+
+    startTimer();
+
+    resendBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      resendBtn.style.pointerEvents = 'none';
+      resendBtn.textContent = '{% trans "Sending..." %}';
+
+      fetch("{% url 'accounts:resend-email-otp' %}", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify({
+          email: "{{ email|escapejs }}",
+          purpose: "{{ purpose|default:'login'|escapejs }}"
+        })
+      })
+      .then(function(response) {
+        return response.json().then(function(data) {
+          return { ok: response.ok, data: data };
+        });
+      })
+      .then(function(result) {
+        resendBtn.style.pointerEvents = 'auto';
+        resendBtn.textContent = '{% trans "Resend Code" %}';
+
+        if (result.ok && result.data.success) {
+          if (resendStatusMsg) {
+            resendStatusMsg.className = 'alert alert-success py-2 small mb-3';
+            resendStatusMsg.textContent = result.data.message || '{% trans "A new verification code has been sent to your email." %}';
+            resendStatusMsg.classList.remove('d-none');
+            setTimeout(function() { resendStatusMsg.classList.add('d-none'); }, 5000);
+          }
+          startTimer();
+        } else {
+          if (resendStatusMsg) {
+            resendStatusMsg.className = 'alert alert-danger py-2 small mb-3';
+            resendStatusMsg.textContent = result.data.message || '{% trans "Failed to resend code. Please try again." %}';
+            resendStatusMsg.classList.remove('d-none');
+          }
+        }
+      })
+      .catch(function() {
+        resendBtn.style.pointerEvents = 'auto';
+        resendBtn.textContent = '{% trans "Resend Code" %}';
+        if (resendStatusMsg) {
+          resendStatusMsg.className = 'alert alert-danger py-2 small mb-3';
+          resendStatusMsg.textContent = '{% trans "An error occurred. Please try again." %}';
+          resendStatusMsg.classList.remove('d-none');
+        }
+      });
+    });
+
+    var hiddenOtpInput = document.querySelector('#id_otp_code');
+    var digitFields = document.querySelectorAll('.otp-digit-field');
+    var otpForm = document.querySelector('#otp-verify-form');
+
+    if (digitFields.length > 0) {
+      digitFields[0].focus();
+    }
+
+    if (hiddenOtpInput && hiddenOtpInput.value) {
+      var val = hiddenOtpInput.value.trim().substring(0, 4);
+      for (var i = 0; i < val.length; i++) {
+        if (digitFields[i]) {
+          digitFields[i].value = val[i];
+          digitFields[i].classList.add('filled');
+        }
+      }
+    }
+
+    function updateHiddenInput() {
+      var fullCode = '';
+      digitFields.forEach(function(field) {
+        fullCode += field.value;
+      });
+      if (hiddenOtpInput) {
+        hiddenOtpInput.value = fullCode;
+      }
+      return fullCode;
+    }
+
+    digitFields.forEach(function(field, idx) {
+      field.addEventListener('input', function(e) {
+        var cleanVal = e.target.value.replace(/[^0-9]/g, '');
+        e.target.value = cleanVal;
+
+        if (cleanVal) {
+          field.classList.add('filled');
+          if (idx < digitFields.length - 1) {
+            digitFields[idx + 1].focus();
+          }
+        } else {
+          field.classList.remove('filled');
+        }
+        updateHiddenInput();
+      });
+
+      field.addEventListener('keydown', function(e) {
+        if (e.key === 'Backspace') {
+          if (!field.value) {
+            if (idx > 0) {
+              digitFields[idx - 1].focus();
+              digitFields[idx - 1].value = '';
+              digitFields[idx - 1].classList.remove('filled');
+            }
+          } else {
+            field.value = '';
+            field.classList.remove('filled');
+          }
+          updateHiddenInput();
+          e.preventDefault();
+        } else if (e.key === 'ArrowLeft' && idx > 0) {
+          digitFields[idx - 1].focus();
+          e.preventDefault();
+        } else if (e.key === 'ArrowRight' && idx < digitFields.length - 1) {
+          digitFields[idx + 1].focus();
+          e.preventDefault();
+        }
+      });
+
+      field.addEventListener('paste', function(e) {
+        e.preventDefault();
+        var pasteData = (e.clipboardData || window.clipboardData).getData('text').trim();
+        var numericData = pasteData.replace(/[^0-9]/g, '').substring(0, 4);
+        
+        if (numericData.length > 0) {
+          for (var i = 0; i < numericData.length; i++) {
+            if (digitFields[i]) {
+              digitFields[i].value = numericData[i];
+              digitFields[i].classList.add('filled');
+            }
+          }
+          updateHiddenInput();
+          
+          if (numericData.length === 4) {
+            digitFields[3].focus();
+          } else if (digitFields[numericData.length]) {
+            digitFields[numericData.length].focus();
+          }
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

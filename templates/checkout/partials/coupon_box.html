@@ -1,0 +1,23 @@
+{% load i18n %}
+{# Vendor coupon box. Needs: summary, next ("cart" or "checkout"). #}
+<div class="an-coupon">
+  {% if summary.coupon %}
+  <div class="an-coupon__applied">
+    <span><strong>{{ summary.coupon.coupon.code }}</strong> &middot; {{ summary.coupon.coupon.vendor.store_name }} {% trans "coupon applied" %}</span>
+    <form method="post" action="{% url 'checkout:coupon-remove' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><button class="an-coupon__remove" type="submit">{% trans "Remove" %}</button></form>
+  </div>
+  {% else %}
+  {% if summary.coupon_error %}
+  <div class="alert alert-warning py-2 small mb-2" role="alert">{{ summary.coupon_error }}
+    <form method="post" action="{% url 'checkout:coupon-remove' %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><button class="btn btn-link btn-sm p-0 align-baseline" type="submit">{% trans "Remove coupon" %}</button></form>
+  </div>
+  {% endif %}
+  <form method="post" action="{% url 'checkout:coupon-apply' %}" class="an-coupon__form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="coupon-code-{{ next }}" class="visually-hidden">{% trans "Coupon code" %}</label>
+    <input id="coupon-code-{{ next }}" type="text" name="code" class="form-control form-control-sm" maxlength="32" placeholder="{% trans 'Coupon code' %}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+    <button type="submit" class="btn btn-sm an-btn-teal">{% trans "Apply" %}</button>
+  </form>
+  {% endif %}
+</div>

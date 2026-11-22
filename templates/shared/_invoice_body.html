@@ -1,0 +1,51 @@
+<section class="inv">
+  <div class="head">
+    <div>
+      {% if site_settings.logo %}<img src="{{ site_settings.logo.url }}" alt="" style="max-height:48px;"><br>{% endif %}
+      <strong>{{ site_settings.legal_name }}</strong><br><span class="muted">{{ site_settings.business_address }}</span><br>{% if site_settings.trade_license_no %}<span class="muted">Trade licence {{ site_settings.trade_license_no }}</span><br>{% endif %}
+      {% if site_settings.vat_trn %}<span class="muted">Marketplace TRN: {{ site_settings.vat_trn }}</span>{% endif %}
+    </div>
+    <div class="r">
+      <h1>TAX INVOICE</h1>
+      <div>Invoice no. <strong>{{ order.order_number }}</strong></div>
+      <div class="muted">Date: {{ order.created_at|date:"d M Y" }}</div>
+      <div class="muted">Ref: {{ order.public_reference }}</div>
+    </div>
+  </div>
+
+  <h2>Bill to / deliver to</h2>
+  {% with a=order.delivery_address_snapshot %}
+  <div>{{ a.name }}<br>{{ a.line1 }}{% if a.line2 %}, {{ a.line2 }}{% endif %}<br>{{ a.city }}{% if a.state %}, {{ a.state }}{% endif %} {{ a.pincode }}, United Arab Emirates
+    <br><span class="muted">{{ a.phone }} {{ a.email }}</span></div>
+  {% endwith %}
+
+  {% for vo in order.vendor_orders.all %}
+  <div class="vend">
+    <strong>Sold by {{ vo.vendor.store_name }}</strong> <span class="muted">({{ vo.vendor.business_name }}{% if vo.vendor.trn %} &middot; TRN {{ vo.vendor.trn }}{% endif %}) &middot; {{ vo.reference }}</span>
+    <table>
+      <thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Net (AED)</th><th class="r">VAT %</th><th class="r">VAT (AED)</th><th class="r">Total (AED)</th></tr></thead>
+      <tbody>
+        {% for item in vo.items.all %}
+        <tr><td>{{ item.display_name }}{% if item.variant_name %} <span class="muted">({{ item.variant_name }})</span>{% endif %}</td>
+          <td class="r">{{ item.quantity }}</td><td class="r">{{ item.line_net|floatformat:2 }}</td><td class="r">{{ item.vat_rate|floatformat:0 }}</td>
+          <td class="r">{{ item.vat_amount|floatformat:2 }}</td><td class="r">{{ item.line_total|floatformat:2 }}</td></tr>
+        {% endfor %}
+        <tr><td>Delivery</td><td></td><td class="r">{{ vo.delivery_net|floatformat:2 }}</td><td></td><td class="r">{{ vo.delivery_vat|floatformat:2 }}</td><td class="r">{{ vo.delivery_gross|floatformat:2 }}</td></tr>
+        {% if vo.discount_total %}<tr><td colspan="5" class="r">Coupon {{ vo.coupon_code }} (already deducted from the items above)</td><td class="r">-{{ vo.discount_total|floatformat:2 }}</td></tr>{% endif %}
+        <tr class="tot"><td colspan="5" class="r">Subtotal ({{ vo.vendor.store_name }})</td><td class="r">{{ vo.total|floatformat:2 }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  {% empty %}
+  <p class="muted">No lines.</p>
+  {% endfor %}
+
+  <table style="margin-top:14px; max-width: 320px; margin-left:auto;">
+    <tr><td>Products (excl. VAT)</td><td class="r">{{ order.subtotal|floatformat:2 }}</td></tr>
+    {% if order.discount_total %}<tr><td>Coupon discount (incl. VAT)</td><td class="r">-{{ order.discount_total|floatformat:2 }}</td></tr>{% endif %}
+    <tr><td>Delivery (excl. VAT)</td><td class="r">{{ order.delivery_charge|floatformat:2 }}</td></tr>
+    <tr><td>Total VAT</td><td class="r">{{ order.vat_total|floatformat:2 }}</td></tr>
+    <tr class="tot"><td>Total payable (AED)</td><td class="r">{{ order.total_amount|floatformat:2 }}</td></tr>
+  </table>
+  <p class="muted" style="margin-top:10px;">Payment: {{ order.payment_method_display }} &middot; {{ order.payment_status_display }}. Amounts in UAE dirhams (AED), VAT included in the total.</p>
+</section>

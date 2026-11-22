@@ -1,0 +1,25 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_extras %}
+{% block title %}Product approvals{% endblock %}
+{% block page_title %}Product approvals{% endblock %}
+{% block content %}
+<form method="get" class="row g-2 mb-3"><div class="col-md-4"><select name="vendor" class="form-select" onchange="this.form.submit()"><option value="">All vendors</option>
+  {% for v in vendors %}<option value="{{ v.pk }}" {% if current_vendor == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.store_name }}</option>{% endfor %}</select></div></form>
+<div class="card table-responsive"><table class="table mb-0 align-middle">
+  <thead class="table-light"><tr><th>Product</th><th>Vendor</th><th>Category</th><th class="text-end">Price</th><th class="text-end">Stock</th><th>Visibility</th><th>Submitted</th><th style="width:300px;">Decision</th></tr></thead>
+  <tbody>
+  {% for p in objects %}
+  <tr>
+    <td>{% with img=p|primary_image %}{% if img %}<img src="{{ img }}" alt="" width="40" height="40" class="rounded me-2" style="object-fit:cover;">{% endif %}{% endwith %}<a href="{% url 'dashboard:product-update' p.pk %}">{{ p.name }}</a></td>
+    <td>{{ p.vendor.store_name }}</td><td>{{ p.category.name }}</td><td class="text-end">{{ p.base_price|floatformat:2 }}</td><td class="text-end">{{ p.stock_quantity }}</td>
+    <td>{% if p.is_store_visible %}<span class="badge bg-light text-dark border">Store</span>{% endif %} {% if p.is_marketplace_visible %}<span class="badge bg-light text-dark border">Marketplace</span>{% endif %}</td>
+    <td>{{ p.updated_at|date:"d M H:i" }}</td>
+    <td><form method="post" action="{% url 'dashboard:pending-product-decision' p.pk %}" class="d-flex gap-1">{% csrf_token %}
+      <input name="reason" class="form-control form-control-sm" placeholder="Reason if rejecting">
+      <button name="decision" value="approve" class="btn btn-sm btn-success">Approve</button>
+      <button name="decision" value="reject" class="btn btn-sm btn-outline-danger">Reject</button></form></td>
+  </tr>
+  {% empty %}<tr><td colspan="8" class="text-center text-secondary py-5">Nothing is waiting for approval.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% include "dashboard/partials/_pagination.html" %}
+{% endblock %}

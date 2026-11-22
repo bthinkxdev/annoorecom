@@ -1,0 +1,17 @@
+[Unit]
+Description=Annoor Celery Beat (scheduled jobs)
+After=network.target redis-server.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/annoor
+EnvironmentFile=/var/www/annoor/.env
+Environment=DJANGO_SETTINGS_MODULE=annoor.settings.prod
+ExecStart=/var/www/annoor/.venv/bin/celery -A annoor beat -l info --schedule /run/annoor/celerybeat-schedule
+RuntimeDirectory=annoor
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

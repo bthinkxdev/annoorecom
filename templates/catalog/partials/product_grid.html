@@ -1,0 +1,89 @@
+{% load i18n catalog_tags %}
+{# HTMX target for filters, sort, view toggle and pagination. #}
+<div class="an-plp-toolbar">
+  <p class="an-plp-count mb-0" id="jm-plp-count">{% blocktrans count counter=plp.total_count %}<strong>{{ counter }}</strong> product{% plural %}<strong>{{ counter }}</strong> products{% endblocktrans %}</p>
+  <div class="an-plp-toolbar__tools">
+    <button type="button" class="btn btn-outline-annoor btn-sm d-lg-none an-plp-filter-btn" data-bs-toggle="offcanvas" data-bs-target="#plpFilters" aria-controls="plpFilters">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+      {% trans "Filters" %}{% if active_filters %} <span class="an-plp-filter-btn__count">{{ active_filters|length }}</span>{% endif %}
+    </button>
+    <div class="an-plp-sort">
+      <label class="visually-hidden" for="plp-sort">{% trans "Sort by" %}</label>
+      <select id="plp-sort" class="form-select form-select-sm" data-plp-sort>
+        <option value="popular" {% if sort == 'popular' %}selected{% endif %}>{% trans "Popularity" %}</option>
+        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>{% trans "Newest" %}</option>
+        <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>{% trans "Price: Low to High" %}</option>
+        <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>{% trans "Price: High to Low" %}</option>
+        <option value="rating" {% if sort == 'rating' %}selected{% endif %}>{% trans "Rating" %}</option>
+      </select>
+    </div>
+    <div class="an-plp-view btn-group" role="group" aria-label="{% trans 'Layout' %}">
+      <button type="button" class="btn btn-sm {% if view == 'grid' %}active{% endif %}" data-plp-view="grid" aria-pressed="{% if view == 'grid' %}true{% else %}false{% endif %}" aria-label="{% trans 'Grid view' %}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>
+      </button>
+      <button type="button" class="btn btn-sm {% if view == 'list' %}active{% endif %}" data-plp-view="list" aria-pressed="{% if view == 'list' %}true{% else %}false{% endif %}" aria-label="{% trans 'List view' %}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 4h18v4H3zM3 10h18v4H3zM3 16h18v4H3z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+{% if active_filters %}
+<div class="an-plp-active" aria-label="{% trans 'Applied filters' %}">
+  {% for chip in active_filters %}
+  <button type="button" class="an-fchip" data-plp-remove="{{ chip.name }}" data-value="{{ chip.value }}">{{ chip.label }} <span aria-hidden="true">&times;</span><span class="visually-hidden">{% trans "Remove filter" %}</span></button>
+  {% endfor %}
+  <button type="button" class="an-fchip an-fchip--clear" data-plp-clear>{% trans "Clear all" %}</button>
+</div>
+{% endif %}
+
+<div class="an-plp-grid an-plp-grid--{{ view }}">
+  {% for product in plp.results %}
+  <div class="an-plp-grid__item product-grid-item">
+    {% include "catalog/partials/product_card.html" with product=product show_free_delivery=True %}
+  </div>
+  {% empty %}
+  <div class="an-plp-empty">
+    <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    {% if active_filters %}
+    <p class="an-plp-empty__title">{% trans "No products match your filters." %}</p>
+    <p class="text-muted small">{% trans "Try removing a filter or widening the price range." %}</p>
+    <button type="button" class="btn btn-annoor btn-sm" data-plp-clear>{% trans "Clear all filters" %}</button>
+    {% else %}
+    <p class="an-plp-empty__title">{% trans "No products here yet." %}</p>
+    <a href="{% if store %}{{ store.get_absolute_url }}{% else %}{% url 'catalog:plp' %}{% endif %}" class="btn btn-annoor btn-sm">{% trans "Browse all products" %}</a>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if plp.total_pages > 1 %}
+<nav class="an-plp-pages" aria-label="{% trans 'Pagination' %}">
+  {% if plp.has_previous %}
+  {% query_with page=plp.page|add:'-1' as prev_qs %}
+  <a class="an-page" href="{{ request.path }}?{{ prev_qs }}" hx-get="{{ request.path }}?{{ prev_qs }}" hx-target="#product-grid" hx-swap="innerHTML show:#plp-shell:top" hx-indicator="#plp-shell" aria-label="{% trans 'Previous page' %}"><span class="an-flip" aria-hidden="true">&lsaquo;</span></a>
+  {% endif %}
+  {% for number in plp.page_range %}
+  {% if number == plp.page %}
+  <span class="an-page is-current" aria-current="page">{{ number }}</span>
+  {% elif number is None %}
+  <span class="an-page is-gap" aria-hidden="true">&hellip;</span>
+  {% else %}
+  {% query_with page=number as page_qs %}
+  <a class="an-page" href="{{ request.path }}?{{ page_qs }}" hx-get="{{ request.path }}?{{ page_qs }}" hx-target="#product-grid" hx-swap="innerHTML show:#plp-shell:top" hx-indicator="#plp-shell">{{ number }}</a>
+  {% endif %}
+  {% endfor %}
+  {% if plp.has_next %}
+  {% query_with page=plp.page|add:'1' as next_qs %}
+  <a class="an-page" href="{{ request.path }}?{{ next_qs }}" hx-get="{{ request.path }}?{{ next_qs }}" hx-target="#product-grid" hx-swap="innerHTML show:#plp-shell:top" hx-indicator="#plp-shell" aria-label="{% trans 'Next page' %}"><span class="an-flip" aria-hidden="true">&rsaquo;</span></a>
+  {% endif %}
+</nav>
+{% endif %}
+
+{% if is_partial and not store %}
+{# keep the facet counts in step with the new result set #}
+<div id="plp-brand-list" class="an-flist an-flist--scroll" hx-swap-oob="innerHTML">{% include "catalog/partials/plp_brand_options.html" %}</div>
+{% endif %}
+{% if is_partial %}
+<div id="plp-color-list" class="an-flist an-flist--chips" hx-swap-oob="innerHTML">{% include "catalog/partials/plp_color_options.html" %}</div>
+{% endif %}

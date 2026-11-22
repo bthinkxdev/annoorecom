@@ -1,0 +1,42 @@
+{% extends "vendors/portal/base.html" %}
+{% load dashboard_extras %}
+{% block title %}{{ vo.reference }}{% endblock %}
+{% block page_title %}Order {{ vo.reference }}{% endblock %}
+{% block page_actions %}<a href="{% url 'vendors:portal-orders' %}" class="btn btn-light"><i class="ti ti-arrow-left me-1"></i>Back</a>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header bg-transparent d-flex justify-content-between"><h3 class="h5 mb-0">Items</h3><span class="badge {{ vo.status|order_status_badge }}">{{ vo.get_status_display }}</span></div>
+      <div class="table-responsive"><table class="table mb-0 align-middle">
+        <thead class="table-light"><tr><th>Product</th><th>Variant</th><th class="text-end">Qty</th><th class="text-end">Net</th><th class="text-end">VAT</th><th class="text-end">Total</th></tr></thead>
+        <tbody>{% for i in vo.items.all %}<tr><td>{{ i.display_name }}</td><td>{{ i.variant_name|default:"—" }}</td><td class="text-end">{{ i.quantity }}</td>
+          <td class="text-end">{{ i.line_net|floatformat:2 }}</td><td class="text-end">{{ i.vat_amount|floatformat:2 }}</td><td class="text-end">{{ i.line_total|floatformat:2 }}</td></tr>{% endfor %}</tbody>
+        <tfoot>
+          {% if vo.discount_total %}<tr class="text-success"><td colspan="5" class="text-end">Your coupon {{ vo.coupon_code }} (already deducted above)</td><td class="text-end">&minus;{{ vo.discount_total|floatformat:2 }}</td></tr>{% endif %}
+          <tr><td colspan="5" class="text-end">Delivery (incl. VAT)</td><td class="text-end">{{ vo.delivery_gross|floatformat:2 }}</td></tr>
+          <tr class="fw-bold"><td colspan="5" class="text-end">Cash to collect (AED)</td><td class="text-end">{{ vo.total|floatformat:2 }}</td></tr>
+        </tfoot></table></div>
+    </div>
+    {% if actions %}
+    <div class="card mb-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Update order</h3></div>
+      <div class="card-body"><form method="post" action="{% url 'vendors:portal-order-transition' vo.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+        <div class="col-md-4"><label class="form-label small">Action</label><select name="new_status" class="form-select">{% for v, l in actions %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><label class="form-label small">Courier</label><input name="courier_name" class="form-control" value="{{ vo.courier_name }}"></div>
+        <div class="col-md-4"><label class="form-label small">Tracking reference</label><input name="tracking_reference" class="form-control" value="{{ vo.tracking_reference }}"></div>
+        <div class="col-12"><label class="form-label small">Note (required reason when cancelling)</label><input name="note" class="form-control"></div>
+        <div class="col-12"><button class="btn btn-primary">Update</button></div></form></div></div>
+    {% endif %}
+    <div class="card"><div class="card-header bg-transparent"><h3 class="h5 mb-0">History</h3></div>
+      <ul class="list-group list-group-flush">{% for h in history %}<li class="list-group-item d-flex justify-content-between"><span>{{ h.from_status|default:"—" }} &rarr; <strong>{{ h.to_status }}</strong>{% if h.note %}<br><small class="text-muted">{{ h.note }}</small>{% endif %}</span><small class="text-secondary">{{ h.changed_at|date:"d M H:i" }}</small></li>{% endfor %}</ul></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Deliver to</h3></div><div class="card-body">
+      <p class="mb-1 fw-semibold">{{ address.name }}</p>
+      <p class="mb-1 small">{{ address.phone }}<br>{{ address.email }}</p>
+      <p class="mb-0 small">{{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}<br>{{ address.city }}, {{ address.state }} {{ address.pincode }}</p>
+      <hr><p class="small text-secondary mb-0">Payment: Cash on Delivery &mdash; collect AED {{ vo.total|floatformat:2 }}.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

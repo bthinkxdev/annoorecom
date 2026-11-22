@@ -1,0 +1,21 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+{% if mode == "create" %}<div class="alert alert-info small">The vendor receives a secure invitation link to set their own password &mdash; no password is shared. New vendors follow the same approval rules as self-registered ones.</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card"><div class="card-body">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="row">
+    {% for f in form %}
+    <div class="{% if f.field.widget.input_type == 'checkbox' %}col-12{% else %}col-md-6{% endif %} mb-3">
+      {% if f.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ f }} <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+      {% else %}<label class="form-label">{{ f.label }}</label>{{ f }}{% endif %}
+      {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+      {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <button class="btn btn-primary">{% if mode == "create" %}Create vendor &amp; send invitation{% else %}Save changes{% endif %}</button>
+  <a href="{% url 'dashboard:vendor-list' %}" class="btn btn-light">Cancel</a>
+</div></form>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "vendors/portal/base.html" %}
+{% block title %}Inventory{% endblock %}
+{% block page_title %}Inventory{% endblock %}
+{% block content %}
+<p class="text-secondary">Stock is shared between your storefront and the marketplace. Reserved stock (customers currently in checkout) is held automatically.</p>
+<div class="card table-responsive"><table class="table mb-0 align-middle">
+  <thead class="table-light"><tr><th>Product / variant</th><th>SKU</th><th class="text-end" style="width:260px;">Stock on hand</th></tr></thead>
+  <tbody>
+  {% for p in products %}
+    {% if p.variants.all %}
+      {% for v in p.variants.all %}
+      <tr><td>{{ p.name }} &mdash; {{ v.name }}</td><td>{{ p.sku }}{% if v.sku_suffix %}-{{ v.sku_suffix }}{% endif %}</td>
+        <td><form method="post" class="d-flex gap-2 justify-content-end">{% csrf_token %}<input type="hidden" name="kind" value="variant"><input type="hidden" name="id" value="{{ v.pk }}">
+          <input type="number" min="0" name="quantity" value="{{ v.stock_quantity }}" class="form-control form-control-sm" style="width:110px;"><button class="btn btn-sm btn-primary">Save</button></form></td></tr>
+      {% endfor %}
+    {% else %}
+      <tr><td>{{ p.name }}</td><td>{{ p.sku }}</td>
+        <td><form method="post" class="d-flex gap-2 justify-content-end">{% csrf_token %}<input type="hidden" name="kind" value="product"><input type="hidden" name="id" value="{{ p.pk }}">
+          <input type="number" min="0" name="quantity" value="{{ p.stock_quantity }}" class="form-control form-control-sm" style="width:110px;"><button class="btn btn-sm btn-primary">Save</button></form></td></tr>
+    {% endif %}
+  {% empty %}<tr><td colspan="3" class="text-center text-secondary py-5">No products yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% endblock %}

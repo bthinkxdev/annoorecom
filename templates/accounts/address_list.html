@@ -1,0 +1,44 @@
+{% extends "accounts/account_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Saved Addresses" %} | Annoor{% endblock %}
+
+{% block account_body %}
+<div class="an-acct-head">
+  <h1>{% trans "Saved Addresses" %}</h1>
+  {% if addresses %}<a href="{% url 'accounts:address-create' %}" class="btn btn-annoor">{% trans "Add new address" %}</a>{% endif %}
+</div>
+
+{% if addresses %}
+<div class="an-addr-grid">
+  {% for address in addresses %}
+  <article class="an-card an-addr{% if address.is_default %} is-default{% endif %}">
+    <div class="an-addr__label">{{ address.label }}{% if address.is_default %}<span class="an-addr__tag">{% trans "Default" %}</span>{% endif %}</div>
+    <div class="an-addr__body">
+      {{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}<br>
+      {{ address.city }}{% if address.state %}, {{ address.state }}{% endif %}{% if address.pincode %} {{ address.pincode }}{% endif %}
+    </div>
+    <div class="an-addr__actions">
+      <a href="{% url 'accounts:address-edit' address_id=address.pk %}" class="btn btn-outline-annoor btn-sm">{% trans "Edit" %}</a>
+      {% if not address.is_default %}
+      <form method="post" action="{% url 'accounts:address-set-default' address_id=address.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-light border btn-sm">{% trans "Make default" %}</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'accounts:address-delete' address_id=address.pk %}" onsubmit="return confirm('{% trans "Delete this address?" %}');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Delete" %}</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% trans "No saved addresses" as empty_title %}
+{% trans "Save a delivery address to check out faster next time." as empty_text %}
+{% trans "Add an address" as empty_label %}
+{% url 'accounts:address-create' as empty_url %}
+{% include "accounts/_empty_state.html" with title=empty_title text=empty_text url=empty_url label=empty_label %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% comment %}Params: title, text, url (optional), label (optional){% endcomment %}
+<div class="an-card an-empty">
+  <span class="an-empty__icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+  </span>
+  <h2>{{ title }}</h2>
+  <p>{{ text }}</p>
+  {% if url %}<a href="{{ url }}" class="btn btn-annoor">{{ label }}</a>{% endif %}
+</div>

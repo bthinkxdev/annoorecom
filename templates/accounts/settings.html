@@ -1,0 +1,42 @@
+{% extends "accounts/account_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Settings" %} | Annoor{% endblock %}
+
+{% block account_body %}
+<div class="an-acct-head">
+  <h1>{% trans "Settings" %}</h1>
+</div>
+
+<form method="post" action="{% url 'accounts:settings' %}" class="an-card an-form">
+  {% csrf_token %}
+  <div class="an-card__body">
+    <h2 class="an-form__section">{% trans "Language" %}</h2>
+    <div class="mb-4">
+      <label for="{{ form.preferred_language.id_for_label }}" class="form-label">{% trans "Preferred language" %}</label>
+      {{ form.preferred_language }}
+      {% if form.preferred_language.errors %}<div class="an-form__error">{{ form.preferred_language.errors.0 }}</div>{% endif %}
+    </div>
+
+    {% if has_email %}
+    <h2 class="an-form__section">{% trans "Email preferences" %}</h2>
+    <div class="form-check">
+      {{ form.newsletter }}
+      <label for="{{ form.newsletter.id_for_label }}" class="form-check-label">{% trans "Send me offers and news by email" %}</label>
+    </div>
+    {% endif %}
+
+    <div class="an-form__actions">
+      <button type="submit" class="btn btn-annoor">{% trans "Save settings" %}</button>
+    </div>
+  </div>
+</form>
+
+<section class="an-card" aria-labelledby="security-h">
+  <div class="an-card__head"><h2 id="security-h">{% trans "Security" %}</h2></div>
+  <div class="an-card__body d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="small text-muted">{% trans "Forgot your password or want to change it? Reset it with a one-time code sent to your email." %}</span>
+    <a href="{% url 'accounts:forgot-password' %}" class="btn btn-outline-annoor btn-sm">{% trans "Reset password" %}</a>
+  </div>
+</section>
+{% endblock %}

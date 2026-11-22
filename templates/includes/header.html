@@ -1,0 +1,189 @@
+{% load i18n static %}
+<header class="site-header jm-header an-header sticky-top">
+  {# Utility bar (desktop): trust messages, contact, delivery emirate, language #}
+  <div class="an-util d-none d-lg-block">
+    <div class="container an-util__inner">
+      <ul class="an-util__list" role="list">
+        <li>{% trans "Cash on Delivery across the UAE" %}</li>
+        <li>{% trans "Verified UAE sellers" %}</li>
+        <li><a href="{% url 'vendors:register' %}">{% trans "Sell on AnNoor" %}</a></li>
+      </ul>
+      <div class="an-util__tools">
+        <form method="post" action="{% url 'core:set-emirate' %}" class="an-util__deliver">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <label for="an-emirate-d">{% trans "Deliver to" %}</label>
+          <select id="an-emirate-d" name="emirate" onchange="this.form.submit()">
+            <option value="">{% trans "Select emirate" %}</option>
+            {% for e in emirates %}<option value="{{ e }}"{% if e == delivery_emirate %} selected{% endif %}>{{ e }}</option>{% endfor %}
+          </select>
+        </form>
+        {% if site_settings.primary_phone %}<a href="tel:{{ site_settings.primary_phone_tel }}">{{ site_settings.primary_phone }}</a>{% endif %}
+        <a href="{% url 'core:contact-us' %}">{% trans "Help" %}</a>
+        {% include "includes/language_switch.html" %}
+      </div>
+    </div>
+  </div>
+
+  <div class="jm-header__main an-main">
+    <div class="container an-main__inner">
+      <a class="jm-logo an-logo" href="{% url 'cms:homepage' %}" aria-label="AnNoor">
+        <img src="{% if site_settings.logo %}{{ site_settings.logo.url }}{% else %}{% static 'img/annoor-logo.png' %}{% endif %}" alt="" width="40" height="40" class="jm-logo__mark">
+        <span class="jm-logo__text">AnNoor</span>
+      </a>
+
+      <div class="dropdown an-browse d-none d-lg-block">
+        <button class="an-browse__btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          {% trans "Browse Categories" %}
+        </button>
+        <div class="dropdown-menu an-browse__menu">
+          {% for cat in category_tree %}
+          <div class="an-browse__group">
+            <a class="an-browse__root" href="{% url 'catalog:plp-category' category_slug=cat.slug %}">{{ cat.name }}</a>
+            {% for child in cat.children.all %}<a href="{% url 'catalog:plp-category' category_slug=child.slug %}">{{ child.name }}</a>{% endfor %}
+          </div>
+          {% empty %}<span class="dropdown-item-text text-muted">{% trans "Categories are coming soon." %}</span>{% endfor %}
+        </div>
+      </div>
+
+      <form class="jm-search an-search d-none d-lg-flex" action="{% url 'catalog:plp' %}" method="get" role="search" onsubmit="return document.getElementById('site-search-input').value.trim() !== ''">
+        <div class="jm-search__field">
+          <input type="search" id="site-search-input" name="q" class="jm-search__input"
+            placeholder="{% trans 'Search for products, brands and stores' %}"
+            hx-get="{% url 'catalog:search-suggest' %}" hx-trigger="keyup changed delay:300ms, search"
+            hx-target="#search-suggestions" hx-indicator="#search-suggestions-indicator" hx-swap="innerHTML"
+            autocomplete="off" spellcheck="false" role="combobox" aria-controls="search-suggestions"
+            aria-expanded="false" aria-autocomplete="list" aria-label="{% trans 'Search' %}">
+          <div class="search-suggestions-dropdown" id="search-suggestions-dropdown">
+            <div id="search-suggestions-indicator" class="search-suggestions-loading htmx-indicator" aria-live="polite">
+              <span class="search-suggestions-spinner" aria-hidden="true"></span>
+              <span class="search-suggestions-loading__text">{% trans "Searching..." %}</span>
+            </div>
+            <div id="search-suggestions" class="search-suggestions-body" role="listbox"></div>
+          </div>
+        </div>
+        <button type="submit" class="jm-search__btn" aria-label="{% trans 'Search' %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-3.6-3.6"/></svg>
+        </button>
+      </form>
+
+      <div class="jm-header__actions an-actions">
+        {% if user.is_authenticated %}
+        <div class="dropdown d-none d-lg-block">
+          <button class="jm-action dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'Account' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="jm-action__label d-none d-xl-inline">{% trans "Account" %}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end jm-dropdown">
+            <li><a class="dropdown-item" href="{% url 'accounts:dashboard' %}">{% trans "My Account" %}</a></li>
+            <li><a class="dropdown-item" href="{% url 'orders:list' %}">{% trans "My Orders" %}</a></li>
+            <li><a class="dropdown-item" href="{% url 'notifications:list' %}">{% trans "Notifications" %}</a></li>
+            <li><a class="dropdown-item" href="{% url 'accounts:logout' %}">{% trans "Logout" %}</a></li>
+          </ul>
+        </div>
+        {% else %}
+        <a class="jm-action d-none d-lg-inline-flex" href="{% url 'accounts:login-email-otp' %}?next={{ request.get_full_path|urlencode }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="jm-action__label d-none d-xl-inline">{% trans "Sign In" %}</span>
+        </a>
+        {% endif %}
+
+        <a class="jm-action jm-action--wishlist" id="jm-header-wishlist" href="{% url 'accounts:wishlist' %}" aria-label="{% trans 'Wishlist' %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span class="jm-action__label d-none d-xl-inline">{% trans "Wishlist" %}</span>
+          <span id="wishlist-count-badge" class="jm-action__badge-wrap" hx-get="{% url 'cart:wishlist-count' %}"
+            hx-trigger="load, wishlistUpdated from:body, pageshow from:window" hx-swap="innerHTML" aria-live="polite">
+            {% include "cart/partials/wishlist_count_badge.html" with count=wishlist_count %}
+          </span>
+        </a>
+
+        <button class="jm-action jm-action--cart" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" aria-label="{% trans 'Cart' %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span class="jm-action__label d-none d-xl-inline">{% trans "Cart" %}</span>
+          <span id="cart-count-badge" class="jm-action__badge-wrap" hx-get="{% url 'cart:count' %}"
+            hx-trigger="load, cartItemAdded from:body, cartUpdated from:body, pageshow from:window" hx-swap="innerHTML" aria-live="polite">
+            {% include "cart/partials/count_badge.html" with count=cart_count %}
+          </span>
+        </button>
+      </div>
+    </div>
+
+    {# Mobile: delivery location + tap-to-search bar (opens the full-screen search sheet) #}
+    <div class="container an-msub d-lg-none">
+      <form method="post" action="{% url 'core:set-emirate' %}" class="an-deliver">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <label for="an-emirate-m" class="visually-hidden">{% trans "Deliver to" %}</label>
+        <select id="an-emirate-m" name="emirate" onchange="this.form.submit()">
+          <option value="">{% trans "Deliver to: select emirate" %}</option>
+          {% for e in emirates %}<option value="{{ e }}"{% if e == delivery_emirate %} selected{% endif %}>{% trans "Deliver to" %} {{ e }}</option>{% endfor %}
+        </select>
+      </form>
+      <button type="button" class="an-msearch" id="mobile-search-open" aria-controls="mobile-search-overlay" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-3.6-3.6"/></svg>
+        <span>{% trans "Search for products, brands and stores" %}</span>
+      </button>
+    </div>
+  </div>
+
+  <nav class="jm-nav an-nav d-none d-lg-block" aria-label="{% trans 'Primary' %}">
+    <div class="container jm-nav__inner">
+      <ul class="jm-nav__links">
+        <li><a class="jm-nav__link {% if request.resolver_match.url_name == 'homepage' %}is-active{% endif %}" href="{% url 'cms:homepage' %}">{% trans "Home" %}</a></li>
+        <li><a class="jm-nav__link {% if request.resolver_match.url_name == 'stores' %}is-active{% endif %}" href="{% url 'vendors:stores' %}">{% trans "All Stores" %}</a></li>
+        <li><a class="jm-nav__link {% if request.GET.deals %}is-active{% endif %}" href="{% url 'catalog:plp' %}?deals=1">{% trans "Deals" %}</a></li>
+        <li><a class="jm-nav__link {% if request.GET.new_arrival %}is-active{% endif %}" href="{% url 'catalog:plp' %}?new_arrival=1">{% trans "New Arrivals" %}</a></li>
+        <li><a class="jm-nav__link {% if request.GET.bestseller %}is-active{% endif %}" href="{% url 'catalog:plp' %}?bestseller=1">{% trans "Best Sellers" %}</a></li>
+        {% for cat in category_tree|slice:":4" %}
+        <li><a class="jm-nav__link {% if request.resolver_match.kwargs.category_slug == cat.slug %}is-active{% endif %}" href="{% url 'catalog:plp-category' category_slug=cat.slug %}">{{ cat.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </nav>
+</header>
+
+{% if site_settings.whatsapp_digits %}
+<a class="jm-wa-float"
+  href="https://wa.me/{{ site_settings.whatsapp_digits }}?text={{ 'Hi Annoor, I have an enquiry.'|urlencode }}"
+  target="_blank" rel="noopener noreferrer" aria-label="{% trans 'WhatsApp enquiry' %}">
+  <span class="jm-wa-float__pulse" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path fill="currentColor"
+      d="M20.52 3.48A11.86 11.86 0 0 0 12.04 0C5.5 0 .16 5.34.16 11.88c0 2.1.55 4.14 1.6 5.95L0 24l6.35-1.66a11.86 11.86 0 0 0 5.69 1.45h.01c6.54 0 11.88-5.34 11.88-11.88 0-3.17-1.24-6.16-3.41-8.43zM12.05 21.1h-.01a9.2 9.2 0 0 1-4.69-1.28l-.34-.2-3.77.99 1.01-3.67-.22-.38a9.2 9.2 0 0 1-1.41-4.9c0-5.08 4.14-9.22 9.23-9.22 2.46 0 4.78.96 6.52 2.7a9.16 9.16 0 0 1 2.7 6.53c0 5.09-4.14 9.23-9.22 9.23zm5.06-6.91c-.28-.14-1.64-.81-1.9-.9-.25-.1-.44-.14-.62.14-.19.28-.72.9-.88 1.08-.16.19-.33.21-.61.07-.28-.14-1.18-.43-2.25-1.39-.83-.74-1.39-1.65-1.55-1.93-.16-.28-.02-.43.12-.57.13-.13.28-.33.42-.5.14-.16.19-.28.28-.47.1-.19.05-.35-.02-.5-.07-.14-.62-1.49-.85-2.04-.22-.53-.45-.46-.62-.47h-.53c-.19 0-.5.07-.76.35-.26.28-1 1-1 2.43s1.02 2.82 1.16 3.01c.14.19 2.01 3.07 4.87 4.31.68.29 1.21.47 1.62.6.68.21 1.3.18 1.79.11.55-.08 1.64-.67 1.87-1.32.23-.65.23-1.2.16-1.32-.07-.11-.25-.18-.53-.32z" />
+  </svg>
+</a>
+{% endif %}
+
+<div class="mobile-search d-lg-none" id="mobile-search-overlay" aria-hidden="true">
+  <div class="mobile-search__backdrop" data-search-dismiss></div>
+  <div class="mobile-search__sheet" role="dialog" aria-modal="true" aria-label="{% trans 'Search' %}">
+    <div class="mobile-search__bar">
+      <span class="mobile-search__field">
+        <svg class="mobile-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+          stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M21 21l-3.6-3.6" />
+        </svg>
+        <input type="search" id="mobile-search-input" name="q" class="mobile-search__input"
+          placeholder="{% trans 'Search for products, brands and stores' %}" hx-get="{% url 'catalog:search-suggest' %}"
+          hx-trigger="keyup changed delay:250ms, search" hx-target="#mobile-search-results" hx-swap="innerHTML"
+          autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="{% trans 'Search' %}"
+          aria-controls="mobile-search-results">
+        <button type="button" class="mobile-search__clear" id="mobile-search-clear" aria-label="{% trans 'Clear' %}"
+          hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </span>
+      <button type="button" class="mobile-search__cancel" data-search-dismiss>{% trans "Cancel" %}</button>
+    </div>
+    <div class="mobile-search__results" id="mobile-search-results" role="listbox"
+      aria-label="{% trans 'Search results' %}"></div>
+  </div>
+</div>
+
+{% include "includes/header_overlays.html" %}

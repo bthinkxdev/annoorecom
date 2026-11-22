@@ -1,0 +1,1794 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: annoor\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+msgid "Store rating %(r)s out of 5"
+msgstr "تقييم المتجر %(r)s من 5"
+
+msgid "Cash on Delivery across the UAE"
+msgstr "الدفع عند الاستلام في جميع أنحاء الإمارات"
+
+msgid "Verified UAE sellers"
+msgstr "بائعون موثوقون في الإمارات"
+
+msgid "Sell on AnNoor"
+msgstr "بِع على النور"
+
+msgid "Deliver to"
+msgstr "التوصيل إلى"
+
+msgid "Select emirate"
+msgstr "اختر الإمارة"
+
+msgid "Help"
+msgstr "المساعدة"
+
+msgid "Browse Categories"
+msgstr "تصفّح الفئات"
+
+msgid "Categories are coming soon."
+msgstr "الفئات قريبًا."
+
+msgid "Searching..."
+msgstr "جارٍ البحث..."
+
+msgid "Account"
+msgstr "الحساب"
+
+msgid "My Account"
+msgstr "حسابي"
+
+msgid "Logout"
+msgstr "تسجيل الخروج"
+
+msgid "Sign In"
+msgstr "تسجيل الدخول"
+
+msgid "Wishlist"
+msgstr "المفضلة"
+
+msgid "Cart"
+msgstr "السلة"
+
+msgid "Deliver to: select emirate"
+msgstr "التوصيل إلى: اختر الإمارة"
+
+msgid "Search for products, brands and stores"
+msgstr "ابحث عن المنتجات والعلامات والمتاجر"
+
+msgid "Home"
+msgstr "الرئيسية"
+
+msgid "All Stores"
+msgstr "جميع المتاجر"
+
+msgid "Deals"
+msgstr "العروض"
+
+msgid "New Arrivals"
+msgstr "وصل حديثًا"
+
+msgid "Best Sellers"
+msgstr "الأكثر مبيعًا"
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Search"
+msgstr "بحث"
+
+msgid "Primary"
+msgstr "التنقل الرئيسي"
+
+msgid "WhatsApp enquiry"
+msgstr "استفسار عبر واتساب"
+
+msgid "Clear"
+msgstr "مسح"
+
+msgid "Search results"
+msgstr "نتائج البحث"
+
+msgid "The UAE marketplace for many trusted stores, one cart."
+msgstr "سوق الإمارات لمتاجر موثوقة متعددة وسلة واحدة."
+
+msgid "Cash on Delivery"
+msgstr "الدفع عند الاستلام"
+
+msgid "Shop"
+msgstr "تسوّق"
+
+msgid "All Products"
+msgstr "جميع المنتجات"
+
+msgid "Sellers"
+msgstr "البائعون"
+
+msgid "Become a seller"
+msgstr "انضم كبائع"
+
+msgid "Seller login"
+msgstr "دخول البائع"
+
+msgid "Customer Care"
+msgstr "خدمة العملاء"
+
+msgid "Track an order"
+msgstr "تتبّع طلب"
+
+msgid "Shipping Policy"
+msgstr "سياسة الشحن"
+
+msgid "Refund Policy"
+msgstr "سياسة الاسترداد"
+
+msgid "FAQ"
+msgstr "الأسئلة الشائعة"
+
+msgid "Contact Us"
+msgstr "اتصل بنا"
+
+msgid "Company"
+msgstr "الشركة"
+
+msgid "About Us"
+msgstr "من نحن"
+
+msgid "Blog"
+msgstr "المدونة"
+
+msgid "Terms of Service"
+msgstr "شروط الخدمة"
+
+msgid "Privacy Policy"
+msgstr "سياسة الخصوصية"
+
+msgid "Contact"
+msgstr "التواصل"
+
+msgid "All rights reserved."
+msgstr "جميع الحقوق محفوظة."
+
+msgid "Platform owned, developed and managed by"
+msgstr "المنصة مملوكة ومطوّرة ومُدارة من قِبل"
+
+msgid "Trade licence"
+msgstr "الرخصة التجارية"
+
+msgid "Customer care"
+msgstr "خدمة العملاء"
+
+msgid "Categories"
+msgstr "الفئات"
+
+msgid "Stores"
+msgstr "المتاجر"
+
+msgid "Orders"
+msgstr "الطلبات"
+
+msgid "Shop All Products"
+msgstr "تسوّق جميع المنتجات"
+
+msgid "Mobile navigation"
+msgstr "التنقل في الجوال"
+
+msgid "Close"
+msgstr "إغلاق"
+
+msgid "UAE's multi-vendor marketplace"
+msgstr "سوق الإمارات متعدد البائعين"
+
+msgid "Shop trusted UAE sellers, all in one cart"
+msgstr "تسوّق من بائعين موثوقين في الإمارات في سلة واحدة"
+
+msgid ""
+"Discover products from verified stores across the Emirates and pay when it "
+"arrives."
+msgstr "اكتشف منتجات من متاجر موثوقة في أنحاء الإمارات وادفع عند الاستلام."
+
+msgid "Shop Now"
+msgstr "تسوّق الآن"
+
+msgid "Explore Stores"
+msgstr "استكشف المتاجر"
+
+msgid "Pay on delivery"
+msgstr "الدفع عند التسليم"
+
+msgid "Explore"
+msgstr "استكشف"
+
+msgid "Pay when you receive"
+msgstr "ادفع عند استلام طلبك"
+
+msgid "Verified Sellers"
+msgstr "بائعون موثوقون"
+
+msgid "Reviewed by AnNoor"
+msgstr "تمت مراجعتها من النور"
+
+msgid "Delivery across the UAE"
+msgstr "التوصيل في جميع أنحاء الإمارات"
+
+msgid "All seven emirates"
+msgstr "الإمارات السبع"
+
+msgid "Customer Support"
+msgstr "دعم العملاء"
+
+msgid "We are here to help"
+msgstr "نحن هنا لمساعدتك"
+
+msgid "Shop by Category"
+msgstr "تسوّق حسب الفئة"
+
+msgid "View all"
+msgstr "عرض الكل"
+
+msgid "Today's Deals"
+msgstr "عروض اليوم"
+
+msgid "Featured Stores"
+msgstr "متاجر مميزة"
+
+msgid "View all stores"
+msgstr "عرض جميع المتاجر"
+
+msgid "Discover Products"
+msgstr "اكتشف المنتجات"
+
+msgid "All"
+msgstr "الكل"
+
+msgid "For businesses"
+msgstr "للأعمال"
+
+msgid "Shop from the UAE's trusted sellers"
+msgstr "تسوّق من بائعي الإمارات الموثوقين"
+
+msgid ""
+"Every store is reviewed by AnNoor. Own a business? Open your own storefront "
+"and reach customers across the Emirates."
+msgstr ""
+"تتم مراجعة كل متجر من قِبل النور. هل تملك نشاطًا تجاريًا؟ افتح متجرك الخاص "
+"وتواصل مع العملاء في أنحاء الإمارات."
+
+msgid "Browse stores"
+msgstr "تصفّح المتاجر"
+
+msgid "Get the AnNoor app"
+msgstr "حمّل تطبيق النور"
+
+msgid "Install AnNoor on your phone for faster shopping and order tracking."
+msgstr "ثبّت النور على هاتفك لتسوّق أسرع وتتبّع أسهل للطلبات."
+
+msgid "Install app"
+msgstr "تثبيت التطبيق"
+
+msgid "Open your browser menu and choose Add to Home Screen."
+msgstr "افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية»."
+
+msgid "Promotions"
+msgstr "العروض الترويجية"
+
+msgid "Slide"
+msgstr "شريحة"
+
+msgid "Featured categories"
+msgstr "فئات مميزة"
+
+msgid "Why AnNoor"
+msgstr "لماذا النور"
+
+msgid "Product categories"
+msgstr "فئات المنتجات"
+
+msgid "No products here yet. Check back soon."
+msgstr "لا توجد منتجات هنا بعد. عد قريبًا."
+
+msgid "Featured"
+msgstr "مميز"
+
+msgid "Bestseller"
+msgstr "الأكثر مبيعًا"
+
+msgid "New"
+msgstr "جديد"
+
+msgid "Out of Stock"
+msgstr "نفد المخزون"
+
+msgid "In Stock"
+msgstr "متوفر"
+
+msgid "Free Delivery"
+msgstr "توصيل مجاني"
+
+msgid "Add to Cart"
+msgstr "أضف إلى السلة"
+
+msgid "Unavailable"
+msgstr "غير متوفر"
+
+msgid "View Cart"
+msgstr "عرض السلة"
+
+msgid "Quick View"
+msgstr "نظرة سريعة"
+
+msgid "Rating"
+msgstr "التقييم"
+
+msgid ""
+"Every vendor has its own storefront. Your cart works across all of them."
+msgstr "لكل بائع متجره الخاص، وسلتك تعمل عبر جميعها."
+
+msgid "products"
+msgstr "منتجات"
+
+msgid "No stores found."
+msgstr "لم يتم العثور على متاجر."
+
+msgid "Search stores"
+msgstr "ابحث في المتاجر"
+
+msgid "& Refunds"
+msgstr "والاسترداد"
+
+msgid "24/7"
+msgstr "على مدار الساعة"
+
+msgid "A new verification code has been sent to your email."
+msgstr "تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني."
+
+msgid "A support team you can reach when you need help."
+msgstr "فريق دعم يمكنك التواصل معه عند الحاجة."
+
+msgid ""
+"A trusted UAE marketplace where customers shop with confidence and local "
+"vendors grow."
+msgstr ""
+"سوق إماراتي موثوق يتسوّق فيه العملاء بثقة وينمو فيه البائعون المحليون."
+
+msgid "About the seller"
+msgstr "عن البائع"
+
+msgid "About us"
+msgstr "من نحن"
+
+msgid "Abu Dhabi"
+msgstr "أبوظبي"
+
+msgid "Add"
+msgstr "إضافة"
+
+msgid "Add a new address"
+msgstr "أضف عنوانًا جديدًا"
+
+msgid "Add address"
+msgstr "إضافة عنوان"
+
+msgid "Add an address"
+msgstr "أضف عنوانًا"
+
+msgid "Add items to your cart before checking out."
+msgstr "أضف منتجات إلى سلتك قبل إتمام الطلب."
+
+msgid "Add new address"
+msgstr "إضافة عنوان جديد"
+
+msgid "Add to cart"
+msgstr "أضف إلى السلة"
+
+msgid "Address Line 1"
+msgstr "العنوان السطر 1"
+
+msgid "Address Line 1 (building, street)"
+msgstr "العنوان السطر 1 (المبنى، الشارع)"
+
+msgid "Address Line 2 (Optional)"
+msgstr "العنوان السطر 2 (اختياري)"
+
+msgid "Address Line 2 (apartment, landmark — optional)"
+msgstr "العنوان السطر 2 (الشقة، أقرب معلم — اختياري)"
+
+msgid "Adjust quantities to what is available"
+msgstr "عدّل الكميات حسب المتوفر"
+
+msgid "All categories"
+msgstr "جميع الفئات"
+
+msgid "All policies"
+msgstr "جميع السياسات"
+
+msgid "All products"
+msgstr "جميع المنتجات"
+
+msgid "All stores"
+msgstr "جميع المتاجر"
+
+msgid "Already have an account?"
+msgstr "لديك حساب بالفعل؟"
+
+msgid "An error occurred. Please try again."
+msgstr "حدث خطأ. يرجى المحاولة مرة أخرى."
+
+msgid ""
+"AnNoor brings independent vendors and customers together in one place, with "
+"Cash on Delivery on every order."
+msgstr ""
+"يجمع النور البائعين المستقلين والعملاء في مكان واحد، مع الدفع عند الاستلام "
+"لكل طلب."
+
+msgid "AnNoor in numbers"
+msgstr "النور بالأرقام"
+
+msgid "Annoor Marketplace"
+msgstr "سوق النور"
+
+msgid "Answers about ordering, delivery and Cash on Delivery payment."
+msgstr "إجابات حول الطلب والتوصيل والدفع عند الاستلام."
+
+msgid "Any"
+msgstr "أي"
+
+msgid "Any rating"
+msgstr "أي تقييم"
+
+msgid "Applied filters"
+msgstr "عوامل التصفية المطبّقة"
+
+msgid "Apply"
+msgstr "تطبيق"
+
+msgid "Availability and offers"
+msgstr "التوفر والعروض"
+
+msgid "Back to Login"
+msgstr "العودة إلى تسجيل الدخول"
+
+msgid "Back to Order"
+msgstr "العودة إلى الطلب"
+
+msgid "Based"
+msgstr "الموقع"
+
+msgid "Brand"
+msgstr "العلامة التجارية"
+
+msgid "Brands coming soon."
+msgstr "العلامات التجارية قريبًا."
+
+msgid "Breadcrumb"
+msgstr "مسار التنقل"
+
+msgid "Browse all categories"
+msgstr "تصفّح جميع الفئات"
+
+msgid "Browse all products"
+msgstr "تصفّح جميع المنتجات"
+
+msgid "Browse the marketplace"
+msgstr "تصفّح السوق"
+
+msgid "Buy Now"
+msgstr "اشترِ الآن"
+
+msgid "Cancellation policy"
+msgstr "سياسة الإلغاء"
+
+msgid "Cancellations"
+msgstr "الإلغاء"
+
+msgid "Cash on Delivery. Each store delivers its own items."
+msgstr "الدفع عند الاستلام. كل متجر يوصّل منتجاته بنفسه."
+
+msgid "Cash on delivery"
+msgstr "الدفع عند الاستلام"
+
+msgid "Category"
+msgstr "الفئة"
+
+msgid "Certified & Quality"
+msgstr "معتمد وعالي الجودة"
+
+msgid ""
+"Check our frequently asked questions for common queries about ordering, "
+"delivery,and payments."
+msgstr ""
+"اطّلع على الأسئلة الشائعة للإجابة عن استفساراتك حول الطلب والتوصيل والدفع."
+
+msgid "Checkout"
+msgstr "إتمام الطلب"
+
+msgid "Checkout progress"
+msgstr "مراحل إتمام الطلب"
+
+msgid "Choose Products"
+msgstr "اختر المنتجات"
+
+msgid "Choose a saved address:"
+msgstr "اختر عنوانًا محفوظًا:"
+
+msgid "City / Area"
+msgstr "المدينة / المنطقة"
+
+msgid "Clear all"
+msgstr "مسح الكل"
+
+msgid "Clear all filters"
+msgstr "مسح جميع عوامل التصفية"
+
+msgid "Clear prices and plain-English policies."
+msgstr "أسعار واضحة وسياسات مبسّطة."
+
+msgid "Collections"
+msgstr "المجموعات"
+
+msgid "Colour"
+msgstr "اللون"
+
+msgid "Company details"
+msgstr "بيانات الشركة"
+
+msgid "Company name"
+msgstr "اسم الشركة"
+
+msgid "Complete your order securely. Payment is Cash on Delivery."
+msgstr "أتمم طلبك بأمان. الدفع عند الاستلام."
+
+msgid "Confirm Password"
+msgstr "تأكيد كلمة المرور"
+
+msgid "Confirmation"
+msgstr "التأكيد"
+
+msgid "Confirming your order…"
+msgstr "جارٍ تأكيد طلبك…"
+
+msgid "Contact Information"
+msgstr "معلومات التواصل"
+
+msgid "Contact name"
+msgstr "اسم جهة الاتصال"
+
+msgid "Contact support"
+msgstr "تواصل مع الدعم"
+
+msgid "Contact us"
+msgstr "اتصل بنا"
+
+msgid "Continue Shopping"
+msgstr "متابعة التسوّق"
+
+msgid "Continue shopping"
+msgstr "متابعة التسوّق"
+
+msgid "Corporate Account Registration"
+msgstr "تسجيل حساب شركة"
+
+msgid "Corporate Registration"
+msgstr "تسجيل الشركات"
+
+msgid "Coupon"
+msgstr "القسيمة"
+
+msgid "Coupon code"
+msgstr "رمز القسيمة"
+
+msgid "Coupon discount (incl. VAT)"
+msgstr "خصم القسيمة (شامل الضريبة)"
+
+msgid "Courier"
+msgstr "شركة الشحن"
+
+msgid "Create account"
+msgstr "إنشاء حساب"
+
+msgid "Current status"
+msgstr "الحالة الحالية"
+
+msgid "Customer First"
+msgstr "العميل أولًا"
+
+msgid "Customer rating"
+msgstr "تقييم العملاء"
+
+msgid "Dashboard"
+msgstr "لوحة التحكم"
+
+msgid "Date"
+msgstr "التاريخ"
+
+msgid "Deals and discounts"
+msgstr "العروض والخصومات"
+
+msgid "Decrease quantity"
+msgstr "تقليل الكمية"
+
+msgid "Default"
+msgstr "افتراضي"
+
+msgid "Default Delivery Address"
+msgstr "عنوان التوصيل الافتراضي"
+
+msgid "Delete"
+msgstr "حذف"
+
+msgid "Delete item"
+msgstr "حذف المنتج"
+
+msgid "Delete this address?"
+msgstr "هل تريد حذف هذا العنوان؟"
+
+msgid "Delivering to"
+msgstr "التوصيل إلى"
+
+msgid "Delivery"
+msgstr "التوصيل"
+
+msgid "Delivery (excl. VAT)"
+msgstr "التوصيل (غير شامل الضريبة)"
+
+msgid "Delivery + VAT included"
+msgstr "التوصيل + شامل الضريبة"
+
+msgid "Delivery Address (UAE)"
+msgstr "عنوان التوصيل (الإمارات)"
+
+msgid "Delivery Details"
+msgstr "تفاصيل التوصيل"
+
+msgid "Delivery Information"
+msgstr "معلومات التوصيل"
+
+msgid "Delivery and payment"
+msgstr "التوصيل والدفع"
+
+msgid "Delivery charge"
+msgstr "رسوم التوصيل"
+
+msgid "Delivery information"
+msgstr "معلومات التوصيل"
+
+msgid "Digit 1"
+msgstr "الرقم 1"
+
+msgid "Digit 2"
+msgstr "الرقم 2"
+
+msgid "Digit 3"
+msgstr "الرقم 3"
+
+msgid "Digit 4"
+msgstr "الرقم 4"
+
+msgid ""
+"Each store delivers its own items, so your order may arrive in separate "
+"deliveries. Delivery charges are set by each store."
+msgstr ""
+"يوصّل كل متجر منتجاته بنفسه، لذا قد يصلك طلبك على دفعات منفصلة. وتحدّد كل "
+"متجر رسوم التوصيل الخاصة به."
+
+msgid "Each vendor delivers its own orders and sets its own delivery charge."
+msgstr "يوصّل كل بائع طلباته بنفسه ويحدّد رسوم التوصيل الخاصة به."
+
+msgid "Easy Returns"
+msgstr "إرجاع سهل"
+
+msgid "Edit"
+msgstr "تعديل"
+
+msgid "Edit Cart"
+msgstr "تعديل السلة"
+
+msgid "Edit Profile"
+msgstr "تعديل الملف الشخصي"
+
+msgid "Edit address"
+msgstr "تعديل العنوان"
+
+msgid "Effective"
+msgstr "ساري من"
+
+msgid "Email"
+msgstr "البريد الإلكتروني"
+
+msgid "Email Address"
+msgstr "عنوان البريد الإلكتروني"
+
+msgid "Email preferences"
+msgstr "تفضيلات البريد الإلكتروني"
+
+msgid "Emirate"
+msgstr "الإمارة"
+
+msgid "Enter 4-Digit Code"
+msgstr "أدخل الرمز المكوّن من 4 أرقام"
+
+msgid ""
+"Enter the tracking reference from your confirmation email, for example "
+"YG-7K2M9QXD4T. No account needed."
+msgstr ""
+"أدخل مرجع التتبّع من رسالة التأكيد في بريدك، مثل YG-7K2M9QXD4T. لا حاجة إلى "
+"حساب."
+
+msgid "Enter your email address to receive a secure login verification code"
+msgstr "أدخل بريدك الإلكتروني لتلقّي رمز تحقق آمن لتسجيل الدخول"
+
+msgid ""
+"Enter your registered email address to receive a secure 4-digit password "
+"reset verification code"
+msgstr ""
+"أدخل بريدك الإلكتروني المسجّل لتلقّي رمز تحقق آمن من 4 أرقام لإعادة تعيين "
+"كلمة المرور"
+
+msgid "Exclusive Deals"
+msgstr "عروض حصرية"
+
+msgid "Expert Repair"
+msgstr "إصلاح احترافي"
+
+msgid "Expert Support"
+msgstr "دعم متخصص"
+
+msgid "Failed to resend code. Please try again."
+msgstr "تعذّرت إعادة إرسال الرمز. يرجى المحاولة مرة أخرى."
+
+msgid "Faster Checkout"
+msgstr "إتمام أسرع للطلب"
+
+msgid "Featured Products"
+msgstr "منتجات مميزة"
+
+msgid "Featured brands"
+msgstr "علامات تجارية مميزة"
+
+msgid "Featured first"
+msgstr "المميز أولًا"
+
+msgid "Filters"
+msgstr "عوامل التصفية"
+
+msgid "Find answers, track an order or get in touch with the AnNoor team."
+msgstr "اعثر على إجابات أو تتبّع طلبًا أو تواصل مع فريق النور."
+
+msgid "Forgot Password"
+msgstr "نسيت كلمة المرور"
+
+msgid "Forgot Password.?"
+msgstr "نسيت كلمة المرور؟"
+
+msgid ""
+"Forgot your password or want to change it? Reset it with a one-time code "
+"sent to your email."
+msgstr ""
+"نسيت كلمة المرور أو تريد تغييرها؟ أعد تعيينها برمز لمرة واحدة يُرسل إلى "
+"بريدك الإلكتروني."
+
+msgid "Free"
+msgstr "مجاني"
+
+msgid "Free delivery"
+msgstr "توصيل مجاني"
+
+msgid "Frequently Asked Questions"
+msgstr "الأسئلة الشائعة"
+
+msgid "Full Name"
+msgstr "الاسم الكامل"
+
+msgid "Full name"
+msgstr "الاسم الكامل"
+
+msgid "Genuine reviews from verified Annoor shoppers."
+msgstr "تقييمات حقيقية من متسوّقي النور الموثّقين."
+
+msgid "Get in touch"
+msgstr "تواصل معنا"
+
+msgid "Gift customized"
+msgstr "هدايا مخصصة"
+
+msgid "Grid view"
+msgstr "عرض شبكي"
+
+msgid "Help & Support"
+msgstr "المساعدة والدعم"
+
+msgid "How can we help?"
+msgstr "كيف يمكننا مساعدتك؟"
+
+msgid "In Store"
+msgstr "في المتجر"
+
+msgid "In stock"
+msgstr "متوفر"
+
+msgid "In stock only"
+msgstr "المتوفر فقط"
+
+msgid "Increase quantity"
+msgstr "زيادة الكمية"
+
+msgid "Label"
+msgstr "التسمية"
+
+msgid "Language"
+msgstr "اللغة"
+
+msgid "Last updated"
+msgstr "آخر تحديث"
+
+msgid "Layout"
+msgstr "التخطيط"
+
+msgid "Licence"
+msgstr "الرخصة"
+
+msgid "List view"
+msgstr "عرض قائمة"
+
+msgid "Loading"
+msgstr "جارٍ التحميل"
+
+msgid "Log in for faster checkout, exclusive deals, and order tracking."
+msgstr "سجّل الدخول لإتمام أسرع للطلبات وعروض حصرية وتتبّع الطلبات."
+
+msgid "Login"
+msgstr "تسجيل الدخول"
+
+msgid "Look up your order with its reference. No account needed."
+msgstr "ابحث عن طلبك برقم المرجع. لا حاجة إلى حساب."
+
+msgid "Looking for retail customer login?"
+msgstr "هل تبحث عن تسجيل دخول العملاء؟"
+
+msgid "Make default"
+msgstr "تعيين كافتراضي"
+
+msgid "Manage all your addresses in"
+msgstr "أدِر جميع عناوينك في"
+
+msgid "Mark all as read"
+msgstr "تحديد الكل كمقروء"
+
+msgid "Mark as read"
+msgstr "تحديد كمقروء"
+
+msgid "Marketplace"
+msgstr "السوق"
+
+msgid "Max"
+msgstr "الحد الأقصى"
+
+msgid "Maximum price"
+msgstr "السعر الأقصى"
+
+msgid "Message"
+msgstr "الرسالة"
+
+msgid "Min"
+msgstr "الحد الأدنى"
+
+msgid "Minimum price"
+msgstr "السعر الأدنى"
+
+msgid "Mobile Number"
+msgstr "رقم الجوال"
+
+msgid "My Orders"
+msgstr "طلباتي"
+
+msgid "My Wishlist"
+msgstr "مفضلتي"
+
+msgid "My account"
+msgstr "حسابي"
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Name (A-Z)"
+msgstr "الاسم (أ-ي)"
+
+msgid "Need quick answers?"
+msgstr "هل تحتاج إلى إجابات سريعة؟"
+
+msgid "New Password"
+msgstr "كلمة المرور الجديدة"
+
+msgid "New arrivals and offers from Annoor stores — no spam."
+msgstr "وصل حديثًا وعروض من متاجر النور — بلا رسائل مزعجة."
+
+msgid "New here? Enter your email and we will create your account."
+msgstr "جديد هنا؟ أدخل بريدك الإلكتروني وسننشئ لك حسابًا."
+
+msgid "Newest"
+msgstr "الأحدث"
+
+msgid "Next"
+msgstr "التالي"
+
+msgid "Next page"
+msgstr "الصفحة التالية"
+
+msgid "Next products"
+msgstr "المنتجات التالية"
+
+msgid "No FAQs available at this time."
+msgstr "لا توجد أسئلة شائعة متاحة حاليًا."
+
+msgid "No account needed — you can check out as a guest."
+msgstr "لا حاجة إلى حساب — يمكنك إتمام الطلب كضيف."
+
+msgid "No blog posts available at this time."
+msgstr "لا توجد مقالات متاحة حاليًا."
+
+msgid "No longer available"
+msgstr "لم يعد متوفرًا"
+
+msgid "No notifications yet"
+msgstr "لا توجد إشعارات بعد"
+
+msgid "No orders yet"
+msgstr "لا توجد طلبات بعد"
+
+msgid "No payment method is currently available. Please contact us."
+msgstr "لا تتوفر طريقة دفع حاليًا. يرجى التواصل معنا."
+
+msgid "No products available."
+msgstr "لا توجد منتجات متاحة."
+
+msgid "No products here yet."
+msgstr "لا توجد منتجات هنا بعد."
+
+msgid "No products match your filters."
+msgstr "لا توجد منتجات تطابق عوامل التصفية."
+
+msgid "No reviews yet"
+msgstr "لا توجد تقييمات بعد"
+
+msgid "No reviews yet."
+msgstr "لا توجد تقييمات بعد."
+
+msgid "No saved addresses"
+msgstr "لا توجد عناوين محفوظة"
+
+msgid "No status updates yet."
+msgstr "لا توجد تحديثات للحالة بعد."
+
+msgid "Notifications"
+msgstr "الإشعارات"
+
+msgid "Notifications pagination"
+msgstr "صفحات الإشعارات"
+
+msgid "One marketplace for many trusted UAE stores"
+msgstr "سوق واحد لمتاجر إماراتية موثوقة متعددة"
+
+msgid "Only"
+msgstr "فقط"
+
+msgid "Open your store and reach customers across the UAE."
+msgstr "افتح متجرك وتواصل مع العملاء في أنحاء الإمارات."
+
+msgid "Operated by"
+msgstr "تشغيل"
+
+msgid "Order"
+msgstr "الطلب"
+
+msgid "Order Details"
+msgstr "تفاصيل الطلب"
+
+msgid "Order History"
+msgstr "سجل الطلبات"
+
+msgid "Order Received"
+msgstr "تم استلام الطلب"
+
+msgid "Order Summary"
+msgstr "ملخص الطلب"
+
+msgid "Order tracking"
+msgstr "تتبّع الطلب"
+
+msgid "Orders pagination"
+msgstr "صفحات الطلبات"
+
+msgid "Our mission"
+msgstr "مهمتنا"
+
+msgid "Our story"
+msgstr "قصتنا"
+
+msgid "Our vision"
+msgstr "رؤيتنا"
+
+msgid "Out of stock"
+msgstr "نفد المخزون"
+
+msgid "PO Box (optional)"
+msgstr "صندوق البريد (اختياري)"
+
+msgid "PO Box / Postal Code"
+msgstr "صندوق البريد / الرمز البريدي"
+
+msgid "Pagination"
+msgstr "ترقيم الصفحات"
+
+msgid "Password"
+msgstr "كلمة المرور"
+
+msgid "Pay in cash when your order arrives"
+msgstr "ادفع نقدًا عند وصول طلبك"
+
+msgid "Pay in cash when your order is delivered."
+msgstr "ادفع نقدًا عند تسليم طلبك."
+
+msgid "Pay on delivery, and track your order with its reference."
+msgstr "ادفع عند الاستلام وتتبّع طلبك برقم المرجع."
+
+msgid "Payment (COD)"
+msgstr "الدفع (عند الاستلام)"
+
+msgid "Payment Method"
+msgstr "طريقة الدفع"
+
+msgid "Payment Summary"
+msgstr "ملخص الدفع"
+
+msgid "Personal Details"
+msgstr "البيانات الشخصية"
+
+msgid "Phone"
+msgstr "الهاتف"
+
+msgid "Phone Number"
+msgstr "رقم الهاتف"
+
+msgid "Place Order"
+msgstr "تأكيد الطلب"
+
+msgid "Place Order (COD)"
+msgstr "تأكيد الطلب (الدفع عند الاستلام)"
+
+msgid "Place Order (Cash on Delivery)"
+msgstr "تأكيد الطلب (الدفع عند الاستلام)"
+
+msgid "Placed"
+msgstr "تاريخ الطلب"
+
+msgid "Play product video"
+msgstr "تشغيل فيديو المنتج"
+
+msgid "Please contact support for larger orders."
+msgstr "يرجى التواصل مع الدعم للطلبات الأكبر."
+
+msgid "Please fix the following:"
+msgstr "يرجى تصحيح ما يلي:"
+
+msgid "Please keep the exact cash amount ready on delivery."
+msgstr "يرجى تجهيز المبلغ النقدي المضبوط عند الاستلام."
+
+msgid "Policies"
+msgstr "السياسات"
+
+msgid "Popularity"
+msgstr "الأكثر رواجًا"
+
+msgid "Preferred language"
+msgstr "اللغة المفضلة"
+
+msgid "Previous"
+msgstr "السابق"
+
+msgid "Previous page"
+msgstr "الصفحة السابقة"
+
+msgid "Previous products"
+msgstr "المنتجات السابقة"
+
+msgid "Price (AED)"
+msgstr "السعر (درهم)"
+
+msgid "Price: High to Low"
+msgstr "السعر: من الأعلى إلى الأدنى"
+
+msgid "Price: Low to High"
+msgstr "السعر: من الأدنى إلى الأعلى"
+
+msgid "Privacy policy"
+msgstr "سياسة الخصوصية"
+
+msgid "Proceed to Checkout"
+msgstr "متابعة إلى إتمام الطلب"
+
+msgid "Products"
+msgstr "المنتجات"
+
+msgid "Products (excl. VAT)"
+msgstr "المنتجات (غير شامل الضريبة)"
+
+msgid "Profile"
+msgstr "الملف الشخصي"
+
+msgid "Quality"
+msgstr "الجودة"
+
+msgid "Quantity"
+msgstr "الكمية"
+
+msgid "Questions about this policy?"
+msgstr "لديك أسئلة حول هذه السياسة؟"
+
+msgid "Quick answers about ordering, delivery and payment."
+msgstr "إجابات سريعة حول الطلب والتوصيل والدفع."
+
+msgid "Rating (1-5)"
+msgstr "التقييم (1-5)"
+
+msgid "Rating breakdown"
+msgstr "تفصيل التقييمات"
+
+msgid "Reach out to our support team."
+msgstr "تواصل مع فريق الدعم لدينا."
+
+msgid "Read FAQ"
+msgstr "اقرأ الأسئلة الشائعة"
+
+msgid "Read policy"
+msgstr "اقرأ السياسة"
+
+msgid "Recently viewed"
+msgstr "شوهد مؤخرًا"
+
+msgid "Register"
+msgstr "تسجيل"
+
+msgid "Registered address"
+msgstr "العنوان المسجّل"
+
+msgid "Related Products"
+msgstr "منتجات ذات صلة"
+
+msgid "Remove"
+msgstr "إزالة"
+
+msgid "Remove coupon"
+msgstr "إزالة القسيمة"
+
+msgid "Remove filter"
+msgstr "إزالة عامل التصفية"
+
+msgid "Resend Code"
+msgstr "إعادة إرسال الرمز"
+
+msgid "Resend code in"
+msgstr "إعادة إرسال الرمز خلال"
+
+msgid "Reserve them again"
+msgstr "احجزها مرة أخرى"
+
+msgid "Reset password"
+msgstr "إعادة تعيين كلمة المرور"
+
+msgid "Results for"
+msgstr "نتائج"
+
+msgid "Review"
+msgstr "التقييم"
+
+msgid "Review Body"
+msgstr "نص التقييم"
+
+msgid "Reviews"
+msgstr "التقييمات"
+
+msgid "Save Changes"
+msgstr "حفظ التغييرات"
+
+msgid "Save a delivery address to check out faster next time."
+msgstr "احفظ عنوان توصيل لإتمام طلباتك بشكل أسرع في المرة القادمة."
+
+msgid "Save address"
+msgstr "حفظ العنوان"
+
+msgid "Save settings"
+msgstr "حفظ الإعدادات"
+
+msgid "Saved Addresses"
+msgstr "العناوين المحفوظة"
+
+msgid "Search brands"
+msgstr "ابحث في العلامات التجارية"
+
+msgid "Search this store"
+msgstr "ابحث في هذا المتجر"
+
+msgid "Security"
+msgstr "الأمان"
+
+msgid "Select variant"
+msgstr "اختر النوع"
+
+msgid "Sell on Annoor"
+msgstr "بِع على النور"
+
+msgid "Seller"
+msgstr "البائع"
+
+msgid "Send Verification Code"
+msgstr "إرسال رمز التحقق"
+
+msgid "Send me offers and news by email"
+msgstr "أرسلوا إليّ العروض والأخبار عبر البريد الإلكتروني"
+
+msgid "Send message"
+msgstr "إرسال الرسالة"
+
+msgid "Send us a message"
+msgstr "راسلنا"
+
+msgid "Send us a message and we will get back to you."
+msgstr "راسلنا وسنرد عليك قريبًا."
+
+msgid ""
+"Send us a message and we will get back to you. For quick answers, see the"
+msgstr "راسلنا وسنرد عليك قريبًا. وللحصول على إجابات سريعة، اطّلع على"
+
+msgid "Sending..."
+msgstr "جارٍ الإرسال..."
+
+msgid "Settings"
+msgstr "الإعدادات"
+
+msgid "Shipping & Delivery"
+msgstr "الشحن والتوصيل"
+
+msgid "Ships from"
+msgstr "يُشحن من"
+
+msgid "Ships separately"
+msgstr "يُشحن بشكل منفصل"
+
+msgid "Shop All"
+msgstr "تسوّق الكل"
+
+msgid "Shop all products"
+msgstr "تسوّق جميع المنتجات"
+
+msgid "Shop by category"
+msgstr "تسوّق حسب الفئة"
+
+msgid "Shop from UAE vendors and follow every order in one place."
+msgstr "تسوّق من بائعين في الإمارات وتابع كل طلباتك في مكان واحد."
+
+msgid "Show results"
+msgstr "عرض النتائج"
+
+msgid "Sign in"
+msgstr "تسجيل الدخول"
+
+msgid "Size"
+msgstr "المقاس"
+
+msgid "Size Guide"
+msgstr "دليل المقاسات"
+
+msgid "Sold by"
+msgstr "البائع"
+
+msgid "Sold on"
+msgstr "يُباع على"
+
+msgid "Sold out"
+msgstr "نفد"
+
+msgid "Some items are no longer available in the quantity you chose:"
+msgstr "بعض المنتجات لم تعد متوفرة بالكمية التي اخترتها:"
+
+msgid "Some items are out of stock or unavailable. Please edit your cart."
+msgstr "بعض المنتجات غير متوفرة أو نفد مخزونها. يرجى تعديل سلتك."
+
+msgid "Some items are out of stock. Please remove them to checkout."
+msgstr "نفد مخزون بعض المنتجات. يرجى إزالتها لإتمام الطلب."
+
+msgid "Sorry, only"
+msgstr "عذرًا، المتوفر فقط"
+
+msgid "Sort by"
+msgstr "ترتيب حسب"
+
+msgid "Specifications"
+msgstr "المواصفات"
+
+msgid "Start shopping"
+msgstr "ابدأ التسوّق"
+
+msgid "Stay Informed"
+msgstr "ابقَ على اطلاع"
+
+msgid "Still have questions?"
+msgstr "ما زال لديك أسئلة؟"
+
+msgid "Store collections"
+msgstr "مجموعات المتجر"
+
+msgid "Sub-categories"
+msgstr "الفئات الفرعية"
+
+msgid "Submit Review"
+msgstr "إرسال التقييم"
+
+msgid "Submit for Approval"
+msgstr "إرسال للموافقة"
+
+msgid "Subscribe"
+msgstr "اشترك"
+
+msgid "Subtotal"
+msgstr "المجموع الفرعي"
+
+msgid "Support"
+msgstr "الدعم"
+
+msgid "Talk to us directly"
+msgstr "تحدّث معنا مباشرة"
+
+msgid "Tap the heart on any product to save it here for later."
+msgstr "اضغط على القلب في أي منتج لحفظه هنا لوقت لاحق."
+
+msgid "Terms &amp; Conditions"
+msgstr "الشروط والأحكام"
+
+msgid "Terms of service"
+msgstr "شروط الخدمة"
+
+msgid "Thank you for your order!"
+msgstr "شكرًا لطلبك!"
+
+msgid ""
+"Thanks for being a valued member. Track your recent orders and explore new "
+"arrivals."
+msgstr "شكرًا لكونك عضوًا مميزًا. تتبّع طلباتك الأخيرة واستكشف وصل حديثًا."
+
+msgid "The items were released so other customers can buy them."
+msgstr "تم تحرير المنتجات ليتمكن العملاء الآخرون من شرائها."
+
+msgid "This store is temporarily unavailable and is not taking new orders."
+msgstr "هذا المتجر غير متاح مؤقتًا ولا يستقبل طلبات جديدة."
+
+msgid "Time left"
+msgstr "الوقت المتبقي"
+
+msgid "Title"
+msgstr "العنوان"
+
+msgid ""
+"To make it simple and safe to buy from many UAE vendors in a single "
+"checkout, and to give those vendors an easy way to reach customers."
+msgstr ""
+"أن نجعل الشراء من عدة بائعين في الإمارات سهلًا وآمنًا في عملية دفع واحدة، "
+"وأن نمنح هؤلاء البائعين طريقة سهلة للوصول إلى العملاء."
+
+msgid "Total"
+msgstr "الإجمالي"
+
+msgid "Total (VAT included)"
+msgstr "الإجمالي (شامل الضريبة)"
+
+msgid "Total Amount"
+msgstr "المبلغ الإجمالي"
+
+msgid "Total payable"
+msgstr "إجمالي المستحق"
+
+msgid "Track"
+msgstr "تتبّع"
+
+msgid "Track Order"
+msgstr "تتبّع الطلب"
+
+msgid "Track Orders"
+msgstr "تتبّع الطلبات"
+
+msgid "Track another order"
+msgstr "تتبّع طلبًا آخر"
+
+msgid "Track now"
+msgstr "تتبّع الآن"
+
+msgid "Track order"
+msgstr "تتبّع الطلب"
+
+msgid "Track your order"
+msgstr "تتبّع طلبك"
+
+msgid "Tracking no."
+msgstr "رقم التتبّع"
+
+msgid "Tracking reference"
+msgstr "مرجع التتبّع"
+
+msgid "Trade license number"
+msgstr "رقم الرخصة التجارية"
+
+msgid "Trust"
+msgstr "الثقة"
+
+msgid "Trusted by Leading Brands"
+msgstr "موثوق من كبرى العلامات التجارية"
+
+msgid "Try a different keyword or browse our collections."
+msgstr "جرّب كلمة بحث أخرى أو تصفّح مجموعاتنا."
+
+msgid "Try removing a filter or widening the price range."
+msgstr "جرّب إزالة أحد عوامل التصفية أو توسيع نطاق السعر."
+
+msgid "Unable to place order:"
+msgstr "تعذّر تأكيد الطلب:"
+
+msgid "Unread"
+msgstr "غير مقروء"
+
+msgid "Updates about your orders will appear here."
+msgstr "ستظهر هنا تحديثات طلباتك."
+
+msgid "Upgrade Your Experience"
+msgstr "ارتقِ بتجربتك"
+
+msgid "Use as my default delivery address"
+msgstr "استخدمه كعنوان التوصيل الافتراضي"
+
+msgid "VAT"
+msgstr "ضريبة القيمة المضافة"
+
+msgid "VAT is included in the total above."
+msgstr "ضريبة القيمة المضافة مشمولة في الإجمالي أعلاه."
+
+msgid "Vendor total"
+msgstr "إجمالي البائع"
+
+msgid "Vendors must follow our vendor policy."
+msgstr "يجب على البائعين الالتزام بسياسة البائعين لدينا."
+
+msgid "Verification Code"
+msgstr "رمز التحقق"
+
+msgid "Verified"
+msgstr "موثّق"
+
+msgid "Verified purchase"
+msgstr "عملية شراء موثّقة"
+
+msgid "Verified store"
+msgstr "متجر موثّق"
+
+msgid "Verify & Proceed"
+msgstr "تحقق وتابع"
+
+msgid "Verify & Reset Password"
+msgstr "تحقق وأعد تعيين كلمة المرور"
+
+msgid "Verify OTP Code"
+msgstr "تحقق من رمز التحقق"
+
+msgid "Version"
+msgstr "الإصدار"
+
+msgid "View All"
+msgstr "عرض الكل"
+
+msgid "View All Categories"
+msgstr "عرض جميع الفئات"
+
+msgid "View Details"
+msgstr "عرض التفاصيل"
+
+msgid "View Invoice"
+msgstr "عرض الفاتورة"
+
+msgid "View image"
+msgstr "عرض الصورة"
+
+msgid "Visit FAQ"
+msgstr "زيارة الأسئلة الشائعة"
+
+msgid "Visit store"
+msgstr "زيارة المتجر"
+
+msgid "Want to sell on AnNoor?"
+msgstr "هل تريد البيع على النور؟"
+
+msgid "Watch product video"
+msgstr "شاهد فيديو المنتج"
+
+msgid "We've sent a 4-digit secure code to"
+msgstr "أرسلنا رمزًا آمنًا من 4 أرقام إلى"
+
+msgid "We've sent a 4-digit secure code to your email"
+msgstr "أرسلنا رمزًا آمنًا من 4 أرقام إلى بريدك الإلكتروني"
+
+msgid "Welcome Back!"
+msgstr "مرحبًا بعودتك!"
+
+msgid "Welcome to Annoor"
+msgstr "مرحبًا بك في النور"
+
+msgid "What customers say"
+msgstr "ماذا يقول العملاء"
+
+msgid "What we value"
+msgstr "ما نؤمن به"
+
+msgid "When an order can be cancelled and how to ask."
+msgstr "متى يمكن إلغاء الطلب وكيفية طلب ذلك."
+
+msgid "When you place an order, you can follow it here."
+msgstr "عند تأكيد طلبك يمكنك متابعته هنا."
+
+msgid "Why Annoor"
+msgstr "لماذا النور"
+
+msgid "Work email"
+msgstr "البريد الإلكتروني للعمل"
+
+msgid "Write a Review"
+msgstr "اكتب تقييمًا"
+
+msgid "You can review this product from your"
+msgstr "يمكنك تقييم هذا المنتج من"
+
+msgid "Your Account"
+msgstr "حسابك"
+
+msgid "Your Cart"
+msgstr "سلتك"
+
+msgid "Your cart is empty"
+msgstr "سلتك فارغة"
+
+msgid "Your cart is empty."
+msgstr "سلتك فارغة."
+
+msgid "Your cart items will appear here."
+msgstr "ستظهر منتجات سلتك هنا."
+
+msgid "Your email address cannot be changed here."
+msgstr "لا يمكن تغيير عنوان بريدك الإلكتروني من هنا."
+
+msgid "Your order"
+msgstr "طلبك"
+
+msgid "Your reservation has expired."
+msgstr "انتهى حجزك."
+
+msgid "Your tracking reference"
+msgstr "مرجع التتبّع الخاص بك"
+
+msgid "Your wishlist is empty"
+msgstr "قائمة المفضلة فارغة"
+
+msgid "already deducted from the items"
+msgstr "مخصومة بالفعل من المنتجات"
+
+msgid "available"
+msgstr "متاح"
+
+msgid "coupon applied"
+msgstr "تم تطبيق القسيمة"
+
+msgid "delivery"
+msgstr "التوصيل"
+
+msgid "items are currently in stock."
+msgstr "قطع متوفرة حاليًا في المخزون."
+
+msgid "items available in stock."
+msgstr "قطع متوفرة في المخزون."
+
+msgid "per order"
+msgstr "لكل طلب"
+
+msgid "requested"
+msgstr "المطلوبة"
+
+msgid "save it to track your order without an account."
+msgstr "احفظه لتتبّع طلبك دون الحاجة إلى حساب."
+
+msgid "star"
+msgstr "نجمة"
+
+msgid "unread"
+msgstr "غير مقروء"
+
+msgid "All %(name)s"
+msgstr "كل %(name)s"
+
+msgid "%(n)s & up"
+msgstr "%(n)s فأكثر"
+
+msgid "Only %(count)s left"
+msgstr "متبقي %(count)s فقط"
+
+msgid "View %(name)s"
+msgstr "عرض %(name)s"
+
+msgid "No results for \"%(term)s\""
+msgstr "لا توجد نتائج لـ «%(term)s»"
+
+msgid "Inclusive of %(rate)s%% VAT"
+msgstr "شامل ضريبة القيمة المضافة %(rate)s%%"
+
+msgid "Exclusive of %(rate)s%% VAT (added at checkout)"
+msgstr "غير شامل ضريبة القيمة المضافة %(rate)s%% (تُضاف عند إتمام الطلب)"
+
+msgid "delivered by %(store)s"
+msgstr "يوصّله %(store)s"
+
+msgid "Results for &ldquo;%(q)s&rdquo;"
+msgstr "نتائج البحث عن «%(q)s»"
+
+msgid "We are holding your items for %(m)s minutes."
+msgstr "نحتفظ بمنتجاتك لمدة %(m)s دقيقة."
+
+msgid ""
+"I understand that every product in this order is sold and delivered by its "
+"vendor, and that each vendor is solely responsible for delivering its "
+"products and for the delivery details shown at checkout. I have read and "
+"accept the"
+msgstr ""
+"أفهم أن كل منتج في هذا الطلب يُباع ويُوصَّل من قِبل بائعه، وأن كل بائع مسؤول"
+" وحده عن توصيل منتجاته وعن تفاصيل التوصيل الموضحة عند إتمام الطلب. وقد قرأتُ"
+" وأوافق على"
+
+msgid "Order <strong class=\"text-dark\">%(number)s</strong> has been placed."
+msgstr "تم تأكيد الطلب <strong class=\"text-dark\">%(number)s</strong>."
+
+msgid "Slide %(number)s"
+msgstr "الشريحة %(number)s"
+
+msgid ""
+"AnNoor is a multi-vendor marketplace in the United Arab Emirates, operated "
+"by %(name)s. Independent vendors run their own stores on AnNoor, and each "
+"vendor delivers its own orders to customers across the UAE."
+msgstr ""
+"النور سوق متعدد البائعين في دولة الإمارات العربية المتحدة، تشغّله %(name)s. "
+"يدير البائعون المستقلون متاجرهم الخاصة على النور، ويوصّل كل بائع طلباته "
+"بنفسه إلى العملاء في أنحاء الإمارات."
+
+msgid ""
+"Some items are out of stock or unavailable. Please review your order "
+"summary."
+msgstr "بعض المنتجات غير متوفرة أو نفد مخزونها. يرجى مراجعة ملخص طلبك."
+
+msgid "Too many attempts. Please wait a few minutes and try again."
+msgstr "محاولات كثيرة جدًا. يرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى."
+
+msgid "Coupon %(code)s applied: AED %(amount)s off %(store)s items."
+msgstr "تم تطبيق القسيمة %(code)s: خصم %(amount)s درهم على منتجات %(store)s."
+
+msgid "Coupon removed."
+msgstr "تمت إزالة القسيمة."
+
+msgid "Could not update quantity."
+msgstr "تعذّر تحديث الكمية."
+
+msgid "That item is no longer in your cart."
+msgstr "لم يعد هذا المنتج في سلتك."
+
+msgid "About Us | Annoor"
+msgstr "من نحن | النور"
+
+msgid ""
+"AnNoor is a multi-vendor marketplace in the United Arab Emirates. Learn who "
+"we are and what we stand for."
+msgstr ""
+"النور سوق متعدد البائعين في دولة الإمارات العربية المتحدة. تعرّف على من نحن "
+"وما نؤمن به."
+
+msgid "Verified stores"
+msgstr "متاجر موثّقة"
+
+msgid "Products live"
+msgstr "منتجات متاحة"
+
+msgid "Emirates covered by delivery"
+msgstr "إمارات يغطيها التوصيل"
+
+msgid "Help & Support | Annoor"
+msgstr "المساعدة والدعم | النور"
+
+msgid ""
+"Find answers, track an order, read our delivery and payment policies, or "
+"contact AnNoor support."
+msgstr ""
+"اعثر على إجابات أو تتبّع طلبًا أو اطّلع على سياسات التوصيل والدفع أو تواصل "
+"مع دعم النور."
+
+msgid "Contact Us | Annoor"
+msgstr "اتصل بنا | النور"
+
+msgid "Get in touch with Annoor customer support."
+msgstr "تواصل مع دعم عملاء النور."
+
+msgid "Your message has been sent successfully. We will get back to you soon."
+msgstr "تم إرسال رسالتك بنجاح. سنرد عليك قريبًا."
+
+msgid ""
+"There was an error sending your message. Please check the form and try "
+"again."
+msgstr "حدث خطأ أثناء إرسال رسالتك. يرجى مراجعة النموذج والمحاولة مرة أخرى."
+
+msgid "FAQ | Annoor"
+msgstr "الأسئلة الشائعة | النور"
+
+msgid ""
+"Frequently asked questions about ordering, delivery, and payments at Annoor."
+msgstr "الأسئلة الشائعة حول الطلب والتوصيل والدفع في النور."
+
+msgid "Blog | Annoor"
+msgstr "المدونة | النور"
+
+msgid "Read our latest news and mobile technology articles."
+msgstr "اقرأ آخر أخبارنا ومقالات تقنية الجوال."
+
+msgid "Address saved."
+msgstr "تم حفظ العنوان."
+
+msgid "Address updated."
+msgstr "تم تحديث العنوان."
+
+msgid "Address deleted."
+msgstr "تم حذف العنوان."
+
+msgid "Default address updated."
+msgstr "تم تحديث العنوان الافتراضي."
+
+msgid "Settings saved."
+msgstr "تم حفظ الإعدادات."
+
+msgid "%(counter)s product"
+msgid_plural "%(counter)s products"
+msgstr[0] "لا منتجات"
+msgstr[1] "منتج واحد"
+msgstr[2] "منتجان"
+msgstr[3] "%(counter)s منتجات"
+msgstr[4] "%(counter)s منتجًا"
+msgstr[5] "%(counter)s منتج"
+
+msgid "<strong>%(counter)s</strong> product"
+msgid_plural "<strong>%(counter)s</strong> products"
+msgstr[0] "لا <strong>منتجات</strong>"
+msgstr[1] "<strong>منتج واحد</strong>"
+msgstr[2] "<strong>منتجان</strong>"
+msgstr[3] "<strong>%(counter)s</strong> منتجات"
+msgstr[4] "<strong>%(counter)s</strong> منتجًا"
+msgstr[5] "<strong>%(counter)s</strong> منتج"
+
+msgid "%(counter)s review"
+msgid_plural "%(counter)s reviews"
+msgstr[0] "لا تقييمات"
+msgstr[1] "تقييم واحد"
+msgstr[2] "تقييمان"
+msgstr[3] "%(counter)s تقييمات"
+msgstr[4] "%(counter)s تقييمًا"
+msgstr[5] "%(counter)s تقييم"
+
+msgid "%(counter)s store"
+msgid_plural "%(counter)s stores"
+msgstr[0] "لا متاجر"
+msgstr[1] "متجر واحد"
+msgstr[2] "متجران"
+msgstr[3] "%(counter)s متاجر"
+msgstr[4] "%(counter)s متجرًا"
+msgstr[5] "%(counter)s متجر"

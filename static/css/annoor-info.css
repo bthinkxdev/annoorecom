@@ -1,0 +1,80 @@
+/* AnNoor info pages. Uses tokens from main.css :root and the an-* conventions in annoor-theme.css. */
+
+/* ---------- Info page header ---------- */
+.an-info-hero { background: var(--jm-navy); color: #fff; border-radius: var(--jm-radius-lg); border-bottom: 4px solid var(--jm-gold); padding: clamp(24px, 5vw, 56px); margin-bottom: 24px; }
+.an-info-hero h1 { color: #fff; font-size: clamp(1.5rem, 3.4vw, 2.4rem); font-weight: 800; line-height: 1.2; max-width: 24ch; margin: 8px 0 12px; }
+.an-info-hero p { color: #D5E1E8; max-width: 56ch; margin-bottom: 0; }
+.an-info-hero p a { color: #fff; text-decoration: underline; }
+.an-info-hero--compact { padding: clamp(20px, 3.5vw, 36px); margin-bottom: 16px; }
+.an-info-hero--compact h1 { font-size: clamp(1.4rem, 3vw, 2rem); margin: 6px 0 8px; }
+
+.an-info-section { margin-top: 32px; }
+.an-info-section > h2, .an-info-panel h2 { font-size: 1.2rem; font-weight: 800; margin-bottom: 12px; }
+.an-info-panel { background: #fff; border: 1px solid var(--jm-border); border-radius: var(--an-radius); padding: clamp(18px, 3vw, 28px); box-shadow: var(--jm-shadow-sm); }
+
+/* values */
+.an-value { height: 100%; background: var(--jm-surface); border: 1px solid var(--jm-border); border-inline-start: 4px solid var(--jm-accent); border-radius: var(--an-radius); padding: 16px; }
+.an-value h3 { font-size: 1rem; font-weight: 800; margin-bottom: 6px; }
+.an-value p { font-size: 0.88rem; color: var(--jm-muted); margin: 0; }
+
+/* live stats band */
+.an-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-top: 32px; padding: 24px; background: var(--jm-accent); color: #fff; border-radius: var(--jm-radius-lg); text-align: center; }
+.an-stats__item strong { display: block; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; line-height: 1.1; }
+.an-stats__item span { font-size: 0.85rem; }
+
+/* call to action */
+.an-info-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 32px; padding: clamp(18px, 3vw, 28px); background: var(--jm-surface); border: 1px solid var(--jm-border); border-radius: var(--jm-radius-lg); }
+.an-info-cta h2 { font-size: 1.2rem; font-weight: 800; margin-bottom: 4px; }
+
+/* contact list */
+.an-contact-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.an-contact-list span { display: inline-block; min-width: 9.5em; font-weight: 700; color: var(--jm-navy); }
+
+/* ---------- Help hub ---------- */
+.an-help-card { display: flex; flex-direction: column; height: 100%; padding: 20px; background: #fff; border: 1px solid var(--jm-border); border-radius: var(--an-radius); color: inherit; text-decoration: none; box-shadow: var(--jm-shadow-sm); transition: border-color var(--jm-transition), box-shadow var(--jm-transition), transform 0.15s ease; }
+.an-help-card:hover { border-color: var(--jm-accent); box-shadow: var(--jm-shadow); transform: translateY(-2px); color: inherit; }
+.an-help-card h2 { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; }
+.an-help-card p { font-size: 0.9rem; color: var(--jm-muted); margin-bottom: 12px; }
+.an-help-card__go { margin-top: auto; font-weight: 700; color: var(--jm-accent-dark); font-size: 0.9rem; }
+
+/* ---------- FAQ ---------- */
+.an-faq .accordion-item { border-color: var(--jm-border); }
+.an-faq .accordion-button { font-weight: 700; color: var(--jm-navy); }
+.an-faq .accordion-button:not(.collapsed) { background: var(--jm-accent-soft); color: var(--jm-accent-dark); box-shadow: none; }
+
+/* ---------- Policy pages ---------- */
+.an-policy-toggle { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 12px 16px; background: #fff; border: 1px solid var(--jm-border); border-radius: var(--an-radius); text-align: start; font-weight: 700; color: var(--jm-navy); }
+.an-policy-toggle__current { font-size: 0.8rem; font-weight: 600; color: var(--jm-accent-dark); }
+.an-policy-toggle[aria-expanded="true"] { border-color: var(--jm-accent); }
+#policyNav { margin-top: 8px; }
+.an-policy-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px; background: #fff; border: 1px solid var(--jm-border); border-radius: var(--an-radius); }
+.an-policy-nav__title { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--jm-muted); padding: 8px 12px 4px; margin: 0; }
+.an-policy-nav__link { display: block; padding: 10px 12px; border-radius: 8px; color: var(--jm-navy); font-size: 0.92rem; text-decoration: none; border-inline-start: 3px solid transparent; }
+.an-policy-nav__link:hover { background: var(--jm-surface); color: var(--jm-accent-dark); }
+.an-policy-nav__link.is-active { background: var(--jm-accent-soft); color: var(--jm-accent-dark); font-weight: 700; border-inline-start-color: var(--jm-accent); }
+@media (min-width: 992px) { #policyNav { margin-top: 0; position: sticky; top: calc(var(--jm-header-sticky-offset, 56px) + 16px); } }
+
+.an-policy { background: #fff; border: 1px solid var(--jm-border); border-radius: var(--an-radius); padding: clamp(18px, 4vw, 40px); box-shadow: var(--jm-shadow-sm); }
+.an-policy__title { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; margin-bottom: 8px; }
+.an-policy__meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding-bottom: 16px; border-bottom: 1px solid var(--jm-border); font-size: 0.85rem; color: var(--jm-muted); }
+.an-policy__body { counter-reset: an-policy-section; line-height: 1.7; max-width: 75ch; }
+.an-policy__body h2 { counter-increment: an-policy-section; font-size: 1.15rem; font-weight: 800; margin: 28px 0 8px; }
+.an-policy__body h2::before { content: counter(an-policy-section) ". "; color: var(--jm-accent-dark); }
+.an-policy__body ul { padding-inline-start: 1.25rem; }
+.an-policy__help { margin: 16px 4px 0; font-size: 0.9rem; color: var(--jm-muted); }
+
+/* ---------- Footer policy links ---------- */
+.an-footer__policies { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 28px 0 0; padding: 16px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.16); list-style: none; font-size: 0.85rem; }
+.an-footer__policies + .an-footer__legal { margin-top: 16px; border-top: 0; padding-top: 0; }
+
+/* ---------- Error pages ---------- */
+.an-error { max-width: 560px; margin: 0 auto; padding: clamp(32px, 8vw, 72px) 0; text-align: center; }
+.an-error__code { font-size: clamp(4rem, 14vw, 7rem); font-weight: 800; line-height: 1; color: var(--jm-accent); }
+.an-error h1 { font-size: clamp(1.4rem, 3.4vw, 2rem); font-weight: 800; margin: 8px 0 12px; }
+.an-error p { color: var(--jm-muted); }
+.an-error__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px; }
+
+/* ---------- Store rating (stars + count) ---------- */
+.an-rating { display: inline-flex; align-items: center; gap: 3px; font-size: 0.8rem; font-weight: 700; color: var(--jm-navy); white-space: nowrap; }
+.an-rating > span[aria-hidden] { color: var(--jm-gold); }
+.an-rating small { color: var(--jm-muted); font-weight: 500; }

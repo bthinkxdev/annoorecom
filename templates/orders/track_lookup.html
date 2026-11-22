@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Track your order" %} | Annoor{% endblock %}
+
+{% block content %}
+<div class="container page-container an-auth">
+  <div class="an-auth__card">
+    <span class="an-auth__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span>
+    <h1>{% trans "Track your order" %}</h1>
+    <p class="an-auth__lead">{% trans "Enter the tracking reference from your confirmation email, for example YG-7K2M9QXD4T. No account needed." %}</p>
+    {% if error %}<div class="an-alert" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" class="an-form">
+      {% csrf_token %}
+      <label for="reference" class="form-label">{% trans "Tracking reference" %}</label>
+      <input id="reference" name="reference" class="form-control text-uppercase" value="{{ reference|default:'' }}"
+             placeholder="YG-XXXXXXXXXX" autocomplete="off" autocapitalize="characters" required maxlength="24">
+      <button type="submit" class="btn btn-annoor w-100 mt-3">{% trans "Track order" %}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

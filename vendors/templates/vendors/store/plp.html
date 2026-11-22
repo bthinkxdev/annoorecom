@@ -1,0 +1,33 @@
+{% extends "vendors/store/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% if collection %}{{ collection.name }} · {% endif %}{{ store.store_name }}{% endblock %}
+
+{% block content %}
+<div class="container page-container an-plp-page py-3">
+  {% if not collection and not request.GET.q %}
+  <section class="an-plp-head an-store-hero">
+    {% if store.banner %}
+    <div class="an-plp-head__banner"><img src="{{ store.banner.url }}" alt="" width="1200" height="280" fetchpriority="high"></div>
+    {% endif %}
+    <div class="an-plp-head__text">
+      <h1 class="an-plp-head__title">{{ store.store_name }}</h1>
+      {% if store.description %}<p class="an-plp-head__desc">{{ store.description|truncatechars:200 }}</p>{% endif %}
+    </div>
+  </section>
+  {% else %}
+  <header class="an-plp-head an-plp-head--compact">
+    <div class="an-plp-head__text">
+      <h1 class="an-plp-head__title">{% if collection %}{{ collection.name }}{% else %}{% trans "Results for" %} &ldquo;{{ request.GET.q }}&rdquo;{% endif %}</h1>
+      {% if collection.description %}<p class="an-plp-head__desc">{{ collection.description }}</p>{% endif %}
+    </div>
+  </header>
+  {% endif %}
+
+  {% include "catalog/partials/plp_body.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/plp.js' %}?v=1" defer></script>
+{% endblock %}

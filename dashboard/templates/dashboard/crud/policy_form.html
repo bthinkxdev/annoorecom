@@ -1,0 +1,52 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}{% if form_mode == "edit" %}Edit{% else %}Add{% endif %} {{ singular_name }}{% endblock %}
+{% block page_title %}{% if form_mode == "edit" %}Edit{% else %}Add{% endif %} {{ singular_name }}{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-12 col-xl-9">
+      <div class="card mb-3">
+        <div class="card-body p-4">
+          <h5 class="mb-3">Document</h5>
+          <div class="row">
+            <div class="col-md-6">{% include "dashboard/partials/_field.html" with field=form.title %}</div>
+            <div class="col-md-6">{% include "dashboard/partials/_field.html" with field=form.slug %}</div>
+            <div class="col-md-4">{% include "dashboard/partials/_field.html" with field=form.policy_type %}</div>
+            <div class="col-md-4">{% include "dashboard/partials/_field.html" with field=form.version %}</div>
+            <div class="col-md-4">{% include "dashboard/partials/_field.html" with field=form.effective_date %}</div>
+            <div class="col-12">{% include "dashboard/partials/_field.html" with field=form.body %}</div>
+          </div>
+          {% if form_mode == "edit" and object %}<p class="text-muted small mb-0">Last updated {{ object.updated_at|date:"j F Y, H:i" }}. This is the date shown to customers as &ldquo;Last updated&rdquo;.</p>{% endif %}
+        </div>
+      </div>
+      <div class="card mb-3">
+        <div class="card-body p-4">
+          <h5 class="mb-3">SEO</h5>
+          <div class="row">
+            <div class="col-md-6">{% include "dashboard/partials/_field.html" with field=form.meta_title %}</div>
+            <div class="col-md-6">{% include "dashboard/partials/_field.html" with field=form.og_image %}</div>
+            <div class="col-12">{% include "dashboard/partials/_field.html" with field=form.meta_description %}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-xl-3">
+      <div class="card mb-3">
+        <div class="card-body p-4">
+          <h5 class="mb-3">Publishing</h5>
+          {% include "dashboard/partials/_field.html" with field=form.is_published %}
+          {% include "dashboard/partials/_field.html" with field=form.publish_at %}
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="{{ cancel_url }}" class="btn btn-light">Cancel</a>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

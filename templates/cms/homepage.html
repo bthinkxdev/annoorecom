@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{{ seo_title|default:"AnNoor — Shop many stores in one place" }}{% endblock %}
+
+{% block content %}
+<div class="homepage-sections an-home">
+
+  {# 1. Mobile: swipeable category icon row #}
+  {% if category_tree %}
+  <section class="an-catrow d-lg-none" aria-label="{% trans 'Categories' %}">
+    <div class="an-catrow__track">
+      {% for cat in category_tree %}
+      <a href="{% url 'catalog:plp-category' category_slug=cat.slug %}" class="an-catrow__item">
+        <span class="an-catrow__icon" aria-hidden="true">{{ cat.name|slice:":1"|upper }}</span>
+        <span class="an-catrow__label">{{ cat.name }}</span>
+      </a>
+      {% endfor %}
+      <a href="{% url 'catalog:plp' %}?deals=1" class="an-catrow__item an-catrow__item--deals">
+        <span class="an-catrow__icon" aria-hidden="true">%</span>
+        <span class="an-catrow__label">{% trans "Deals" %}</span>
+      </a>
+    </div>
+  </section>
+  {% endif %}
+
+  {# 2. Hero (uploaded slides, or the default seasonal-ready message) #}
+  <section class="container an-hero-wrap" aria-label="{% trans 'Promotions' %}">
+    {% if hero_slides %}
+    <div id="heroCarousel" class="carousel slide an-hero" data-bs-ride="carousel" data-bs-interval="6500" data-bs-pause="hover">
+      <div class="carousel-inner">
+        {% for slide in hero_slides %}
+        <div class="carousel-item {% if forloop.first %}active{% endif %}">
+          {% if slide.type == 'video' %}
+          <video class="an-hero__media" autoplay muted loop playsinline preload="metadata" {% if slide.poster %}poster="{{ slide.poster }}"{% endif %}><source src="{{ slide.src }}"></video>
+          {% else %}
+          <img src="{{ slide.src }}" class="an-hero__media" alt="{{ slide.title|default:'AnNoor' }}" {% if forloop.first %}fetchpriority="high" loading="eager"{% else %}loading="lazy"{% endif %}>
+          {% endif %}
+          {% if slide.title %}<div class="an-hero__caption"><h2>{{ slide.title }}</h2></div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% if hero_slides|length > 1 %}
+      <div class="carousel-indicators an-hero__dots">
+        {% for slide in hero_slides %}<button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ forloop.counter0 }}" {% if forloop.first %}class="active" aria-current="true"{% endif %} aria-label="{% trans 'Slide' %} {{ forloop.counter }}"></button>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="an-hero an-hero--default">
+      <div class="an-hero__copy">
+        <span class="an-eyebrow">{% trans "UAE's multi-vendor marketplace" %}</span>
+        <h1>{% trans "Shop trusted UAE sellers, all in one cart" %}</h1>
+        <p>{% trans "Discover products from verified stores across the Emirates and pay when it arrives." %}</p>
+        <div class="an-hero__cta">
+          <a href="{% url 'catalog:plp' %}" class="btn an-btn-gold">{% trans "Shop Now" %}</a>
+          <a href="{% url 'vendors:stores' %}" class="btn an-btn-ghost">{% trans "Explore Stores" %}</a>
+        </div>
+      </div>
+      <div class="an-hero__badge" aria-hidden="true"><strong>COD</strong><span>{% trans "Pay on delivery" %}</span></div>
+    </div>
+    {% endif %}
+  </section>
+
+  {# 3. Promo category banners #}
+  {% if promo_categories %}
+  <section class="container an-promos" aria-label="{% trans 'Featured categories' %}">
+    <div class="an-promos__grid">
+      {% for cat in promo_categories %}
+      <a href="{% url 'catalog:plp-category' category_slug=cat.slug %}" class="an-promo an-promo--{{ forloop.counter }}">
+        <span class="an-promo__kicker">{% trans "Shop" %}</span>
+        <strong>{{ cat.name }}</strong>
+        <span class="an-promo__cta">{% trans "Explore" %} <span class="an-flip" aria-hidden="true">&rarr;</span></span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# 4. Trust strip #}
+  <section class="container an-trust" aria-label="{% trans 'Why AnNoor' %}">
+    <ul class="an-trust__list" role="list">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span><strong>{% trans "Cash on Delivery" %}</strong>{% trans "Pay when you receive" %}</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span><strong>{% trans "Verified Sellers" %}</strong>{% trans "Reviewed by AnNoor" %}</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg><span><strong>{% trans "Delivery across the UAE" %}</strong>{% trans "All seven emirates" %}</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><strong>{% trans "Customer Support" %}</strong>{% trans "We are here to help" %}</span></li>
+    </ul>
+  </section>
+
+  {# 5. Shop by category #}
+  {% if category_tree %}
+  <section class="container an-section" id="categories" aria-labelledby="an-cats-title">
+    <div class="an-section__head">
+      <h2 id="an-cats-title">{% trans "Shop by Category" %}</h2>
+      <a href="{% url 'catalog:plp' %}">{% trans "View all" %} <span class="an-flip" aria-hidden="true">&rarr;</span></a>
+    </div>
+    <div class="an-cats">
+      {% for cat in category_tree %}
+      <a href="{% url 'catalog:plp-category' category_slug=cat.slug %}" class="an-cat">
+        <span class="an-cat__icon" aria-hidden="true">{{ cat.name|slice:":1"|upper }}</span>
+        <span class="an-cat__name">{{ cat.name }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# 6. Today's deals + featured stores #}
+  <section class="container an-section an-split">
+    {% if deals %}
+    <div class="an-split__main" aria-labelledby="an-deals-title">
+      <div class="an-section__head">
+        <h2 id="an-deals-title">{% trans "Today's Deals" %}</h2>
+        <a href="{% url 'catalog:plp' %}?deals=1">{% trans "View all" %} <span class="an-flip" aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="an-rail">
+        {% for product in deals %}
+        <div class="an-rail__item">{% include "catalog/partials/product_card.html" with product=product %}</div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% if featured_stores %}
+    <aside class="an-split__side" aria-labelledby="featured-stores-title">
+      <div class="an-section__head">
+        <h2 id="featured-stores-title">{% trans "Featured Stores" %}</h2>
+        <a href="{% url 'vendors:stores' %}">{% trans "View all stores" %} <span class="an-flip" aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="an-stores">
+        {% for s in featured_stores %}
+        <a href="{{ s.get_absolute_url }}" class="an-store">
+          <span class="an-store__logo">{% if s.logo %}<img src="{{ s.logo.url }}" alt="" loading="lazy">{% else %}{{ s.store_name|slice:":1"|upper }}{% endif %}</span>
+          <span class="an-store__name">{{ s.store_name }}</span>
+          {% include "includes/vendor_rating.html" with vendor=s %}
+          <span class="an-store__place">{{ s.place|default:"UAE" }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </aside>
+    {% endif %}
+  </section>
+
+  {# 7. Discover products (category tabs) #}
+  <section class="container an-section" aria-labelledby="an-discover-title">
+    <div class="an-section__head">
+      <h2 id="an-discover-title">{% trans "Discover Products" %}</h2>
+      <a href="{% url 'catalog:plp' %}">{% trans "View all" %} <span class="an-flip" aria-hidden="true">&rarr;</span></a>
+    </div>
+    <div class="an-tabs" role="tablist" aria-label="{% trans 'Product categories' %}">
+      <button type="button" class="an-tab is-active" role="tab" aria-selected="true" hx-get="{% url 'cms:discover' %}" hx-target="#an-discover" hx-swap="innerHTML">{% trans "All" %}</button>
+      {% for cat in discover_tabs %}
+      <button type="button" class="an-tab" role="tab" aria-selected="false" hx-get="{% url 'cms:discover' %}?category={{ cat.slug }}" hx-target="#an-discover" hx-swap="innerHTML">{{ cat.name }}</button>
+      {% endfor %}
+    </div>
+    <div id="an-discover" aria-live="polite">
+      {% include "cms/partials/discover_grid.html" with products=discover_products %}
+    </div>
+  </section>
+
+  {# 8. Trusted sellers promo #}
+  <section class="container an-section">
+    <div class="an-band an-band--sellers">
+      <div>
+        <span class="an-eyebrow an-eyebrow--gold">{% trans "For businesses" %}</span>
+        <h2>{% trans "Shop from the UAE's trusted sellers" %}</h2>
+        <p>{% trans "Every store is reviewed by AnNoor. Own a business? Open your own storefront and reach customers across the Emirates." %}</p>
+      </div>
+      <div class="an-band__cta">
+        <a href="{% url 'vendors:stores' %}" class="btn an-btn-ghost">{% trans "Browse stores" %}</a>
+        <a href="{% url 'vendors:register' %}" class="btn an-btn-gold">{% trans "Become a seller" %}</a>
+      </div>
+    </div>
+  </section>
+
+  {# 9. App promo (installable web app) #}
+  <section class="container an-section">
+    <div class="an-band an-band--app">
+      <div>
+        <h2>{% trans "Get the AnNoor app" %}</h2>
+        <p>{% trans "Install AnNoor on your phone for faster shopping and order tracking." %}</p>
+      </div>
+      <div class="an-band__cta">
+        <button type="button" class="btn an-btn-teal" data-pwa-install hidden>{% trans "Install app" %}</button>
+        <span class="an-band__hint" data-pwa-fallback>{% trans "Open your browser menu and choose Add to Home Screen." %}</span>
+      </div>
+    </div>
+  </section>
+
+  {# 10. Any other CMS sections the admin has enabled (reviews, newsletter, banners...) #}
+  {% for block in section_contexts %}
+    {% include block.partial with section_context=block.context %}
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* Discover Products tabs: highlight the active tab (the grid itself is swapped by HTMX) */
+  document.querySelectorAll('.an-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.an-tab').forEach(function (t) { t.classList.remove('is-active'); t.setAttribute('aria-selected', 'false'); });
+      tab.classList.add('is-active');
+      tab.setAttribute('aria-selected', 'true');
+    });
+  });
+</script>
+{% endblock %}

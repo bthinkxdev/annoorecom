@@ -1,0 +1,23 @@
+{% extends "vendors/portal/base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="row">
+    <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.code.id_for_label }}">Code</label>{{ form.code }}{% for e in form.code.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}<div class="form-text">Customers type this at checkout. It cannot be changed later.</div></div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.discount_type.id_for_label }}">Type</label>{{ form.discount_type }}</div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.value.id_for_label }}">Value</label>{{ form.value }}{% for e in form.value.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}<div class="form-text">Percent (1-100) or AED amount, VAT included.</div></div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.min_order_amount.id_for_label }}">Minimum spend (AED)</label>{{ form.min_order_amount }}{% for e in form.min_order_amount.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}<div class="form-text">Of your items in the cart.</div></div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.max_discount_amount.id_for_label }}">Maximum discount (AED)</label>{{ form.max_discount_amount }}{% for e in form.max_discount_amount.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}<div class="form-text">Optional cap for percentage coupons.</div></div>
+    <div class="col-md-4 mb-3"></div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.starts_at.id_for_label }}">Starts</label>{{ form.starts_at }}{% for e in form.starts_at.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.ends_at.id_for_label }}">Ends</label>{{ form.ends_at }}{% for e in form.ends_at.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    <div class="col-md-4 mb-3"></div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.usage_limit.id_for_label }}">Total uses</label>{{ form.usage_limit }}<div class="form-text">Leave blank for unlimited.</div></div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.per_customer_limit.id_for_label }}">Uses per customer</label>{{ form.per_customer_limit }}<div class="form-text">Leave blank for unlimited.</div></div>
+    <div class="col-md-4 mb-3 pt-4"><div class="form-check">{{ form.is_active }} <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Active</label></div></div>
+  </div>
+  <button class="btn btn-primary">Save coupon</button> <a href="{% url 'coupons:portal-list' %}" class="btn btn-light">Cancel</a>
+</div></form>
+{% endblock %}

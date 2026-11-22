@@ -1,0 +1,24 @@
+{% extends "vendors/_auth_base.html" %}
+{% block title %}Vendor sign in{% endblock %}
+{% block content %}
+<h2>Vendor sign in</h2>
+<p class="sub">Welcome back. Sign in to manage your store.</p>
+{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} py-2">{{ message }}</div>{% endfor %}
+{% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="mb-3"><label class="form-label fw-semibold" for="{{ form.identifier.id_for_label }}">Email or mobile number</label>{{ form.identifier }}</div>
+  <div class="mb-3"><label class="form-label fw-semibold" for="{{ form.password.id_for_label }}">Password</label>{{ form.password }}</div>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="form-check">{{ form.remember_me }} <label class="form-check-label small" for="{{ form.remember_me.id_for_label }}">Remember me</label></div>
+    <a class="small" href="{% url 'vendors:password-reset' %}">Forgot password?</a>
+  </div>
+  <button class="btn btn-pa" type="submit">Sign in</button>
+</form>
+{% if pending_email %}
+<form method="post" action="{% url 'vendors:resend-verification' %}" class="mt-3">{% csrf_token %}
+  <input type="hidden" name="email" value="{{ pending_email }}"><button class="btn btn-link p-0 small">Resend verification email</button></form>
+{% endif %}
+<div class="pa-switch">New to Annoor? <a href="{% url 'vendors:register' %}">Create a vendor account</a><br>
+Administrator? <a href="{% url 'dashboard:login' %}">Admin sign in</a></div>
+{% endblock %}

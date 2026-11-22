@@ -1,0 +1,57 @@
+{% extends "accounts/account_base.html" %}
+{% load i18n storefront_tags %}
+
+{% block title %}{% trans "My Orders" %} | Annoor{% endblock %}
+
+{% block account_body %}
+<div class="an-acct-head">
+  <h1>{% trans "My Orders" %}</h1>
+  <a href="{% url 'orders:track' %}" class="btn btn-outline-annoor btn-sm">{% trans "Track an order" %}</a>
+</div>
+
+{% if orders %}
+<ul class="an-orders">
+  {% for order in orders %}
+  <li class="an-card an-order">
+    <div class="an-order__top">
+      <a href="{% url 'orders:detail' order_id=order.pk %}" class="an-order__no text-decoration-none">#{{ order.order_number }}</a>
+      <span class="an-status an-status--{{ order.order_status }}">{{ order.get_order_status_display|default:order.order_status }}</span>
+    </div>
+    <div class="an-order__meta">
+      <span>{{ order.created_at|date:"d M Y" }}</span>
+      <span>{% trans "Total" %}: <strong>{% money_label order.total_amount order.currency %}</strong></span>
+    </div>
+    <div class="an-order__vendors">{% trans "Sold by" %}: {% for vo in order.vendor_orders.all %}{{ vo.vendor.store_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+    <div class="an-order__actions">
+      <a href="{% url 'orders:detail' order_id=order.pk %}" class="btn btn-annoor btn-sm">{% trans "View Details" %}</a>
+      <a href="{% url 'orders:tracking' order_id=order.pk %}" class="btn btn-light border btn-sm">{% trans "Track" %}</a>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+
+{% if pagination.total_pages > 1 %}
+<nav class="mt-4" aria-label="{% trans 'Orders pagination' %}">
+  <ul class="pagination justify-content-center">
+    {% if pagination.has_previous %}
+    <li class="page-item"><a class="page-link" href="?page={{ pagination.page|add:'-1' }}">{% trans "Previous" %}</a></li>
+    {% else %}
+    <li class="page-item disabled"><span class="page-link">{% trans "Previous" %}</span></li>
+    {% endif %}
+    <li class="page-item active" aria-current="page"><span class="page-link">{{ pagination.page }} / {{ pagination.total_pages }}</span></li>
+    {% if pagination.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ pagination.page|add:'1' }}">{% trans "Next" %}</a></li>
+    {% else %}
+    <li class="page-item disabled"><span class="page-link">{% trans "Next" %}</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% else %}
+{% trans "No orders yet" as empty_title %}
+{% trans "When you place an order, you can follow it here." as empty_text %}
+{% trans "Start shopping" as empty_label %}
+{% url 'catalog:plp' as empty_url %}
+{% include "accounts/_empty_state.html" with title=empty_title text=empty_text url=empty_url label=empty_label %}
+{% endif %}
+{% endblock %}

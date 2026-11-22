@@ -1,0 +1,9 @@
+{% extends "vendors/_auth_base.html" %}
+{% block title %}Check your email | Annoor{% endblock %}
+{% block content %}
+<div class="text-center">
+  <h1 >Check your email</h2>
+  <p class="text-muted">We sent a verification link{% if email %} to <strong>{{ email }}</strong>{% endif %}. Verify your email, then sign in to see your application status. Your store goes live as soon as it is approved.</p>
+  <a class="btn btn-pa" href="{% url 'vendors:login' %}">Go to login</a>
+</div>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_extras %}
+
+{% block title %}Order {{ order.order_number }}{% endblock %}
+{% block page_title %}Order {{ order.order_number }}{% endblock %}
+{% block breadcrumbs %}
+<p class="mb-0 text-secondary">
+  Placed {{ order.created_at|date:"M d, Y H:i" }} &middot; {{ order.get_source_display }}
+  {% if order.source_vendor %}({{ order.source_vendor.store_name }}){% endif %}
+  &middot; Tracking ref <code>{{ order.public_reference }}</code>
+</p>
+{% endblock %}
+{% block page_actions %}
+<a href="{% url 'dashboard:order-invoice' order.pk %}" class="btn btn-outline-secondary me-2" target="_blank"><i class="ti ti-file-invoice me-1"></i>Invoice</a>
+<a href="{% url 'dashboard:order-list' %}" class="btn btn-light"><i class="ti ti-arrow-left me-1"></i>Back to orders</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-12 col-lg-8">
+
+    {% for vo in vendor_orders %}
+    <div class="card mb-3">
+      <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <div>
+          <h3 class="h5 mb-0">{{ vo.vendor.store_name }} <small class="text-secondary">{{ vo.reference }}</small></h3>
+          {% if vo.tracking_reference %}<div class="small text-secondary">Tracking: {{ vo.courier_name }} {{ vo.tracking_reference }}</div>{% endif %}
+        </div>
+        <span class="badge {{ vo.status|order_status_badge }}">{{ vo.get_status_display }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+          <thead class="table-light"><tr><th>Product</th><th>Variant</th><th class="text-end">Qty</th><th class="text-end">Net</th><th class="text-end">VAT</th><th class="text-end">Total</th></tr></thead>
+          <tbody>
+            {% for item in vo.items.all %}
+            <tr>
+              <td>{{ item.display_name }}</td><td>{{ item.variant_name|default:"—" }}</td>
+              <td class="text-end">{{ item.quantity }}</td>
+              <td class="text-end">{{ item.line_net|floatformat:2 }}</td>
+              <td class="text-end">{{ item.vat_amount|floatformat:2 }}</td>
+              <td class="text-end">{{ item.line_total|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr><td colspan="5" class="text-end">Delivery (incl. VAT)</td><td class="text-end">{{ vo.delivery_gross|floatformat:2 }}</td></tr>
+            <tr class="fw-bold"><td colspan="5" class="text-end">Vendor order total</td><td class="text-end">{{ vo.total|floatformat:2 }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      {% if vo.allowed_choices %}
+      <div class="card-body border-top">
+        <form method="post" action="{% url 'dashboard:vendor-order-transition' vo.pk %}" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <div class="col-md-3">
+            <label class="form-label small mb-1">Move to</label>
+            <select name="new_status" class="form-select form-select-sm">
+              {% for value, label in vo.allowed_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3"><label class="form-label small mb-1">Courier</label><input name="courier_name" class="form-control form-control-sm" value="{{ vo.courier_name }}"></div>
+          <div class="col-md-3"><label class="form-label small mb-1">Tracking reference</label><input name="tracking_reference" class="form-control form-control-sm" value="{{ vo.tracking_reference }}"></div>
+          <div class="col-md-3"><label class="form-label small mb-1">Note / cancel reason</label><input name="note" class="form-control form-control-sm"></div>
+          <div class="col-12"><button class="btn btn-sm btn-primary">Update {{ vo.reference }}</button></div>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="card mb-3">
+      <div class="card-header bg-transparent px-4 py-3"><h3 class="h5 mb-0">Status history</h3></div>
+      <ul class="list-group list-group-flush">
+        {% for h in history %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            {% if h.vendor_order %}<span class="badge bg-light text-dark border me-1">{{ h.vendor_order.reference }}</span>{% endif %}
+            <span class="text-secondary">{{ h.from_status|default:"—" }}</span> <i class="ti ti-arrow-right mx-1"></i> <strong>{{ h.to_status }}</strong>
+            {% if h.note %}<div class="small text-muted">{{ h.note }}</div>{% endif %}
+          </div>
+          <div class="text-end small text-secondary">{{ h.changed_at|date:"M d, H:i" }}<br>{{ h.changed_by|default:"system" }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header bg-transparent px-4 py-3 d-flex justify-content-between align-items-center">
+        <h3 class="h5 mb-0">Payment</h3>
+        {% if can_collect_cod %}
+        <form method="post" action="{% url 'dashboard:order-collect-cod' order.pk %}">{% csrf_token %}
+          <button class="btn btn-sm btn-success" onclick="return confirm('Confirm the cash has been collected?');">Mark COD collected</button>
+        </form>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+          <thead class="table-light"><tr><th>Method</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for pay in payments %}
+            <tr><td>{{ pay.gateway_key|upper }}</td><td>{{ pay.amount|floatformat:2 }} {{ pay.currency.code }}</td>
+              <td><span class="badge bg-secondary-subtle text-secondary">{{ pay.get_status_display }}</span></td></tr>
+            {% empty %}<tr><td colspan="3" class="text-center text-secondary py-4">No payment records.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header bg-transparent px-4 py-3"><h3 class="h5 mb-0">Summary</h3></div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between"><span>Status</span><span class="badge {{ order.order_status|order_status_badge }}">{{ order.get_order_status_display }}</span></div>
+        <hr>
+        <div class="d-flex justify-content-between"><span>Products (excl. VAT)</span><span>{{ order.subtotal|floatformat:2 }}</span></div>
+        <div class="d-flex justify-content-between"><span>Delivery (excl. VAT)</span><span>{{ order.delivery_charge|floatformat:2 }}</span></div>
+        <div class="d-flex justify-content-between"><span>VAT</span><span>{{ order.vat_total|floatformat:2 }}</span></div>
+        <div class="d-flex justify-content-between fw-bold border-top pt-2 mt-2"><span>Total (AED)</span><span>{{ order.total_amount|floatformat:2 }}</span></div>
+        {% if vendor_orders|length > 1 or order.order_status == 'pending' %}
+        <form method="post" action="{% url 'dashboard:order-transition' order.pk %}" class="mt-3">
+          {% csrf_token %}<input type="hidden" name="new_status" value="confirmed">
+          <button class="btn btn-sm btn-outline-primary w-100">Confirm all pending vendor orders</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header bg-transparent px-4 py-3"><h3 class="h5 mb-0">Customer &amp; delivery</h3></div>
+      <div class="card-body">
+        {% if address_editable %}
+        <form method="post" action="{% url 'dashboard:order-address-update' order.pk %}">
+          {% csrf_token %}
+          {% for field in address_form %}
+          <div class="mb-2"><label class="form-label small mb-1">{{ field.label }}</label>{{ field }}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors|join:", " }}</div>{% endif %}</div>
+          {% endfor %}
+          <button class="btn btn-sm btn-primary">Save address</button>
+        </form>
+        {% else %}
+        {% with a=order.delivery_address_snapshot %}
+        <p class="mb-1 fw-semibold">{{ a.name }}</p>
+        <p class="mb-1 small">{{ a.email }}<br>{{ a.phone }}</p>
+        <p class="mb-0 small">{{ a.line1 }}{% if a.line2 %}, {{ a.line2 }}{% endif %}<br>{{ a.city }}, {{ a.state }} {{ a.pincode }}</p>
+        {% endwith %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

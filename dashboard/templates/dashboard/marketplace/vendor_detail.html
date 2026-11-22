@@ -1,0 +1,87 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_extras %}
+{% block title %}{{ vendor.store_name }}{% endblock %}
+{% block page_title %}{{ vendor.store_name }}{% endblock %}
+{% block breadcrumbs %}<p class="mb-0 text-secondary">{{ vendor.business_name }} &middot; <span class="badge {{ vendor.status|order_status_badge }}">{{ vendor.get_status_display }}</span></p>{% endblock %}
+{% block page_actions %}
+<a href="{{ vendor.get_absolute_url }}" target="_blank" class="btn btn-outline-secondary me-1"><i class="ti ti-external-link me-1"></i>Storefront</a>
+<a href="{% url 'dashboard:vendor-update' vendor.pk %}" class="btn btn-outline-primary me-1">Edit</a>
+<a href="{% url 'dashboard:vendor-list' %}" class="btn btn-light">Back</a>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-secondary">Products</div><div class="fs-4 fw-semibold">{{ product_count }}</div>{% if pending_products %}<a href="{% url 'dashboard:pending-product-list' %}?vendor={{ vendor.pk }}" class="badge bg-warning-subtle text-warning text-decoration-none">{{ pending_products }} pending</a>{% endif %}</div></div></div>
+      <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-secondary">Orders</div><div class="fs-4 fw-semibold">{{ order_count }}</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-secondary">Sales delivered</div><div class="fs-4 fw-semibold">{{ earnings.total_sales|floatformat:2 }}</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-secondary">Outstanding</div><div class="fs-4 fw-semibold">{{ earnings.outstanding|floatformat:2 }}</div><a href="{% url 'dashboard:finance-vendor' vendor.pk %}" class="small">Settle</a></div></div></div>
+    </div>
+    <div class="card mb-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Recent vendor orders</h3></div>
+      <div class="table-responsive"><table class="table mb-0"><thead class="table-light"><tr><th>Order</th><th>Status</th><th class="text-end">Total</th><th></th></tr></thead><tbody>
+      {% for vo in recent_orders %}<tr><td>{{ vo.reference }}</td><td><span class="badge {{ vo.status|order_status_badge }}">{{ vo.get_status_display }}</span></td><td class="text-end">{{ vo.total|floatformat:2 }}</td><td class="text-end"><a href="{% url 'dashboard:order-detail' vo.order_id %}" class="btn btn-sm btn-light">Open</a></td></tr>
+      {% empty %}<tr><td colspan="4" class="text-center text-secondary py-4">No orders yet.</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="card"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Business details</h3></div><div class="card-body">
+      <dl class="row mb-0 small">
+        <dt class="col-sm-4">Contact</dt><dd class="col-sm-8">{{ vendor.contact_name }} &middot; {{ vendor.email }} &middot; {{ vendor.phone }}</dd>
+        <dt class="col-sm-4">VAT TRN</dt><dd class="col-sm-8">{{ vendor.trn|default:"—" }}</dd>
+        <dt class="col-sm-4">Delivery charge</dt><dd class="col-sm-8">AED {{ vendor.delivery_charge|floatformat:2 }}</dd>
+        <dt class="col-sm-4">VAT</dt><dd class="col-sm-8">{% if vendor.charges_vat %}Registered &middot; prices {% if vendor.prices_include_vat %}include{% else %}exclude{% endif %} VAT{% else %}Not VAT registered{% endif %}</dd>
+        <dt class="col-sm-4">Created</dt><dd class="col-sm-8">{{ vendor.created_at|date:"d M Y H:i" }}{% if vendor.created_by_staff %} by {{ vendor.created_by_staff }}{% else %} (self-registered){% endif %}</dd>
+        <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{% if vendor.email_verified %}Verified{% elif vendor.invitation_pending %}Invitation sent, password not set yet{% else %}Not verified{% endif %}</dd>
+      </dl></div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Status</h3></div><div class="card-body">
+      {% if vendor.status_reason %}<p class="small text-secondary">Reason: {{ vendor.status_reason }}</p>{% endif %}
+      <form method="post" action="{% url 'dashboard:vendor-action' vendor.pk %}" class="d-grid gap-2">{% csrf_token %}
+        <input name="reason" class="form-control form-control-sm" placeholder="Reason (for reject / suspend)">
+        {% if vendor.status == 'pending' or vendor.status == 'rejected' %}<button name="action" value="approve" class="btn btn-success btn-sm">Approve vendor</button>{% endif %}
+        {% if vendor.status == 'pending' %}<button name="action" value="reject" class="btn btn-outline-danger btn-sm">Reject</button>{% endif %}
+        {% if vendor.status == 'active' %}<button name="action" value="suspend" class="btn btn-outline-danger btn-sm" onclick="return confirm('Suspend this store? It stops taking new orders immediately.');">Suspend</button>{% endif %}
+        {% if vendor.status == 'suspended' %}<button name="action" value="reactivate" class="btn btn-success btn-sm">Reactivate</button>{% endif %}
+        {% if vendor.invitation_pending %}<button name="action" value="resend_invite" class="btn btn-outline-secondary btn-sm">Resend invitation</button>{% endif %}
+      </form></div></div>
+    <div class="card mb-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Where this vendor appears</h3></div><div class="card-body">
+      <p class="small text-secondary mb-3">Two independent admin switches. The vendor also chooses whether to list on the marketplace.</p>
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div><strong>Storefront link</strong><div class="small text-secondary">/store/{{ vendor.slug }}/</div></div>
+        <form method="post" action="{% url 'dashboard:vendor-action' vendor.pk %}">{% csrf_token %}<input type="hidden" name="action" value="toggle_storefront">
+          <button class="btn btn-sm {% if vendor.store_visible %}btn-success{% else %}btn-outline-danger{% endif %}">{% if vendor.store_visible %}Enabled &middot; turn off{% else %}Disabled &middot; turn on{% endif %}</button></form>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div><strong>Central marketplace listing</strong><div class="small text-secondary">All of this vendor's products</div></div>
+        <form method="post" action="{% url 'dashboard:vendor-action' vendor.pk %}">{% csrf_token %}<input type="hidden" name="action" value="toggle_marketplace">
+          <button class="btn btn-sm {% if vendor.marketplace_enabled %}btn-success{% else %}btn-outline-danger{% endif %}">{% if vendor.marketplace_enabled %}Allowed &middot; block{% else %}Blocked &middot; allow{% endif %}</button></form>
+      </div>
+      <p class="small mb-0">Vendor's own choice: <strong>{% if vendor.allow_marketplace_listing %}wants to be listed on the marketplace{% else %}marketplace listing switched off by the vendor{% endif %}</strong>.
+        Currently shown on the marketplace: <strong>{% if vendor.is_listed_on_marketplace %}Yes{% else %}No{% endif %}</strong>.</p>
+    </div></div>
+    <div class="card mb-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Store rating</h3></div><div class="card-body">
+      <p class="mb-1">Shown to customers: <strong>{% if vendor.rating %}&#9733; {{ vendor.rating|floatformat:2 }}{% else %}no rating yet{% endif %}</strong>
+        <span class="small text-secondary">&middot; {{ vendor.rating_count }} approved review{{ vendor.rating_count|pluralize }}{% if vendor.rating_updated_at %} &middot; updated {{ vendor.rating_updated_at|date:"d M Y H:i" }}{% endif %}</span></p>
+      <p class="small text-secondary">Recalculated every midnight (Dubai time) from the starting rating and the approved reviews of this store's products. The starting rating counts for less as reviews arrive.</p>
+      {% if can_set_policy %}
+      <form method="post" action="{% url 'dashboard:vendor-action' vendor.pk %}" class="d-flex gap-2 align-items-end flex-wrap">{% csrf_token %}<input type="hidden" name="action" value="set_rating">
+        <div><label class="form-label small mb-1" for="initial-rating">Starting rating (0-5)</label>
+          <input id="initial-rating" name="initial_rating" type="number" step="0.1" min="0" max="5" class="form-control form-control-sm" style="width:9rem" value="{% if vendor.initial_rating is not None %}{{ vendor.initial_rating }}{% endif %}"></div>
+        <button class="btn btn-primary btn-sm">Save</button>
+      </form>
+      <div class="form-text">Leave empty for no starting rating (the store then shows only the review average).</div>
+      {% else %}<p class="small text-secondary mb-0">Only the Super Admin can change the starting rating.</p>{% endif %}
+      <form method="post" action="{% url 'dashboard:vendor-action' vendor.pk %}" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="recalculate_rating"><button class="btn btn-sm btn-light">Recalculate now</button></form>
+    </div></div>
+    <div class="card"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Product approval policy</h3></div><div class="card-body">
+      <p class="small text-secondary">Current mode: <strong>{{ vendor.get_approval_mode_display }}</strong></p>
+      {% if can_set_policy %}
+      <form method="post" action="{% url 'dashboard:vendor-action' vendor.pk %}" class="d-grid gap-2">{% csrf_token %}<input type="hidden" name="action" value="approval_mode">
+        <select name="mode" class="form-select form-select-sm">{% for v, l in approval_modes %}<option value="{{ v }}" {% if v == vendor.approval_mode %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        <button class="btn btn-primary btn-sm">Switch mode</button>
+        <div class="form-text">Switching to Automatic publishes any products already waiting.</div>
+      </form>
+      {% else %}<p class="small text-secondary mb-0">Only the Super Admin can change this.</p>{% endif %}
+      <hr><p class="small mb-0">Location: <strong>{{ vendor.place|default:"not set" }}</strong></p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

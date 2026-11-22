@@ -1,0 +1,283 @@
+"""Forms for vendor registration, login, store settings and staff vendor management."""
+
+from __future__ import annotations
+
+from django import forms
+from django.contrib.auth.password_validation import validate_password
+
+from core.models import Emirate
+from core.validators import normalize_uae_mobile
+from vendors.models import Vendor
+
+IMAGE_MAX_BYTES = 3 * 1024 * 1024
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+
+def _validate_image(upload):
+    """File-upload validation: type, size and that Pillow can actually open it."""
+    if not upload or not hasattr(upload, "content_type"):
+        return upload
+    if upload.content_type not in ALLOWED_IMAGE_TYPES:
+        raise forms.ValidationError("Upload a JPEG, PNG or WebP image.")
+    if upload.size > IMAGE_MAX_BYTES:
+        raise forms.ValidationError("Image must be 3 MB or smaller.")
+    return upload
+
+
+class _Styled(forms.Form):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            w = field.widget
+            css = w.attrs.get("class", "")
+            w.attrs["class"] = (css + (" form-check-input" if isinstance(w, forms.CheckboxInput) else " form-control")).strip()
+
+
+class VendorRegistrationForm(_Styled):
+    """All three registration steps validated together; the page presents them as a stepper."""
+
+    # step 1 — vendor details
+    business_name = forms.CharField(max_length=200, label="Vendor / business name")
+    contact_name = forms.CharField(max_length=150, label="Contact person's name")
+    email = forms.EmailField(label="Email address")
+    phone = forms.CharField(max_length=20, label="Mobile number", help_text="UAE mobile, e.g. 50 123 4567")
+    # step 2 — account
+    password1 = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}), label="Create password")
+    password2 = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}), label="Confirm password")
+    # step 3 — store
+    store_name = forms.CharField(max_length=150, label="Store name")
+    emirate = forms.ChoiceField(choices=[("", "Select emirate")] + list(Emirate.choices), label="Emirate")
+    city = forms.CharField(max_length=120, required=False, label="City / area")
+    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False, label="Store description")
+    logo = forms.ImageField(required=False, label="Store logo")
+    banner = forms.ImageField(required=False, label="Store banner (optional)")
+
+    STEP_FIELDS = {
+        1: ("business_name", "contact_name", "email", "phone"),
+        2: ("password1", "password2"),
+        3: ("store_name", "emirate", "city", "description", "logo", "banner"),
+    }
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"]
+        if not normalize_uae_mobile(phone):
+            raise forms.ValidationError("Enter a valid UAE mobile number.")
+        return phone
+
+    def clean_logo(self):
+        return _validate_image(self.cleaned_data.get("logo"))
+
+    def clean_banner(self):
+        return _validate_image(self.cleaned_data.get("banner"))
+
+    def clean(self):
+        cleaned = super().clean()
+        p1, p2 = cleaned.get("password1"), cleaned.get("password2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("password2", "Passwords do not match.")
+        elif p1:
+            try:
+                validate_password(p1)
+            except forms.ValidationError as exc:
+                self.add_error("password1", exc)
+        return cleaned
+
+    def first_error_step(self) -> int:
+        for step, names in self.STEP_FIELDS.items():
+            if any(n in self.errors for n in names):
+                return step
+        return 1
+
+
+class VendorLoginForm(_Styled):
+    identifier = forms.CharField(label="Email or mobile number")
+    password = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+    remember_me = forms.BooleanField(required=False, label="Remember me")
+
+
+class SetPasswordForm(_Styled):
+    password1 = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}), label="Create password")
+    password2 = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}), label="Confirm password")
+
+    def clean(self):
+        cleaned = super().clean()
+        p1, p2 = cleaned.get("password1"), cleaned.get("password2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("password2", "Passwords do not match.")
+        elif p1:
+            try:
+                validate_password(p1)
+            except forms.ValidationError as exc:
+                self.add_error("password1", exc)
+        return cleaned
+
+
+class StoreSettingsForm(forms.ModelForm):
+    """Vendor-editable store identity and selling rules."""
+
+    class Meta:
+        model = Vendor
+        fields = [
+            "store_name",
+            "emirate",
+            "city",
+            "description",
+            "logo",
+            "banner",
+            "store_email",
+            "store_phone",
+            "whatsapp_number",
+            "allow_marketplace_listing",
+            "delivery_charge",
+            "charges_vat",
+            "prices_include_vat",
+        ]
+        labels = {"charges_vat": "My business is VAT registered (add VAT to orders)"}
+        widgets = {"description": forms.Textarea(attrs={"rows": 4})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            w = field.widget
+            css = w.attrs.get("class", "")
+            w.attrs["class"] = (css + (" form-check-input" if isinstance(w, forms.CheckboxInput) else " form-control")).strip()
+
+    def clean_delivery_charge(self):
+        value = self.cleaned_data["delivery_charge"]
+        if value < 0 or value > 1000:
+            raise forms.ValidationError("Delivery charge must be between AED 0 and AED 1,000. Use 0 for free delivery.")
+        return value
+
+    def clean_logo(self):
+        return _validate_image(self.cleaned_data.get("logo"))
+
+    def clean_banner(self):
+        return _validate_image(self.cleaned_data.get("banner"))
+
+
+class StaffVendorForm(_Styled):
+    """Staff 'Add New Vendor' form (PRD §5.2)."""
+
+    business_name = forms.CharField(max_length=200, label="Vendor / business name")
+    contact_name = forms.CharField(max_length=150, label="Contact person")
+    phone = forms.CharField(max_length=20, label="Mobile number")
+    email = forms.EmailField()
+    store_name = forms.CharField(max_length=150)
+    emirate = forms.ChoiceField(choices=[("", "Select emirate")] + list(Emirate.choices))
+    city = forms.CharField(max_length=120, required=False, label="City / area")
+    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False)
+    logo = forms.ImageField(required=False)
+    banner = forms.ImageField(required=False)
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"]
+        if not normalize_uae_mobile(phone):
+            raise forms.ValidationError("Enter a valid UAE mobile number.")
+        return phone
+
+    def clean_logo(self):
+        return _validate_image(self.cleaned_data.get("logo"))
+
+    def clean_banner(self):
+        return _validate_image(self.cleaned_data.get("banner"))
+
+
+class VendorAdminForm(forms.ModelForm):
+    """Super Admin / staff edit of a vendor (policy fields included)."""
+
+    class Meta:
+        model = Vendor
+        fields = [
+            "business_name",
+            "contact_name",
+            "phone",
+            "trn",
+            "store_name",
+            "description",
+            "logo",
+            "banner",
+            "store_email",
+            "store_phone",
+            "whatsapp_number",
+            "emirate",
+            "city",
+            "is_featured",
+            "approval_mode",
+            "store_visible",
+            "marketplace_enabled",
+            "delivery_charge",
+            "charges_vat",
+            "prices_include_vat",
+        ]
+        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, can_set_policy: bool = False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not can_set_policy:  # only the Super Admin changes approval mode / storefront visibility
+            for name in ("approval_mode", "store_visible", "marketplace_enabled"):
+                self.fields.pop(name, None)
+        for field in self.fields.values():
+            w = field.widget
+            css = w.attrs.get("class", "")
+            if isinstance(w, forms.CheckboxInput):
+                w.attrs["class"] = (css + " form-check-input").strip()
+            elif isinstance(w, forms.Select):
+                w.attrs["class"] = (css + " form-select").strip()
+            else:
+                w.attrs["class"] = (css + " form-control").strip()
+
+
+class CollectionForm(forms.ModelForm):
+    """A vendor collection: name, optional image, and which of the vendor's own products belong to it."""
+
+    products = forms.ModelMultipleChoiceField(
+        queryset=None, required=False, widget=forms.CheckboxSelectMultiple, label="Products in this collection"
+    )
+
+    class Meta:
+        from catalog.models import Collection as _Collection
+
+        model = _Collection
+        fields = ["name", "description", "image", "display_order", "is_active"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, vendor, **kwargs):
+        super().__init__(*args, **kwargs)
+        from catalog.models import Product
+
+        self.vendor = vendor
+        # a vendor can only ever pick its own products (vendor isolation)
+        self.fields["products"].queryset = Product.objects.filter(vendor=vendor).order_by("name")
+        if self.instance.pk:
+            self.fields["products"].initial = list(self.instance.products.values_list("pk", flat=True))
+        for name in ("name", "description", "image", "display_order"):
+            self.fields[name].widget.attrs["class"] = "form-control"
+        self.fields["is_active"].widget.attrs["class"] = "form-check-input"
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        from django.utils.text import slugify
+
+        slug = slugify(name)
+        if not slug:
+            raise forms.ValidationError("Enter a name using letters or numbers.")
+        from catalog.models import Collection
+
+        clash = Collection.objects.filter(vendor=self.vendor, slug=slug).exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise forms.ValidationError("You already have a collection with this name.")
+        return name
+
+    def clean_image(self):
+        return _validate_image(self.cleaned_data.get("image"))
+
+    def save(self, commit=True):
+        from django.utils.text import slugify
+
+        obj = super().save(commit=False)
+        obj.vendor = self.vendor
+        obj.slug = slugify(obj.name)
+        if commit:
+            obj.save()
+            obj.products.set(self.cleaned_data["products"])
+        return obj

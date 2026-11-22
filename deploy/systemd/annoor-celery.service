@@ -1,0 +1,16 @@
+[Unit]
+Description=Annoor Celery worker (emails, notifications, stock-reservation expiry)
+After=network.target redis-server.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/annoor
+EnvironmentFile=/var/www/annoor/.env
+Environment=DJANGO_SETTINGS_MODULE=annoor.settings.prod
+ExecStart=/var/www/annoor/.venv/bin/celery -A annoor worker -l info --concurrency=2
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

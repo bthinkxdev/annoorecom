@@ -1,0 +1,64 @@
+{% extends "vendors/_auth_base.html" %}
+{% block title %}Become a vendor{% endblock %}
+{% block card_width %}560px{% endblock %}
+{% block content %}
+<h2>Open your Annoor store</h2>
+<p class="sub">Three quick steps. Your storefront is created automatically and goes live once approved.</p>
+<ol class="list-unstyled d-flex gap-2 mb-4" id="reg-steps">
+  <li class="flex-fill text-center small fw-semibold py-2 rounded bg-white border" data-step-tab="1">1 &middot; Details</li>
+  <li class="flex-fill text-center small fw-semibold py-2 rounded bg-white border" data-step-tab="2">2 &middot; Account</li>
+  <li class="flex-fill text-center small fw-semibold py-2 rounded bg-white border" data-step-tab="3">3 &middot; Store</li>
+</ol>
+<form method="post" enctype="multipart/form-data" id="reg-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <section data-step="1">
+    {% for f in form %}{% if f.name == "business_name" or f.name == "contact_name" or f.name == "email" or f.name == "phone" %}
+    <div class="mb-3"><label class="form-label fw-semibold">{{ f.label }}</label>{{ f }}
+      {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}{% endfor %}
+    <button type="button" class="btn btn-pa" data-next>Continue</button>
+  </section>
+  <section data-step="2" hidden>
+    <p class="small text-muted">We email you a verification link after you submit. Verify your email before signing in.</p>
+    {% for f in form %}{% if f.name == "password1" or f.name == "password2" %}
+    <div class="mb-3"><label class="form-label fw-semibold">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}{% endfor %}
+    <div class="d-flex gap-2"><button type="button" class="btn btn-light border" data-prev>Back</button><button type="button" class="btn btn-pa" data-next>Continue</button></div>
+  </section>
+  <section data-step="3" hidden>
+    {% for f in form %}{% if f.name == "store_name" or f.name == "emirate" or f.name == "city" or f.name == "description" or f.name == "logo" or f.name == "banner" %}
+    <div class="mb-3"><label class="form-label fw-semibold">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}{% endfor %}
+    <div class="d-flex gap-2"><button type="button" class="btn btn-light border" data-prev>Back</button><button type="submit" class="btn btn-pa">Create my store</button></div>
+  </section>
+</form>
+<div class="pa-switch">Already selling on Annoor? <a href="{% url 'vendors:login' %}">Vendor sign in</a></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var step = {{ start_step|default:1 }};
+  var sections = document.querySelectorAll('[data-step]'), tabs = document.querySelectorAll('[data-step-tab]');
+  function show(n) {
+    step = n;
+    sections.forEach(function (s) { s.hidden = parseInt(s.dataset.step, 10) !== n; });
+    tabs.forEach(function (t) { var on = parseInt(t.dataset.stepTab, 10) === n;
+      t.style.background = on ? 'var(--pa-accent)' : '#fff'; t.style.color = on ? '#fff' : '#0f172a'; });
+  }
+  function valid(n) {
+    var ok = true;
+    document.querySelector('[data-step="' + n + '"]').querySelectorAll('input,textarea,select').forEach(function (el) {
+      if (el.required && !el.value) ok = false;
+      if (el.type === 'email' && el.value && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.value)) ok = false;
+    });
+    var p1 = document.getElementById('id_password1'), p2 = document.getElementById('id_password2');
+    if (n === 2 && p1 && p2 && p1.value !== p2.value) ok = false;
+    return ok;
+  }
+  document.querySelectorAll('[data-next]').forEach(function (b) { b.onclick = function () { if (valid(step)) show(step + 1); else alert('Please complete every required field on this step.'); }; });
+  document.querySelectorAll('[data-prev]').forEach(function (b) { b.onclick = function () { show(step - 1); }; });
+  show(step);
+})();
+</script>
+{% endblock %}

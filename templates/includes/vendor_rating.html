@@ -1,0 +1,1 @@
+{% load i18n %}{% if vendor.rating %}<span class="an-rating" title="{% blocktrans with r=vendor.rating|floatformat:1 %}Store rating {{ r }} out of 5{% endblocktrans %}"><span aria-hidden="true">&#9733;</span> {{ vendor.rating|floatformat:1 }}{% if vendor.rating_count %} <small>({{ vendor.rating_count }})</small>{% endif %}</span>{% endif %}

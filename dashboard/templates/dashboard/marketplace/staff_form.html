@@ -1,0 +1,19 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+{% block content %}
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="row">
+    <div class="col-md-4 mb-3"><label class="form-label">First name</label>{{ form.first_name }}</div>
+    <div class="col-md-4 mb-3"><label class="form-label">Last name</label>{{ form.last_name }}</div>
+    <div class="col-md-4 mb-3"><label class="form-label">Email</label>{{ form.email }}{% for e in form.email.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+  </div>
+  {% if not staff_user %}<p class="small text-secondary">A secure link to set their password is emailed &mdash; no password is shared.</p>{% endif %}
+  <div class="row">
+    <div class="col-md-5 mb-3"><h5 class="h6">Roles</h5>{% for c in form.roles %}<div class="form-check">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div>
+    <div class="col-md-7 mb-3"><h5 class="h6">Individual permissions</h5>{% for c in form.permissions %}<div class="form-check">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div>
+  </div>
+  <button class="btn btn-primary">Save</button> <a href="{% url 'dashboard:staff-list' %}" class="btn btn-light">Cancel</a>
+</div></form>
+{% endblock %}

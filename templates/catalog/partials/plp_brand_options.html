@@ -1,0 +1,7 @@
+{% for brand in brand_options %}
+<label class="an-check" data-plp-brand-name="{{ brand.name|lower }}">
+  <input class="form-check-input" type="checkbox" name="brand" value="{{ brand.pk }}" {% if brand.pk in filters.brand_ids %}checked{% endif %}>
+  <span class="an-check__label">{{ brand.name }}</span>
+  <span class="an-check__count">{{ brand.count }}</span>
+</label>
+{% endfor %}

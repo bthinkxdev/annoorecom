@@ -1,0 +1,15 @@
+{% extends "vendors/_auth_base.html" %}
+{% block title %}Annoor{% endblock %}
+{% block content %}
+<div class="text-center">
+  {% if ok %}
+  <h1 >Email verified</h2>
+  <p class="text-muted">Thanks{% if vendor %}, {{ vendor.contact_name }}{% endif %}. You can sign in now.{% if vendor.status == 'pending' %} Your store is waiting for approval; we will email you when it is reviewed.{% endif %}</p>
+  <a class="btn btn-pa" href="{% url 'vendors:login' %}">Sign in</a>
+  {% else %}
+  <h1 >Link problem</h2>
+  <p class="text-muted">{{ message }}</p>
+  <a class="btn btn-outline-secondary" href="{% url 'vendors:login' %}">Back to login</a>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "accounts/account_base.html" %}
+{% load i18n storefront_tags %}
+
+{% block title %}{% trans "My Account" %} | Annoor{% endblock %}
+
+{% block account_body %}
+<div class="an-acct-head">
+  <div>
+    <h1>{% trans "My Account" %}</h1>
+    {% if dashboard %}<p class="an-acct-head__sub">{% trans "Welcome back" %}{% if request.user.first_name %}, {{ request.user.first_name }}{% endif %}.</p>{% endif %}
+  </div>
+</div>
+
+{% if error_message %}
+<div class="alert alert-warning">{{ error_message }}</div>
+{% else %}
+{% if dashboard.unread_notification_count %}
+<a class="an-card an-stat mb-3" href="{% url 'notifications:list' %}">
+  <strong>{{ dashboard.unread_notification_count }}</strong><span>{% trans "Unread notifications" %}</span>
+</a>
+{% endif %}
+
+<div class="an-detail-grid">
+  <section class="an-card" aria-labelledby="recent-orders-h">
+    <div class="an-card__head">
+      <h2 id="recent-orders-h">{% trans "Recent orders" %}</h2>
+      {% if dashboard.recent_orders %}<a href="{% url 'orders:list' %}" class="small fw-semibold text-annoor">{% trans "View all orders" %}</a>{% endif %}
+    </div>
+    {% if dashboard.recent_orders %}
+    <ul class="an-notes">
+      {% for order in dashboard.recent_orders %}
+      <li class="an-note">
+        <div class="an-note__main">
+          <a href="{% url 'orders:detail' order_id=order.pk %}" class="an-order__no text-decoration-none">#{{ order.order_number }}</a>
+          <div class="an-note__time">{{ order.created_at|date:"d M Y" }} &middot; {% money_label order.total_amount order.currency %}</div>
+        </div>
+        <span class="an-status an-status--{{ order.order_status }}">{{ order.get_order_status_display|default:order.order_status }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="an-card__body text-center">
+      <p class="text-muted mb-3">{% trans "No orders yet." %}</p>
+      <a href="{% url 'catalog:plp' %}" class="btn btn-annoor">{% trans "Start shopping" %}</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="an-card" aria-labelledby="profile-h">
+    <div class="an-card__head">
+      <h2 id="profile-h">{% trans "Profile" %}</h2>
+      <a href="{% url 'accounts:edit-profile' %}" class="small fw-semibold text-annoor">{% trans "Edit" %}</a>
+    </div>
+    <div class="an-card__body">
+      <dl class="an-kv">
+        <dt>{% trans "Name" %}</dt><dd>{{ request.user.get_full_name|default:"—" }}</dd>
+      </dl>
+      <dl class="an-kv">
+        <dt>{% trans "Email" %}</dt><dd>{{ request.user.email }}</dd>
+      </dl>
+      {% if dashboard.profile.phone %}
+      <dl class="an-kv"><dt>{% trans "Phone" %}</dt><dd>{{ dashboard.profile.phone }}</dd></dl>
+      {% endif %}
+      <dl class="an-kv mb-0">
+        <dt>{% trans "Default address" %}</dt>
+        {% if dashboard.default_address %}
+        <dd>{{ dashboard.default_address.line1 }}{% if dashboard.default_address.line2 %}, {{ dashboard.default_address.line2 }}{% endif %}, {{ dashboard.default_address.city }}{% if dashboard.default_address.state %}, {{ dashboard.default_address.state }}{% endif %}{% if dashboard.default_address.pincode %} - {{ dashboard.default_address.pincode }}{% endif %}</dd>
+        {% else %}
+        <dd class="text-muted">{% trans "No default address set." %} <a href="{% url 'accounts:address-create' %}" class="text-annoor fw-semibold">{% trans "Add one" %}</a></dd>
+        {% endif %}
+      </dl>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

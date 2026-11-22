@@ -1,0 +1,24 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_extras %}
+{% block title %}Commission{% endblock %}
+{% block page_title %}Commission records{% endblock %}
+{% block page_actions %}{% if is_super_admin %}<a href="{% url 'dashboard:commission-rule-list' %}" class="btn btn-outline-primary">Commission rules</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="small text-secondary">Earned (delivered)</div><div class="fs-4 fw-semibold">AED {{ totals.earned|default:0|floatformat:2 }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="small text-secondary">Pending (awaiting delivery)</div><div class="fs-4 fw-semibold">AED {{ totals.pending|default:0|floatformat:2 }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="small text-secondary">Void (cancelled)</div><div class="fs-4 fw-semibold">AED {{ totals.void|default:0|floatformat:2 }}</div></div></div></div>
+</div>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-3"><select name="vendor" class="form-select"><option value="">All vendors</option>{% for v in vendors %}<option value="{{ v.pk }}" {% if current_vendor == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.store_name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select name="status" class="form-select"><option value="">All statuses</option><option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option><option value="earned" {% if status == 'earned' %}selected{% endif %}>Earned</option><option value="void" {% if status == 'void' %}selected{% endif %}>Void</option></select></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+<div class="card table-responsive"><table class="table mb-0 align-middle text-nowrap">
+  <thead class="table-light"><tr><th>Vendor</th><th>Order</th><th>Product</th><th class="text-end">Base (net)</th><th>Rule</th><th class="text-end">Commission</th><th>Status</th></tr></thead>
+  <tbody>{% for c in objects %}<tr><td>{{ c.vendor_order.vendor.store_name }}</td><td>{{ c.vendor_order.reference }}</td><td>{{ c.order_item.display_name }} &times; {{ c.order_item.quantity }}</td>
+    <td class="text-end">{{ c.order_item.line_net|floatformat:2 }}</td><td>{{ c.rate|floatformat:2 }}{% if c.commission_type == 'percent' %}%{% else %} AED/unit{% endif %}</td>
+    <td class="text-end">{{ c.amount|floatformat:2 }}</td><td><span class="badge {{ c.status|order_status_badge }}">{{ c.get_status_display }}</span></td></tr>
+  {% empty %}<tr><td colspan="7" class="text-center text-secondary py-5">No commission records.</td></tr>{% endfor %}</tbody></table></div>
+{% include "dashboard/partials/_pagination.html" %}
+{% endblock %}

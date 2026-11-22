@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Order" %} {{ order.public_reference }} | Annoor{% endblock %}
+
+{% block content %}
+<div class="container page-container an-track">
+  <a href="{% url 'orders:track' %}" class="btn btn-outline-secondary btn-sm mb-3"><span class="an-flip">&larr;</span> {% trans "Track another order" %}</a>
+  <div class="an-acct-head">
+    <div>
+      <h1>{% trans "Order" %} <span class="an-track__code">{{ order.public_reference }}</span></h1>
+      <p class="an-acct-head__sub">{% trans "Placed" %} {{ order.created_at|date:"d M Y, H:i" }}</p>
+    </div>
+    <span class="an-status an-status--{{ order.order_status }}">{{ order.get_order_status_display }}</span>
+  </div>
+
+  {% for vo in vendor_orders %}
+  <section class="an-card an-vendor" aria-labelledby="gv-{{ vo.pk }}">
+    <div class="an-vendor__head">
+      <div>
+        <span id="gv-{{ vo.pk }}" class="an-vendor__name">{{ vo.vendor.store_name }}</span>
+        <div class="an-vendor__contact">
+          {% if vo.vendor.place %}<span class="text-muted">{{ vo.vendor.place }}</span>{% endif %}
+          {% with phone=vo.vendor.store_phone|default:vo.vendor.phone %}{% if phone %}<a href="tel:{{ phone }}">{{ phone }}</a>{% endif %}{% endwith %}
+        </div>
+      </div>
+      <span class="an-status an-status--{{ vo.status }}">{{ vo.get_status_display }}</span>
+    </div>
+    <ul class="an-items">
+      {% for item in vo.items.all %}
+      <li class="an-item">
+        <div><span class="an-item__name">{{ item.display_name }}</span>{% if item.variant_name %}<span class="an-item__sub d-block">{{ item.variant_name }}</span>{% endif %}</div>
+        <div class="an-item__price"><span class="an-item__qty">&times; {{ item.quantity }}</span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if vo.tracking_reference %}
+    <div class="an-courier">{% trans "Courier" %}: {{ vo.courier_name }} &middot; {% trans "Tracking no." %} {{ vo.tracking_reference }}</div>
+    {% endif %}
+    <div class="an-card__body">
+      <ol class="an-timeline">
+        {% for entry in vo.status_history.all %}
+        <li class="an-timeline__step{% if forloop.last %} is-current{% endif %}">
+          <span class="an-timeline__title">{{ entry.get_to_status_display|default:entry.to_status }}</span>
+          <time class="an-timeline__time" datetime="{{ entry.changed_at|date:'c' }}">{{ entry.changed_at|date:"d M Y, H:i" }}</time>
+        </li>
+        {% empty %}
+        <li class="text-muted small">{% trans "No status updates yet." %}</li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+  {% endfor %}
+
+  <section class="an-card">
+    <div class="an-card__body">
+      <h2 class="an-form__section">{% trans "Delivering to" %}</h2>
+      <p class="mb-0">{{ masked.first_name }} &middot; {{ masked.city }}{% if masked.state %}, {{ masked.state }}{% endif %}
+        {% if masked.phone %}<br><span class="text-muted small">{{ masked.phone }}</span>{% endif %}</p>
+      <div class="an-summary-row an-summary-row--total"><span>{% trans "Total (VAT included)" %}</span><span>AED {{ order.total_amount|floatformat:2 }}</span></div>
+      <p class="small text-muted mb-0">{{ order.payment_method_display }}</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

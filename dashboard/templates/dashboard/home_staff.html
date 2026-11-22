@@ -1,0 +1,19 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_extras %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumbs %}<p class="mb-0 text-secondary">Your operational overview</p>{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {% for label, value in cards %}
+  <div class="col-6 col-xl-3"><div class="card"><div class="card-body"><div class="small text-secondary">{{ label }}</div><div class="fs-3 fw-semibold">{{ value }}</div></div></div></div>
+  {% empty %}<div class="col-12"><div class="alert alert-info mb-0">Use the menu to open the sections you have access to.</div></div>{% endfor %}
+</div>
+{% if recent_orders %}
+<div class="card"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Recent orders</h3></div>
+  <div class="table-responsive"><table class="table mb-0"><thead class="table-light"><tr><th>Order</th><th>Customer</th><th>Status</th><th>Placed</th></tr></thead><tbody>
+    {% for o in recent_orders %}<tr><td><a href="{% url 'dashboard:order-detail' o.pk %}">{{ o.order_number }}</a></td><td>{{ o.customer_display_name }}</td>
+      <td><span class="badge {{ o.order_status|order_status_badge }}">{{ o.get_order_status_display }}</span></td><td>{{ o.created_at|date:"d M H:i" }}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endif %}
+{% endblock %}

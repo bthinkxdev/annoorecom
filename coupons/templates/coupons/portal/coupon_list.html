@@ -1,0 +1,24 @@
+{% extends "vendors/portal/base.html" %}
+{% block title %}Coupons{% endblock %}
+{% block page_title %}Coupons{% endblock %}
+{% block page_actions %}<a href="{% url 'coupons:portal-create' %}" class="btn btn-primary"><i class="ti ti-plus me-1"></i>New coupon</a>{% endblock %}
+{% block content %}
+<p class="text-secondary">Coupons are funded by you: the discount applies only to <strong>your</strong> products, comes out of your earnings, and Annoor's commission is calculated on the discounted price. Delivery charges are never discounted.</p>
+<div class="card table-responsive"><table class="table mb-0 align-middle">
+  <thead class="table-light"><tr><th>Code</th><th>Discount</th><th>Minimum</th><th>Valid</th><th class="text-end">Used</th><th class="text-end">Given (AED)</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for c in coupons %}
+  <tr>
+    <td><a href="{% url 'coupons:portal-update' c.pk %}" class="fw-semibold">{{ c.code }}</a></td>
+    <td>{% if c.discount_type == 'percent' %}{{ c.value|floatformat:"-2" }}%{% if c.max_discount_amount %} (max AED {{ c.max_discount_amount }}){% endif %}{% else %}AED {{ c.value }}{% endif %}</td>
+    <td>{% if c.min_order_amount %}AED {{ c.min_order_amount }}{% else %}&mdash;{% endif %}</td>
+    <td class="small">{% if c.starts_at or c.ends_at %}{{ c.starts_at|date:"d M Y"|default:"now" }} &rarr; {{ c.ends_at|date:"d M Y"|default:"no end" }}{% else %}Always{% endif %}</td>
+    <td class="text-end">{{ c.times_used }}{% if c.usage_limit %} / {{ c.usage_limit }}{% endif %}</td>
+    <td class="text-end">{{ c.discount_given|default:"0.00" }}</td>
+    <td>{% if c.is_active %}<span class="badge bg-success-subtle text-success">Active</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">Inactive</span>{% endif %}</td>
+    <td class="text-end"><a href="{% url 'coupons:portal-update' c.pk %}" class="btn btn-sm btn-light"><i class="ti ti-edit"></i></a>
+      <form method="post" action="{% url 'coupons:portal-toggle' c.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-light">{% if c.is_active %}Deactivate{% else %}Activate{% endif %}</button></form></td>
+  </tr>
+  {% empty %}<tr><td colspan="8" class="text-center text-secondary py-5">No coupons yet. Create one to run a promotion on your store.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% endblock %}

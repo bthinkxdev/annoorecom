@@ -1,0 +1,46 @@
+{% load i18n %}
+{# App-style fixed bottom navigation: Home / Categories / Stores / Orders / Account #}
+<nav class="mobile-bottom-nav d-lg-none jm-mnav an-mnav" aria-label="{% trans 'Mobile navigation' %}">
+  <a href="{% url 'cms:homepage' %}" class="jm-mnav__item {% if request.resolver_match.url_name == 'homepage' %}is-active{% endif %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>{% trans "Home" %}</span>
+  </a>
+  <button type="button" class="jm-mnav__item" data-bs-toggle="offcanvas" data-bs-target="#mobileCategoryOffcanvas" aria-controls="mobileCategoryOffcanvas">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+    <span>{% trans "Categories" %}</span>
+  </button>
+  <a href="{% url 'vendors:stores' %}" class="jm-mnav__item {% if request.resolver_match.url_name == 'stores' %}is-active{% endif %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/></svg>
+    <span>{% trans "Stores" %}</span>
+  </a>
+  <a href="{% if user.is_authenticated %}{% url 'orders:list' %}{% else %}{% url 'orders:track' %}{% endif %}"
+     class="jm-mnav__item {% if request.resolver_match.app_name == 'orders' %}is-active{% endif %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+    <span>{% trans "Orders" %}</span>
+  </a>
+  <a href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'accounts:login-email-otp' %}{% endif %}"
+     class="jm-mnav__item {% if request.resolver_match.app_name == 'accounts' %}is-active{% endif %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>{% trans "Account" %}</span>
+  </a>
+</nav>
+
+<div class="offcanvas offcanvas-bottom an-sheet" tabindex="-1" id="mobileCategoryOffcanvas" aria-labelledby="mobileCategoryOffcanvasLabel">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title" id="mobileCategoryOffcanvasLabel">{% trans "Categories" %}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+  </div>
+  <div class="offcanvas-body p-0">
+    <div class="list-group list-group-flush">
+      {% for cat in category_tree %}
+      <a href="{% url 'catalog:plp-category' category_slug=cat.slug %}" class="list-group-item list-group-item-action an-sheet__row {% if request.resolver_match.kwargs.category_slug == cat.slug %}is-active{% endif %}">
+        {{ cat.name }}
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="an-flip"><path d="M9 18l6-6-6-6"/></svg>
+      </a>
+      {% endfor %}
+      <a href="{% url 'catalog:plp' %}?deals=1" class="list-group-item list-group-item-action an-sheet__row">{% trans "Deals" %}<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="an-flip"><path d="M9 18l6-6-6-6"/></svg></a>
+      <a href="{% url 'catalog:plp' %}" class="list-group-item list-group-item-action an-sheet__row an-sheet__row--all">{% trans "Shop All Products" %}<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="an-flip"><path d="M9 18l6-6-6-6"/></svg></a>
+    </div>
+    <div class="an-sheet__tools">{% include "includes/language_switch.html" %}</div>
+  </div>
+</div>

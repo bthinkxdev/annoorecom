@@ -1,0 +1,36 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ vendor.store_name }} &mdash; finance{% endblock %}
+{% block page_actions %}<a href="{% url 'dashboard:finance-list' %}" class="btn btn-light">Back</a>{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="small text-secondary">Sales delivered</div><div class="fs-4 fw-semibold">{{ summary.total_sales|floatformat:2 }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="small text-secondary">Commission earned</div><div class="fs-4 fw-semibold">{{ summary.commission_earned|floatformat:2 }}</div><div class="small text-secondary">{{ summary.commission_pending|floatformat:2 }} pending</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="small text-secondary">Settled</div><div class="fs-4 fw-semibold">{{ summary.settled|floatformat:2 }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card border-primary"><div class="card-body"><div class="small text-secondary">Outstanding</div><div class="fs-4 fw-semibold">{{ summary.outstanding|floatformat:2 }}</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Record settlement</h3></div><div class="card-body">
+      <form method="post">{% csrf_token %}<input type="hidden" name="form" value="settlement">
+        {% for f in form %}<div class="mb-2"><label class="form-label small mb-1">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+        <button class="btn btn-primary w-100">Save settlement</button>
+        <div class="form-text">Reduces the outstanding balance. Cannot exceed it. Recorded in the audit log.</div></form></div></div>
+    <div class="card"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Post adjustment</h3></div><div class="card-body">
+      <form method="post">{% csrf_token %}<input type="hidden" name="form" value="adjustment">
+        {% for f in adj_form %}<div class="mb-2"><label class="form-label small mb-1">{{ f.label }}</label>{{ f }}{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+        <button class="btn btn-outline-primary w-100">Post adjustment</button></form></div></div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Settlement history</h3></div>
+      <div class="table-responsive"><table class="table mb-0"><thead class="table-light"><tr><th>Date</th><th>Method</th><th>Reference</th><th>By</th><th class="text-end">Amount</th></tr></thead><tbody>
+      {% for s in settlements %}<tr><td>{{ s.payment_date|date:"d M Y" }}</td><td>{{ s.get_payment_method_display }}</td><td>{{ s.transaction_reference|default:"—" }}</td><td>{{ s.recorded_by|default:"—" }}</td><td class="text-end">{{ s.amount|floatformat:2 }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="text-center text-secondary py-4">No settlements yet.</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="card"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Ledger</h3></div>
+      <div class="table-responsive"><table class="table mb-0"><thead class="table-light"><tr><th>Date</th><th>Type</th><th>Note</th><th class="text-end">Amount</th></tr></thead><tbody>
+      {% for e in ledger %}<tr><td>{{ e.created_at|date:"d M Y H:i" }}</td><td>{{ e.get_entry_type_display }}</td><td>{{ e.note }}</td><td class="text-end {% if e.amount < 0 %}text-danger{% endif %}">{{ e.amount|floatformat:2 }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-center text-secondary py-4">No entries.</td></tr>{% endfor %}</tbody></table></div></div>
+    {% include "dashboard/partials/_pagination.html" with page_obj=ledger %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "vendors/portal/base.html" %}
+{% load dashboard_extras %}
+{% block title %}Orders{% endblock %}
+{% block page_title %}Orders{% endblock %}
+{% block content %}
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-3"><input name="q" value="{{ query }}" class="form-control" placeholder="Order reference"></div>
+  <div class="col-md-3"><select name="status" class="form-select"><option value="">All statuses</option>{% for v, l in statuses %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+<div class="card table-responsive"><table class="table mb-0 align-middle text-nowrap">
+  <thead class="table-light"><tr><th>Order</th><th>Status</th><th class="text-end">Total (AED)</th><th>Placed</th><th></th></tr></thead>
+  <tbody>{% for vo in objects %}<tr><td><a href="{% url 'vendors:portal-order-detail' vo.pk %}">{{ vo.reference }}</a></td>
+    <td><span class="badge {{ vo.status|order_status_badge }}">{{ vo.get_status_display }}</span></td><td class="text-end">{{ vo.total|floatformat:2 }}</td>
+    <td>{{ vo.created_at|date:"d M Y H:i" }}</td><td class="text-end"><a class="btn btn-sm btn-light" href="{% url 'vendors:portal-order-detail' vo.pk %}"><i class="ti ti-eye"></i></a></td></tr>
+  {% empty %}<tr><td colspan="5" class="text-center text-secondary py-5">No orders found.</td></tr>{% endfor %}</tbody></table></div>
+{% include "dashboard/partials/_pagination.html" %}
+{% endblock %}

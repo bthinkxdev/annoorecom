@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{{ seo_title|default:"Shop | Annoor" }}{% endblock %}
+
+{% block content %}
+<div class="container page-container plp-page jm-page an-plp-page">
+  <header class="an-plp-head">
+    {% if active_category.banner_image %}
+    <div class="an-plp-head__banner"><img src="{{ active_category.banner_image.url }}" alt="" width="1200" height="320" fetchpriority="high"></div>
+    {% endif %}
+    <div class="an-plp-head__text">
+      <h1 id="jm-page-title" class="an-plp-head__title">{% if active_category %}{{ active_category.name }}{% elif filters.q %}{% blocktrans with q=filters.q %}Results for &ldquo;{{ q }}&rdquo;{% endblocktrans %}{% else %}{% trans "Shop All" %}{% endif %}</h1>
+      {% if active_category.description %}<p class="an-plp-head__desc">{{ active_category.description }}</p>{% endif %}
+    </div>
+  </header>
+
+  {% if subcategories %}
+  <nav class="an-plp-subcats" aria-label="{% trans 'Sub-categories' %}">
+    {% with root=active_category.parent|default:active_category %}
+    <a href="{% url 'catalog:plp-category' category_slug=root.slug %}" class="an-fchip {% if active_category.pk == root.pk %}is-active{% endif %}">{% trans "All" %}</a>
+    {% endwith %}
+    {% for sub in subcategories %}
+    <a href="{% url 'catalog:plp-category' category_slug=sub.slug %}" class="an-fchip {% if active_category.pk == sub.pk %}is-active{% endif %}">{{ sub.name }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  {% include "catalog/partials/plp_body.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/plp.js' %}?v=1" defer></script>
+{% endblock %}

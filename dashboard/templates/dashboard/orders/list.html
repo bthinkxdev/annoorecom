@@ -1,0 +1,101 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_extras %}
+
+{% block title %}Orders{% endblock %}
+{% block page_title %}Orders{% endblock %}
+
+{% block content %}
+{% include "dashboard/partials/_active_filters.html" %}
+<div class="row">
+  <div class="col-12">
+    <form method="get" class="row g-2 align-items-center mb-3">
+      <div class="col-12 col-md-3">
+        <input type="text" name="q" value="{{ search_query }}" class="form-control"
+               placeholder="Order #, tracking ref, customer name..." />
+      </div>
+      <div class="col-6 col-md-auto">
+        <select name="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for value, label in statuses %}<option value="{{ value }}" {% if value == current_status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-auto">
+        <select name="vendor" class="form-select">
+          <option value="">All vendors</option>
+          {% for v in vendors %}<option value="{{ v.pk }}" {% if current_vendor == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.store_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-auto">
+        <select name="source" class="form-select">
+          <option value="">All sources</option>
+          {% for value, label in sources %}<option value="{{ value }}" {% if value == current_source %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-auto">
+        <select name="payment_status" class="form-select">
+          <option value="">All payments</option>
+          {% for value, label in payment_statuses %}<option value="{{ value }}" {% if value == current_payment_status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <input type="text" name="customer" value="{{ current_customer }}" class="form-control" placeholder="Customer" />
+        <button type="submit" class="btn btn-outline-secondary">Filter</button>
+        <a href="{% url 'dashboard:order-list' %}" class="btn btn-outline-secondary">Clear</a>
+      </div>
+      <div class="col-12 col-md-auto ms-md-auto">
+        <button type="submit" form="bulk-print-form" class="btn btn-primary"><i class="ti ti-printer"></i> Bulk print</button>
+      </div>
+    </form>
+
+    <form id="bulk-print-form" method="post" action="{% url 'dashboard:order-bulk-invoice' %}" target="_blank">
+      {% csrf_token %}
+      <div class="card table-responsive">
+        <table class="table mb-0 text-nowrap table-hover align-middle">
+          <thead class="table-light">
+            <tr>
+              <th style="width:40px;"><input type="checkbox" class="form-check-input" id="select-all-orders"></th>
+              <th>Order #</th><th>Customer</th><th>Vendors</th><th>Source</th><th>Status</th><th>Payment</th><th>Total (AED)</th><th>Placed</th><th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in objects %}
+            <tr>
+              <td><input type="checkbox" class="form-check-input order-checkbox" name="order_ids" value="{{ order.pk }}"></td>
+              <td><a href="{% url 'dashboard:order-detail' order.pk %}">{{ order.order_number }}</a>
+                <div class="small text-secondary">{{ order.public_reference|default:"" }}</div></td>
+              <td>{{ order.customer_display_name }}
+                {% if order.is_guest_order %}<span class="badge bg-secondary-subtle text-secondary">Guest</span>{% endif %}</td>
+              <td>{% for vo in order.vendor_orders.all %}<span class="badge bg-light text-dark border">{{ vo.vendor.store_name }}</span> {% endfor %}</td>
+              <td>{{ order.get_source_display }}{% if order.source_vendor %}<div class="small text-secondary">{{ order.source_vendor.store_name }}</div>{% endif %}</td>
+              <td><span class="badge {{ order.order_status|order_status_badge }}">{{ order.get_order_status_display }}</span></td>
+              <td>
+                {% with ps=order.payment_status_display %}
+                <span class="badge {% if ps == 'Success' %}bg-success-subtle text-success{% elif ps == 'Failed' or ps == 'Cancelled' %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-warning{% endif %}">{{ order.payment_method_display }} · {{ ps }}</span>
+                {% endwith %}
+              </td>
+              <td>{{ order.total_amount|floatformat:2 }}</td>
+              <td>{{ order.created_at|date:"M d, Y H:i" }}</td>
+              <td class="text-end">
+                <a href="{% url 'dashboard:order-invoice' order.pk %}" class="btn btn-sm btn-outline-secondary" target="_blank" title="Invoice"><i class="ti ti-file-invoice"></i></a>
+                <a href="{% url 'dashboard:order-detail' order.pk %}" class="btn btn-sm btn-light" title="View"><i class="ti ti-eye"></i></a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="10" class="text-center text-secondary py-5">No orders found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </form>
+    {% include "dashboard/partials/_pagination.html" %}
+  </div>
+</div>
+<script>
+  (function () {
+    var all = document.getElementById('select-all-orders');
+    if (all) all.addEventListener('change', function () {
+      document.querySelectorAll('.order-checkbox').forEach(function (c) { c.checked = all.checked; });
+    });
+  })();
+</script>
+{% endblock %}

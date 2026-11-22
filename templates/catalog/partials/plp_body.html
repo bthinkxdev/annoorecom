@@ -1,0 +1,27 @@
+{% load i18n %}
+{# Filters + results, shared by the marketplace PLP and the storefront PLP. #}
+<div class="row g-4 an-plp">
+  <aside class="col-lg-3">
+    <div class="offcanvas-lg offcanvas-bottom an-sheet an-plp-sheet" tabindex="-1" id="plpFilters" aria-labelledby="plpFiltersLabel">
+      <div class="offcanvas-header">
+        <h2 class="offcanvas-title h6 mb-0" id="plpFiltersLabel">{% trans "Filters" %}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#plpFilters" aria-label="{% trans 'Close' %}"></button>
+      </div>
+      <div class="offcanvas-body">
+        {% include "catalog/partials/plp_filters.html" %}
+      </div>
+    </div>
+  </aside>
+  <div class="col-lg-9">
+    <div id="plp-shell" class="an-plp-shell">
+      <div id="product-grid">
+        {% include "catalog/partials/product_grid.html" %}
+      </div>
+      <div class="an-plp-skeleton" aria-hidden="true">
+        {% for n in "12345678" %}
+        <div class="an-skel-card"><div class="an-skel an-skel--img"></div><div class="an-skel an-skel--line"></div><div class="an-skel an-skel--line an-skel--short"></div><div class="an-skel an-skel--btn"></div></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>

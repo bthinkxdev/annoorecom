@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load i18n catalog_tags %}
+{% block title %}{% trans "Stores" %} | AnNoor{% endblock %}
+{% block content %}
+<div class="container page-container py-4 an-stores">
+  <div class="an-stores__head">
+    <div>
+      <h1 class="section-title mb-1">{% trans "All Stores" %}</h1>
+      <p class="text-muted mb-0">{% trans "Every vendor has its own storefront. Your cart works across all of them." %}</p>
+    </div>
+    <form method="get" class="an-stores__tools" role="search">
+      <label class="visually-hidden" for="stores-q">{% trans "Search stores" %}</label>
+      <input id="stores-q" type="search" name="q" value="{{ query }}" class="form-control" placeholder="{% trans 'Search stores' %}">
+      <label class="visually-hidden" for="stores-sort">{% trans "Sort by" %}</label>
+      <select id="stores-sort" name="sort" class="form-select" onchange="this.form.submit()">
+        <option value="featured" {% if sort == 'featured' %}selected{% endif %}>{% trans "Featured first" %}</option>
+        <option value="name" {% if sort == 'name' %}selected{% endif %}>{% trans "Name (A-Z)" %}</option>
+      </select>
+      <button class="btn btn-annoor" type="submit">{% trans "Search" %}</button>
+    </form>
+  </div>
+  <p class="text-muted small mb-3">{% blocktrans count counter=total_count %}{{ counter }} store{% plural %}{{ counter }} stores{% endblocktrans %}</p>
+
+  <div class="an-stores__grid">
+    {% for s in stores %}
+    <a href="{{ s.get_absolute_url }}" class="an-store-card">
+      <span class="an-store-card__banner">{% if s.banner %}<img src="{{ s.banner.url }}" alt="" loading="lazy">{% endif %}</span>
+      <span class="an-store-card__logo">
+        {% if s.logo %}<img src="{{ s.logo.url }}" alt="" loading="lazy">{% else %}<span>{{ s.store_name|slice:":1"|upper }}</span>{% endif %}
+      </span>
+      <span class="an-store-card__body">
+        <span class="an-store-card__name">{{ s.store_name }}</span>
+        <span class="an-verified"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z"/></svg>{% trans "Verified" %}</span>
+        {% include "includes/vendor_rating.html" with vendor=s %}
+        <span class="an-store-card__meta">{% if s.place %}{{ s.place }} &middot; {% endif %}{% blocktrans count counter=s.product_count %}{{ counter }} product{% plural %}{{ counter }} products{% endblocktrans %}</span>
+      </span>
+    </a>
+    {% empty %}
+    <p class="text-muted">{% trans "No stores found." %}</p>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="an-plp-pages" aria-label="{% trans 'Pagination' %}">
+    {% if page_obj.has_previous %}{% query_with page=page_obj.previous_page_number as prev_qs %}<a class="an-page" href="?{{ prev_qs }}" aria-label="{% trans 'Previous page' %}"><span class="an-flip" aria-hidden="true">&lsaquo;</span></a>{% endif %}
+    {% for number in page_range %}
+    {% if number == page_obj.number %}<span class="an-page is-current" aria-current="page">{{ number }}</span>
+    {% elif number is None %}<span class="an-page is-gap" aria-hidden="true">&hellip;</span>
+    {% else %}{% query_with page=number as page_qs %}<a class="an-page" href="?{{ page_qs }}">{{ number }}</a>{% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}{% query_with page=page_obj.next_page_number as next_qs %}<a class="an-page" href="?{{ next_qs }}" aria-label="{% trans 'Next page' %}"><span class="an-flip" aria-hidden="true">&rsaquo;</span></a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

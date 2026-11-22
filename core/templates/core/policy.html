@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ seo_title }}{% endblock %}
+
+{% block content %}
+<div class="container page-container py-4 an-info">
+  <nav aria-label="{% trans 'Breadcrumb' %}" class="jm-breadcrumb mb-3">
+    <ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item"><a href="{% url 'cms:homepage' %}">{% trans "Home" %}</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'core:help' %}">{% trans "Help & Support" %}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ policy.title }}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+    <aside class="col-lg-4 col-xl-3">
+      <button class="an-policy-toggle d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#policyNav" aria-expanded="false" aria-controls="policyNav">
+        <span>{% trans "All policies" %}</span>
+        <span class="an-policy-toggle__current">{{ policy.title }}</span>
+      </button>
+      <div class="collapse d-lg-block" id="policyNav">
+        <nav class="an-policy-nav" aria-label="{% trans 'Policies' %}">
+          <h2 class="an-policy-nav__title d-none d-lg-block">{% trans "Policies" %}</h2>
+          {% for item in policies %}
+          <a href="{% url 'core:policy' item.slug %}" class="an-policy-nav__link{% if item.pk == policy.pk %} is-active{% endif %}"{% if item.pk == policy.pk %} aria-current="page"{% endif %}>{{ item.title }}</a>
+          {% endfor %}
+        </nav>
+      </div>
+    </aside>
+
+    <article class="col-lg-8 col-xl-9">
+      <div class="an-policy">
+        <h1 class="an-policy__title">{{ policy.title }}</h1>
+        <p class="an-policy__meta">
+          <span>{% trans "Version" %} {{ policy.version }}</span>
+          <span>{% trans "Effective" %} {{ policy.effective_date|date:"j F Y" }}</span>
+          <span>{% trans "Last updated" %} {{ policy.updated_at|date:"j F Y" }}</span>
+        </p>
+        <div class="an-policy__body">{{ policy.body|safe }}</div>
+      </div>
+      <p class="an-policy__help">
+        {% trans "Questions about this policy?" %}
+        <a href="{% url 'core:contact-us' %}">{% trans "Contact us" %}</a>
+      </p>
+    </article>
+  </div>
+</div>
+{% endblock %}

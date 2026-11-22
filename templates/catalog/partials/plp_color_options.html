@@ -1,0 +1,13 @@
+{% load i18n %}
+{% if color_options %}
+<label class="an-chipradio">
+  <input type="radio" name="color" value="" {% if not filters.color %}checked{% endif %}>
+  <span>{% trans "Any" %}</span>
+</label>
+{% for color in color_options %}
+<label class="an-chipradio">
+  <input type="radio" name="color" value="{{ color.name }}" {% if filters.color|lower == color.key %}checked{% endif %}>
+  <span>{{ color.name }} <small>{{ color.count }}</small></span>
+</label>
+{% endfor %}
+{% endif %}
