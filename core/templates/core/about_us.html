@@ -4,47 +4,61 @@
 {% block title %}{{ seo_title }}{% endblock %}
 
 {% block content %}
-<div class="container page-container py-4 an-info">
+<div class="container an-info">
   <header class="an-info-hero">
-    <span class="an-eyebrow an-eyebrow--gold">{% trans "About us" %}</span>
-    <h1>{% trans "One marketplace for many trusted UAE stores" %}</h1>
-    <p>{% trans "AnNoor brings independent vendors and customers together in one place, with Cash on Delivery on every order." %}</p>
+    <div class="an-info-hero__copy">
+      <nav aria-label="{% trans 'Breadcrumb' %}">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{% url 'cms:homepage' %}">{% trans "Home" %}</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{% trans "About us" %}</li>
+        </ol>
+      </nav>
+      <h1>{% trans "About AnNoor Marketplace" %}</h1>
+      <p>{% trans "AnNoor brings independent vendors and customers together in one place, with Cash on Delivery on every order." %}</p>
+    </div>
+    <div class="an-info-hero__art" aria-hidden="true"><svg><use href="#i-store"/></svg></div>
   </header>
 
-  <section class="an-info-section" aria-labelledby="about-story">
-    <h2 id="about-story">{% trans "Our story" %}</h2>
-    <p>{% blocktrans with name=site_settings.legal_name %}AnNoor is a multi-vendor marketplace in the United Arab Emirates, operated by {{ name }}. Independent vendors run their own stores on AnNoor, and each vendor delivers its own orders to customers across the UAE.{% endblocktrans %}</p>
+  <section class="an-story" aria-labelledby="about-story">
+    <div class="an-story__art" aria-hidden="true"><svg><use href="#i-pin"/></svg></div>
+    <div>
+      <h2 id="about-story">{% trans "Our story" %}</h2>
+      <p>{% blocktrans with name=site_settings.legal_name %}AnNoor is a multi-vendor marketplace in the United Arab Emirates, operated by {{ name }}. Independent vendors run their own stores on AnNoor, and each vendor delivers its own orders to customers across the UAE.{% endblocktrans %}</p>
+    </div>
   </section>
 
-  <div class="row g-3 an-info-section">
-    <div class="col-md-6">
-      <section class="an-info-panel h-100" aria-labelledby="about-mission">
-        <h2 id="about-mission">{% trans "Our mission" %}</h2>
-        <p class="mb-0">{% trans "To make it simple and safe to buy from many UAE vendors in a single checkout, and to give those vendors an easy way to reach customers." %}</p>
-      </section>
-    </div>
-    <div class="col-md-6">
-      <section class="an-info-panel h-100" aria-labelledby="about-vision">
-        <h2 id="about-vision">{% trans "Our vision" %}</h2>
-        <p class="mb-0">{% trans "A trusted UAE marketplace where customers shop with confidence and local vendors grow." %}</p>
-      </section>
-    </div>
-  </div>
+  <section class="an-values" aria-labelledby="about-values">
+    <h2 class="an-values__title" id="about-values">{% trans "What we value" %}</h2>
+    <div class="an-value"><svg aria-hidden="true"><use href="#i-shield"/></svg><div><h3>{% trans "Trust" %}</h3><p>{% trans "Clear prices and plain-English policies." %}</p></div></div>
+    <div class="an-value"><svg aria-hidden="true"><use href="#i-user"/></svg><div><h3>{% trans "Customer First" %}</h3><p>{% trans "Pay on delivery, and track your order with its reference." %}</p></div></div>
+    <div class="an-value"><svg aria-hidden="true"><use href="#i-check-circle"/></svg><div><h3>{% trans "Quality" %}</h3><p>{% trans "Vendors must follow our vendor policy." %}</p></div></div>
+    <div class="an-value"><svg aria-hidden="true"><use href="#i-headset"/></svg><div><h3>{% trans "Support" %}</h3><p>{% trans "A support team you can reach when you need help." %}</p></div></div>
+  </section>
 
-  <section class="an-info-section" aria-labelledby="about-values">
-    <h2 id="about-values">{% trans "What we value" %}</h2>
-    <div class="row g-3">
-      <div class="col-6 col-lg-3"><div class="an-value"><h3>{% trans "Trust" %}</h3><p>{% trans "Clear prices and plain-English policies." %}</p></div></div>
-      <div class="col-6 col-lg-3"><div class="an-value"><h3>{% trans "Customer First" %}</h3><p>{% trans "Pay on delivery, and track your order with its reference." %}</p></div></div>
-      <div class="col-6 col-lg-3"><div class="an-value"><h3>{% trans "Quality" %}</h3><p>{% trans "Vendors must follow our vendor policy." %}</p></div></div>
-      <div class="col-6 col-lg-3"><div class="an-value"><h3>{% trans "Support" %}</h3><p>{% trans "A support team you can reach when you need help." %}</p></div></div>
+  <section class="an-mv" aria-label="{% trans 'Our mission and vision' %}">
+    <div class="an-mv__item">
+      <svg aria-hidden="true"><use href="#i-bolt"/></svg>
+      <div>
+        <h2>{% trans "Our mission" %}</h2>
+        <p>{% trans "To make it simple and safe to buy from many UAE vendors in a single checkout, and to give those vendors an easy way to reach customers." %}</p>
+      </div>
+    </div>
+    <div class="an-mv__item">
+      <svg aria-hidden="true"><use href="#i-eye"/></svg>
+      <div>
+        <h2>{% trans "Our vision" %}</h2>
+        <p>{% trans "A trusted UAE marketplace where customers shop with confidence and local vendors grow." %}</p>
+      </div>
     </div>
   </section>
 
   {% if stats %}
   <section class="an-stats" aria-label="{% trans 'AnNoor in numbers' %}">
     {% for stat in stats %}
-    <div class="an-stats__item"><strong>{{ stat.value }}</strong><span>{{ stat.label }}</span></div>
+    <div class="an-stats__item">
+      <svg aria-hidden="true"><use href="{% if forloop.counter0 == 0 %}#i-store{% elif forloop.counter0 == 1 %}#i-box{% else %}#i-pin{% endif %}"/></svg>
+      <div><strong>{{ stat.value }}</strong><span>{{ stat.label }}</span></div>
+    </div>
     {% endfor %}
   </section>
   {% endif %}
@@ -54,10 +68,10 @@
       <h2>{% trans "Want to sell on AnNoor?" %}</h2>
       <p class="mb-0">{% trans "Open your store and reach customers across the UAE." %}</p>
     </div>
-    <a href="{% url 'vendors:register' %}" class="btn an-btn-gold">{% trans "Become a seller" %}</a>
+    <a href="{% url 'vendors:register' %}" class="btn btn-annoor">{% trans "Become a seller" %}</a>
   </section>
 
-  <section class="an-info-panel mt-4" aria-labelledby="about-contact">
+  <section class="an-info-panel mt-3" aria-labelledby="about-contact">
     <h2 id="about-contact">{% trans "Company details" %}</h2>
     <ul class="an-contact-list">
       <li><span>{% trans "Operated by" %}</span> {{ site_settings.legal_name }}</li>
@@ -66,7 +80,7 @@
       {% if site_settings.primary_phone %}<li><span>{% trans "Phone" %}</span> <a href="tel:{{ site_settings.primary_phone_tel }}" dir="ltr">{{ site_settings.primary_phone }}</a></li>{% endif %}
       {% if site_settings.contact_email %}<li><span>{% trans "Email" %}</span> <a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a></li>{% endif %}
     </ul>
-    <a href="{% url 'core:contact-us' %}" class="btn btn-outline-annoor mt-2">{% trans "Contact us" %}</a>
+    <a href="{% url 'core:contact-us' %}" class="btn btn-outline-annoor btn-sm">{% trans "Contact us" %}</a>
   </section>
 </div>
 {% endblock %}

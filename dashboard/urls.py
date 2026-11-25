@@ -10,6 +10,7 @@ from dashboard.views import (
     cms,
     customers,
     home,
+    homepage_builder,
     marketing,
     misc,
     orders,
@@ -77,10 +78,6 @@ urlpatterns += [
     path("product-approvals/<int:pk>/decision/", marketplace.pending_product_decision, name="pending-product-decision"),
     # commission
     path("commission/", marketplace.commission_list, name="commission-list"),
-    path("commission-rules/", marketplace.CommissionRuleListView.as_view(), name="commission-rule-list"),
-    path("commission-rules/create/", marketplace.CommissionRuleCreateView.as_view(), name="commission-rule-create"),
-    path("commission-rules/<int:pk>/edit/", marketplace.CommissionRuleUpdateView.as_view(), name="commission-rule-update"),
-    path("commission-rules/<int:pk>/delete/", marketplace.CommissionRuleDeleteView.as_view(), name="commission-rule-delete"),
     # finance
     path("finance/", marketplace.finance_list, name="finance-list"),
     path("finance/<int:pk>/", marketplace.finance_vendor, name="finance-vendor"),
@@ -125,13 +122,16 @@ urlpatterns += _crud(
     marketing.NewsletterUpdateView,
     marketing.NewsletterDeleteView,
 )
-urlpatterns += _crud(
-    "homepagesection",
-    cms.HomepageSectionListView,
-    cms.HomepageSectionCreateView,
-    cms.HomepageSectionUpdateView,
-    cms.HomepageSectionDeleteView,
-)
+urlpatterns += [
+    # homepage builder (url names keep the `homepagesection` prefix: it maps to the manage_content permission)
+    path("homepagesection/", homepage_builder.builder, name="homepagesection-list"),
+    path("homepagesection/create/", homepage_builder.section_form, name="homepagesection-create"),
+    path("homepagesection/product-search/", homepage_builder.product_search, name="homepagesection-product-search"),
+    path("homepagesection/<int:pk>/edit/", homepage_builder.section_form, name="homepagesection-update"),
+    path("homepagesection/<int:pk>/toggle/", homepage_builder.section_toggle, name="homepagesection-toggle"),
+    path("homepagesection/<int:pk>/move/", homepage_builder.section_move, name="homepagesection-move"),
+    path("homepagesection/<int:pk>/delete/", homepage_builder.section_delete, name="homepagesection-delete"),
+]
 urlpatterns += _crud(
     "heroslide",
     cms.HeroSlideListView,

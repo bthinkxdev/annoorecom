@@ -7,6 +7,9 @@ from .base import ALLOWED_HOSTS, SECRET_KEY, env
 
 DEBUG = False
 
+# behind nginx the client address is the last X-Forwarded-For entry nginx appended
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=1)
+
 # fail loudly instead of running production with development defaults
 if SECRET_KEY.startswith("django-insecure"):
     raise ImproperlyConfigured("Set a strong SECRET_KEY in the environment for production.")

@@ -10,25 +10,40 @@ from cms.models import HomepageSection
 from cms.selectors import HOMEPAGE_SECTIONS_CACHE_KEY, HOMEPAGE_SECTIONS_CACHE_TTL
 
 
-def build_homepage_sections_snapshot() -> list[dict[str, Any]]:
+def build_homepage_sections_snapshot(*, include_inactive: bool = False) -> list[dict[str, Any]]:
     """
-    Build a serializable snapshot of active homepage sections from the database.
+    Serializable snapshot of the homepage sections, in display order.
 
-    Query guarantee: exactly 1 SELECT on cms_homepagesection ordered by display_order.
-    Returns:
-        List of section dicts safe for Redis JSON serialization.
+    Active sections only (what visitors see) unless ``include_inactive`` (the builder's preview).
+    Query guarantee: 1 SELECT on cms_homepagesection + 3 prefetches (categories, vendors, products).
+    Everything in a dict is JSON-safe so the snapshot can live in Redis.
     """
+    queryset = HomepageSection.objects.prefetch_related("categories", "vendors", "products").order_by("display_order", "id")
+    if not include_inactive:
+        queryset = queryset.filter(is_active=True)
     return [
         {
             "id": section.pk,
             "section_type": section.section_type,
             "title": section.title,
+            "subtitle": section.subtitle,
             "display_order": section.display_order,
+            "is_active": section.is_active,
+            "layout": section.layout,
+            "item_limit": section.item_limit,
+            "view_all_url": section.view_all_url,
+            "rule": section.rule,
+            "dedupe": section.dedupe,
+            "starts_at": section.starts_at.isoformat() if section.starts_at else None,
+            "ends_at": section.ends_at.isoformat() if section.ends_at else None,
+            "desktop_banner": section.desktop_banner.url if section.desktop_banner else "",
+            "mobile_banner": section.mobile_banner.url if section.mobile_banner else "",
+            "category_ids": [c.pk for c in section.categories.all()],
+            "vendor_ids": [v.pk for v in section.vendors.all()],
+            "product_ids": sorted(p.pk for p in section.products.all()),
             "config": section.config or {},
         }
-        for section in HomepageSection.objects.filter(is_active=True).order_by(
-            "display_order", "id"
-        )
+        for section in queryset
     ]
 
 
@@ -45,21 +60,3 @@ def refresh_homepage_cache() -> int:
     except Exception:
         pass
     return len(snapshot)
-
-
-def get_section_render_context(
-    *,
-    section: dict[str, Any],
-    product_rails: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """
-    Build template context for a homepage section by dispatching to catalog selectors.
-
-    Params:
-        section: Serialized section dict from get_active_homepage_sections().
-    Returns:
-        Context dict passed to cms/sections/<section_type>.html partials.
-    """
-    from cms.section_context import build_section_context
-
-    return build_section_context(section=section, product_rails=product_rails)

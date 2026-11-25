@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import csv
 from decimal import Decimal
 
 from django.contrib import messages
@@ -18,18 +17,13 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from catalog.models import ApprovalStatus, Product
 from core import audit
+from core.csv_safe import SafeWriter
 from core.models import AuditCategory, AuditLog
 from core.roles import ALL_CODES, ROLE_DEFINITIONS
 from dashboard import forms as dash_forms
 from dashboard.access import dashboard_required, is_super_admin
-from dashboard.views.base import (
-    DashboardCreateView,
-    DashboardDeleteView,
-    DashboardListView,
-    DashboardUpdateView,
-)
 from finance import services as finance_services
-from finance.models import CommissionEntry, CommissionRule, LedgerEntry, Settlement, SettlementMethod
+from finance.models import CommissionEntry, CommissionType, LedgerEntry, Settlement, SettlementMethod
 from orders.models import OrderStatus, VendorOrder
 from vendors import services as vendor_services
 from vendors.forms import StaffVendorForm, VendorAdminForm
@@ -74,7 +68,7 @@ def vendor_list(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 def vendor_create(request: HttpRequest) -> HttpResponse:
     """Staff 'Add New Vendor': the vendor receives a secure invitation link — no password is shared."""
-    form = StaffVendorForm(request.POST or None, request.FILES or None)
+    form = StaffVendorForm(request.POST or None, request.FILES or None, can_set_commission=is_super_admin(request.user))
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
@@ -82,6 +76,7 @@ def vendor_create(request: HttpRequest) -> HttpResponse:
                 staff_user=request.user, business_name=d["business_name"], contact_name=d["contact_name"],
                 email=d["email"], phone=d["phone"], store_name=d["store_name"], emirate=d["emirate"], city=d.get("city", ""), description=d.get("description", ""),
                 logo=d.get("logo"), banner=d.get("banner"),
+                commission_type=d.get("commission_type"), commission_rate=d.get("commission_rate"),
             )
         except VendorError as exc:
             form.add_error(None, str(exc))
@@ -120,6 +115,7 @@ def vendor_detail(request: HttpRequest, pk: int) -> HttpResponse:
         "recent_orders": open_orders.select_related("order")[:8],
         "earnings": finance_services.get_vendor_earnings(vendor=vendor),
         "approval_modes": ApprovalMode.choices,
+        "commission_types": CommissionType.choices,
         "can_set_policy": is_super_admin(request.user),
     })
 
@@ -132,7 +128,19 @@ def vendor_action(request: HttpRequest, pk: int) -> HttpResponse:
     reason = request.POST.get("reason", "").strip()
     try:
         if action == "approve":
-            vendor_services.approve_vendor(vendor=vendor, actor=request.user)
+            commission = {k: request.POST.get(k, "").strip() for k in ("commission_type", "commission_rate")}
+            if commission["commission_rate"] and not is_super_admin(request.user):
+                messages.error(request, "Only the Super Admin can set a vendor's commission.")
+                return redirect("dashboard:vendor-detail", pk=pk)
+            vendor_services.approve_vendor(vendor=vendor, actor=request.user, **commission)
+        elif action == "set_commission":
+            if not is_super_admin(request.user):
+                messages.error(request, "Only the Super Admin can change a vendor's commission.")
+                return redirect("dashboard:vendor-detail", pk=pk)
+            vendor_services.set_commission(
+                vendor=vendor, commission_type=request.POST.get("commission_type", ""),
+                commission_rate=request.POST.get("commission_rate", ""), actor=request.user,
+            )
         elif action == "reject":
             vendor_services.reject_vendor(vendor=vendor, actor=request.user, reason=reason)
         elif action == "suspend":
@@ -202,47 +210,6 @@ def pending_product_decision(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 # ================================================================ commission
-
-
-class CommissionRuleListView(DashboardListView):
-    model = CommissionRule
-    nav_section = "commission_rules"
-    url_basename = "commission-rule"
-    singular_name = "Commission rule"
-    plural_name = "Commission rules"
-    select_related = ["vendor", "category"]
-    default_ordering = ["scope", "-is_active"]
-    columns = [
-        {"label": "Applies to", "name": "__str__"},
-        {"label": "Scope", "name": "get_scope_display"},
-        {"label": "Type", "name": "get_commission_type_display"},
-        {"label": "Rate", "name": "rate"},
-        {"label": "Active", "name": "is_active", "type": "bool"},
-        {"label": "Notes", "name": "notes"},
-    ]
-
-
-class CommissionRuleCreateView(DashboardCreateView):
-    model = CommissionRule
-    form_class = dash_forms.CommissionRuleForm
-    nav_section = "commission_rules"
-    url_basename = "commission-rule"
-    singular_name = "Commission rule"
-
-
-class CommissionRuleUpdateView(DashboardUpdateView):
-    model = CommissionRule
-    form_class = dash_forms.CommissionRuleForm
-    nav_section = "commission_rules"
-    url_basename = "commission-rule"
-    singular_name = "Commission rule"
-
-
-class CommissionRuleDeleteView(DashboardDeleteView):
-    model = CommissionRule
-    nav_section = "commission_rules"
-    url_basename = "commission-rule"
-    singular_name = "Commission rule"
 
 
 @dashboard_required
@@ -432,7 +399,7 @@ def audit_list(request: HttpRequest) -> HttpResponse:
     if request.GET.get("export") == "csv":
         response = HttpResponse(content_type="text/csv")
         response["Content-Disposition"] = 'attachment; filename="audit-log.csv"'
-        writer = csv.writer(response)
+        writer = SafeWriter(response)
         writer.writerow(["time", "category", "action", "actor", "object", "object_id", "changes", "ip"])
         for e in qs[:5000]:
             writer.writerow([e.created_at.isoformat(), e.category, e.action, e.actor_label, e.object_repr, e.object_id, e.changes, e.ip_address])

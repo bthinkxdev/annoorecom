@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Offline | Annoor{% endblock %}
 {% block content %}
-<div class="container page-container py-5 text-center" style="max-width:520px;">
-  <h1 class="section-title">You're offline</h1>
-  <p class="text-muted">Annoor needs a connection to browse products and place orders. Check your connection and try again.</p>
-  <button class="btn btn-annoor" onclick="location.reload()">Try again</button>
+<div class="container an-info">
+  <div class="an-error">
+    <div class="an-error__code" aria-hidden="true"><svg><use href="#i-bolt"/></svg></div>
+    <h1>You're offline</h1>
+    <p>Annoor needs a connection to browse products and place orders. Check your connection and try again.</p>
+    <div class="an-error__actions"><button type="button" class="btn btn-annoor" onclick="location.reload()">Try again</button></div>
+  </div>
 </div>
 {% endblock %}

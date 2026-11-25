@@ -7,21 +7,55 @@ from django.db import models
 from django.utils import timezone
 
 from core.models import SEOModel, TimeStampedModel
+from core.sanitize import clean_html
 
 
 class HomepageSectionType(models.TextChoices):
-    """Every homepage block type; add one enum value + one partial to extend."""
+    """
+    Every homepage block type the Homepage Builder offers. To add one: an enum value here, a
+    ``SectionSpec`` in ``cms/homepage_registry.py`` and a template in ``templates/cms/sections/``.
+    """
 
-    HERO_SLIDER = "hero_slider", "Hero Slider"
-    SHOP_BY_CATEGORY = "shop_by_category", "Shop by Category"
-    FEATURED_PRODUCTS = "featured_products", "Featured Products"
-    NEW_ARRIVALS = "new_arrivals", "New Arrivals"
-    BEST_SELLERS = "best_sellers", "Best Sellers"
-    FEATURED_BRANDS = "featured_brands", "Featured Brands"
-    MARKETING_FEATURES = "marketing_features", "Marketing Feature Cards"
-    REVIEWS = "reviews", "Reviews"
-    NEWSLETTER = "newsletter", "Newsletter"
-    CATEGORY_PRODUCTS = "category_products", "Category Product Grids"
+    # --- marketplace introduction
+    HERO_SLIDER = "hero_slider", "Hero banner"
+    QUICK_NAVIGATION = "quick_navigation", "Quick navigation"
+    BENEFITS = "benefits", "Marketplace benefits"
+    SHOP_BY_CATEGORY = "shop_by_category", "Shop by category"
+    SHOP_BY_SUBCATEGORY = "shop_by_subcategory", "Shop by subcategory"
+    # --- offers and promotions
+    TODAYS_DEALS = "todays_deals", "Today's deals"
+    DEALS_FEATURED_ROW = "deals_featured_row", "Deals banner + featured stores"
+    DEALS_UNDER_50 = "deals_under_50", "Best deals under AED 50"
+    DEALS_UNDER_100 = "deals_under_100", "Best deals under AED 100"
+    BIGGEST_DISCOUNTS = "biggest_discounts", "Biggest discounts"
+    # --- product discovery
+    BEST_SELLERS = "best_sellers", "Best sellers"
+    NEW_ARRIVALS = "new_arrivals", "New arrivals"
+    FEATURED_PRODUCTS = "featured_products", "Featured products"
+    TOP_RATED_PRODUCTS = "top_rated_products", "Top rated products"
+    CUSTOMER_FAVOURITES = "customer_favourites", "Customer favourites"
+    RECENTLY_VIEWED = "recently_viewed", "Recently viewed"
+    DISCOVER_TABS = "discover_tabs", "Discover products (category tabs)"
+    CATEGORY_PRODUCTS = "category_products", "Category shopping"
+    # --- vendors
+    FEATURED_STORES = "featured_stores", "Featured stores"
+    TOP_RATED_STORES = "top_rated_stores", "Top rated stores"
+    NEW_STORES = "new_stores", "Recently joined stores"
+    LOCAL_STORES = "local_stores", "Shop local UAE"
+    POPULAR_COLLECTIONS = "popular_collections", "Popular collections"
+    # --- engagement, trust and conversion
+    REVIEWS = "reviews", "Customer reviews"
+    MARKETING_FEATURES = "marketing_features", "Feature cards"
+    WHY_ANNOOR = "why_annoor", "Why shop at AnNoor"
+    BECOME_VENDOR = "become_vendor", "Become a vendor"
+    APP_PROMO = "app_promo", "AnNoor mobile app"
+    NEWSLETTER = "newsletter", "Newsletter subscription"
+    HELP_SUPPORT = "help_support", "Help & support"
+
+
+class SectionLayout(models.TextChoices):
+    GRID = "grid", "Grid"
+    CAROUSEL = "carousel", "Carousel"
 
 
 class PublishableModel(models.Model):
@@ -63,6 +97,34 @@ class HomepageSection(TimeStampedModel):
     )
     is_active = models.BooleanField(default=True, db_index=True, verbose_name="Is active")
     config = models.JSONField(default=dict, blank=True, verbose_name="Configuration")
+
+    subtitle = models.CharField(max_length=200, blank=True, verbose_name="Subtitle")
+    layout = models.CharField(max_length=10, choices=SectionLayout.choices, default=SectionLayout.GRID)
+    item_limit = models.PositiveSmallIntegerField(
+        null=True, blank=True, verbose_name="Items to show", help_text="Blank = the section type's default."
+    )
+    view_all_url = models.CharField(
+        max_length=300, blank=True, verbose_name="View all link",
+        help_text="Blank = the section type's default (for example the deals page). Use a site path such as /shop/?deals=1.",
+    )
+    rule = models.CharField(
+        max_length=40, blank=True, verbose_name="Automatic selection rule",
+        help_text="How products are chosen automatically. Blank = the section type's default.",
+    )
+    dedupe = models.BooleanField(
+        default=True, verbose_name="Skip products already shown above",
+        help_text="Keeps the same product from repeating in several sections.",
+    )
+    starts_at = models.DateTimeField(null=True, blank=True, verbose_name="Show from")
+    ends_at = models.DateTimeField(null=True, blank=True, verbose_name="Show until")
+    desktop_banner = models.ImageField(upload_to="cms/sections/", blank=True, verbose_name="Desktop banner")
+    mobile_banner = models.ImageField(upload_to="cms/sections/", blank=True, verbose_name="Mobile banner")
+    categories = models.ManyToManyField("catalog.Category", blank=True, related_name="homepage_sections")
+    vendors = models.ManyToManyField("vendors.Vendor", blank=True, related_name="homepage_sections")
+    products = models.ManyToManyField(
+        "catalog.Product", blank=True, related_name="homepage_sections",
+        help_text="Hand-picked products. When any are chosen they replace the automatic rule.",
+    )
 
     class Meta:
         verbose_name = "Homepage section"
@@ -153,6 +215,10 @@ class BlogPost(TimeStampedModel, SEOModel, PublishableModel):
         verbose_name = "Blog post"
         verbose_name_plural = "Blog posts"
 
+    def save(self, *args, **kwargs):
+        self.body = clean_html(self.body)
+        super().save(*args, **kwargs)
+
     def get_absolute_url(self) -> str:
         # There's no individual blog-post detail page/route in this codebase yet
         # (core.urls only has a "blog" list view) — points at the list page so the
@@ -174,6 +240,10 @@ class Page(TimeStampedModel, SEOModel, PublishableModel):
         verbose_name = "Page"
         verbose_name_plural = "Pages"
 
+    def save(self, *args, **kwargs):
+        self.body = clean_html(self.body)
+        super().save(*args, **kwargs)
+
     def get_absolute_url(self) -> str:
         from django.urls import reverse
 
@@ -192,6 +262,10 @@ class FAQItem(TimeStampedModel, PublishableModel):
         verbose_name = "FAQ item"
         verbose_name_plural = "FAQ items"
 
+    def save(self, *args, **kwargs):
+        self.answer = clean_html(self.answer)
+        super().save(*args, **kwargs)
+
 
 class PolicyDocument(TimeStampedModel, SEOModel, PublishableModel):
     """Legal/policy document (privacy, terms, etc.)."""
@@ -207,6 +281,10 @@ class PolicyDocument(TimeStampedModel, SEOModel, PublishableModel):
         ordering = ["title"]
         verbose_name = "Policy document"
         verbose_name_plural = "Policy documents"
+
+    def save(self, *args, **kwargs):
+        self.body = clean_html(self.body)
+        super().save(*args, **kwargs)
 
     def get_absolute_url(self) -> str:
         from django.urls import reverse

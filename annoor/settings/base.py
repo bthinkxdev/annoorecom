@@ -59,8 +59,20 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.security_headers.SecurityHeadersMiddleware",
     "core.audit.AuditContextMiddleware",
 ]
+
+# Where "the client" is when behind proxies (see core/net.py). 0 = no proxy: use REMOTE_ADDR.
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=0)
+CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="")      # e.g. CF-Connecting-IP, only if the origin accepts traffic from that edge alone
+
+# Sessions: staff and customers are signed out after two idle-free days; sessions are cookies-only HttpOnly + SameSite
+SESSION_COOKIE_AGE = env.int("SESSION_COOKIE_AGE", default=60 * 60 * 24 * 2)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = False      # the page's JS reads the token from the meta tag, not the cookie; keep False so HTMX can fall back to it
 
 ROOT_URLCONF = "annoor.urls"
 
@@ -208,7 +220,6 @@ GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
 
 ACCOUNTS_OTP_EXPIRY_SECONDS = env.int("ACCOUNTS_OTP_EXPIRY_SECONDS", default=300)
 ACCOUNTS_OTP_MAX_ATTEMPTS = env.int("ACCOUNTS_OTP_MAX_ATTEMPTS", default=5)
-ACCOUNTS_GUEST_TOKEN_MAX_AGE = env.int("ACCOUNTS_GUEST_TOKEN_MAX_AGE", default=86400)
 
 LANGUAGE_CODE = "en"
 

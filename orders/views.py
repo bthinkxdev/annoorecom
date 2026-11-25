@@ -10,7 +10,8 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
-from orders.selectors import get_customer_orders, get_order_by_reference, get_order_tracking_view
+from core.net import client_ip
+from orders.selectors import get_customer_orders, get_order_by_reference, get_order_tracking_view, masked_delivery
 
 
 def _profile(request: HttpRequest):
@@ -70,14 +71,9 @@ def order_detail_view(request: HttpRequest, order_id: int) -> HttpResponse:
 # ------------------------------------------------------------- guest order tracking
 
 
-def _client_ip(request: HttpRequest) -> str:
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return (forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR", "")) or "unknown"
-
-
 def _rate_limited(request: HttpRequest) -> bool:
     """Throttle tracking lookups per IP (default 10 / minute) so references can't be probed."""
-    key = f"order-track:{_client_ip(request)}"
+    key = f"order-track:{client_ip(request)}"
     limit = getattr(settings, "ORDER_TRACKING_RATE_LIMIT", 10)
     if cache.add(key, 1, timeout=60):
         return False
@@ -112,14 +108,7 @@ def track_result(request: HttpRequest, reference: str) -> HttpResponse:
     order = get_order_by_reference(reference=reference.upper())
     if order is None:
         raise Http404("Order not found.")
-    snap = order.delivery_address_snapshot or {}
-    phone = str(snap.get("phone") or "")
-    masked = {
-        "first_name": (snap.get("name") or "").split(" ")[0],
-        "city": snap.get("city", ""),
-        "state": snap.get("state", ""),
-        "phone": f"{'•' * max(len(phone) - 3, 0)}{phone[-3:]}" if phone else "",
-    }
+    masked = masked_delivery(order)
     response = render(request, "orders/track_result.html", {
         "order": order,
         "vendor_orders": order.vendor_orders.select_related("vendor").prefetch_related("items"),

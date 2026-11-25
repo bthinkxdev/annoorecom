@@ -5,11 +5,33 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal
 
 from django import template
+from django.utils.translation import gettext
 from django.utils.html import json_script
 
 from core import meta_pixel
 
 register = template.Library()
+
+
+@register.filter
+def clean_html(value) -> str:
+    """Render staff-authored HTML safely: sanitised against an allow-list, then marked safe."""
+    from django.utils.safestring import mark_safe
+
+    from core.sanitize import clean_html as _clean
+
+    return mark_safe(_clean(value))  # nosec B703 B308 - the value was just sanitised by nh3 against an allow-list
+
+
+@register.filter
+def reviewer_label(customer) -> str:
+    """Public reviewer name: 'First L.' from the profile's real name, else 'Verified buyer'. Never an email or username."""
+    user = getattr(customer, "user", None)
+    first = (getattr(user, "first_name", "") or "").strip()
+    last = (getattr(user, "last_name", "") or "").strip()
+    if not first or "@" in first:
+        return gettext("Verified buyer")
+    return f"{first} {last[:1].upper()}." if last and "@" not in last else first
 
 
 @register.simple_tag
@@ -18,6 +40,16 @@ def published_policies() -> list:
     from cms.selectors import get_published_policies
 
     return get_published_policies()
+
+
+@register.simple_tag
+def policy_url(slug: str) -> str:
+    """URL of a published policy, or '' when it is unpublished (so footers never link to a 404)."""
+    from django.urls import reverse
+
+    from cms.selectors import get_published_policies
+
+    return reverse("core:policy", args=[slug]) if any(p.slug == slug for p in get_published_policies()) else ""
 
 
 def _format_money_amount(value: Decimal) -> str:

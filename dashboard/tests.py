@@ -129,8 +129,8 @@ class ProductVariantFormSetValidationTests(TestCase):
     def setUp(self) -> None:
         category = Category.objects.create(name="Formset Category", slug="formset-category")
         self.product = Product.objects.create(vendor=house_vendor(), 
-            name="Formset Yarn",
-            slug="formset-yarn",
+            name="Formset Item",
+            slug="formset-item",
             sku="SKU-FORMSET-1",
             category=category,
             base_price="100.00",
@@ -201,7 +201,7 @@ class ProductFormRequiredPriceGateTests(TestCase):
 
     def _base_post(self, **overrides) -> dict:
         data = {
-            "name": "Priced Yarn",
+            "name": "Priced Item",
             "sku": "SKU-PRICE-1",
             "category": str(self.category.pk),
             "vendor": str(house_vendor().pk),

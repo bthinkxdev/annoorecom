@@ -1,0 +1,52 @@
+{% load i18n %}
+<section class="container" aria-label="{% trans 'Promotions' %}">
+  <div class="an-hero-grid">
+    {% if block.hero_slides %}
+    <div id="heroCarousel" class="carousel slide an-hero" data-bs-ride="carousel" data-bs-interval="6500" data-bs-pause="hover">
+      <div class="carousel-inner">
+        {% for slide in block.hero_slides %}
+        <div class="carousel-item {% if forloop.first %}active{% endif %}">
+          {% if slide.type == 'video' %}
+          <video class="an-hero__media" autoplay muted loop playsinline preload="metadata" {% if slide.poster %}poster="{{ slide.poster }}"{% endif %}><source src="{{ slide.src }}"></video>
+          {% else %}
+          <img src="{{ slide.src }}" class="an-hero__media" alt="{{ slide.title|default:'AnNoor' }}" {% if forloop.first %}fetchpriority="high" loading="eager"{% else %}loading="lazy"{% endif %}>
+          {% endif %}
+          <div class="an-hero__shade"></div>
+          <div class="an-hero__copy">
+            <h2 class="an-hero__title">{{ slide.title|default:"AnNoor" }}</h2>
+            <a href="{% url 'catalog:plp' %}" class="an-hero__cta">{% trans "Explore Marketplace" %}<svg width="14" height="14" class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if block.hero_slides|length > 1 %}
+      <div class="carousel-indicators an-hero__dots">
+        {% for slide in block.hero_slides %}<button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ forloop.counter0 }}" {% if forloop.first %}class="active" aria-current="true"{% endif %} aria-label="{% trans 'Slide' %} {{ forloop.counter }}"></button>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="an-hero">
+      <div class="an-hero__copy">
+        <h1 class="an-hero__title">{% trans "Everything you need," %}<em>{% trans "from trusted UAE stores" %}</em></h1>
+        <p class="an-hero__sub">{% trans "Shop fashion, electronics, home, beauty, groceries and more on one marketplace." %}</p>
+        <a href="{% url 'catalog:plp' %}" class="an-hero__cta">{% trans "Explore Marketplace" %}<svg width="14" height="14" class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      </div>
+      <div class="an-hero__static-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    {% endif %}
+
+    {% if block.promo_categories %}
+    <div class="an-promos">
+      {% for cat in block.promo_categories %}
+      <a href="{% url 'catalog:plp-category' category_slug=cat.slug %}" class="an-promo an-promo--{{ forloop.counter }}">
+        <strong>{{ cat.name }}</strong>
+        <small>{% if cat.description %}{{ cat.description|truncatechars:34 }}{% else %}{% trans "Shop now" %}{% endif %}</small>
+        <span class="an-promo__go"><svg class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+        {% if cat.icon_image %}<img class="an-promo__img" src="{{ cat.icon_image.url }}" alt="" loading="lazy">{% else %}<span class="an-promo__glyph" aria-hidden="true">{{ cat.name|slice:":1"|upper }}</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>

@@ -741,7 +741,7 @@ def get_variant_price(
     Query guarantee: 1–2 SELECTs on product/variant.
     """
 
-    product = Product.objects.get(pk=product_id, is_active=True)
+    product = Product.objects.publicly_visible().get(pk=product_id)
 
     retail_price = product.base_price
     resolved_variant_id = None

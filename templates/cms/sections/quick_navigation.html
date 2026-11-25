@@ -1,0 +1,8 @@
+{% load i18n %}
+<nav class="an-shortcuts d-lg-none" aria-label="{% trans 'Shortcuts' %}">
+  <button type="button" class="an-shortcut" data-bs-toggle="offcanvas" data-bs-target="#mobileCategoryOffcanvas"><span class="an-shortcut__icon"><svg aria-hidden="true"><use href="#i-grid"/></svg></span>{% trans "All Categories" %}</button>
+  <a class="an-shortcut" href="{% url 'vendors:stores' %}"><span class="an-shortcut__icon"><svg aria-hidden="true"><use href="#i-store"/></svg></span>{% trans "All Stores" %}</a>
+  <a class="an-shortcut" href="{% url 'catalog:plp' %}?deals=1"><span class="an-shortcut__icon"><svg aria-hidden="true"><use href="#i-tag"/></svg></span>{% trans "Deals" %}</a>
+  <a class="an-shortcut" href="{% url 'catalog:plp' %}?new_arrival=1"><span class="an-shortcut__icon"><svg aria-hidden="true"><use href="#i-star"/></svg></span>{% trans "New Arrivals" %}</a>
+  <a class="an-shortcut" href="{% url 'catalog:plp' %}?bestseller=1"><span class="an-shortcut__icon"><svg aria-hidden="true"><use href="#i-thumb"/></svg></span>{% trans "Best Sellers" %}</a>
+</nav>

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.dispatch import receiver
 
 from cms.models import BlogPost, FAQItem, HomepageSection, Page, PolicyDocument
@@ -27,6 +27,14 @@ def _refresh_homepage_cache() -> None:
 @receiver(post_save, sender=HomepageSection)
 def homepage_section_saved(sender, instance: HomepageSection, **kwargs) -> None:
     _refresh_homepage_cache()
+
+
+@receiver(m2m_changed, sender=HomepageSection.categories.through)
+@receiver(m2m_changed, sender=HomepageSection.vendors.through)
+@receiver(m2m_changed, sender=HomepageSection.products.through)
+def homepage_section_links_changed(sender, **kwargs) -> None:
+    if kwargs.get("action", "").startswith("post_"):
+        _refresh_homepage_cache()
 
 
 @receiver(post_delete, sender=HomepageSection)

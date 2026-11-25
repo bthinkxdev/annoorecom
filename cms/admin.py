@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from django.contrib import admin
 
-from cms.forms import HomepageSectionAdminForm
 from cms.models import (
     BlogPost,
     FAQItem,
@@ -17,21 +16,14 @@ from cms.models import (
 
 @admin.register(HomepageSection)
 class HomepageSectionAdmin(admin.ModelAdmin):
-    """
-    Homepage builder admin with structured per-type config forms.
+    """Raw access for developers. Day-to-day editing happens in the dashboard's Homepage Builder."""
 
-    Ordering uses list_editable display_order (no extra dependency) — admins
-    set numeric order and drag-sort can be added later via django-admin-sortable2
-    if product owners need visual reordering at scale.
-    """
-
-    form = HomepageSectionAdminForm
     list_display = ("section_type", "title", "display_order", "is_active", "updated_at")
     list_filter = ("section_type", "is_active")
     search_fields = ("title", "section_type")
     ordering = ("display_order", "id")
     list_editable = ("display_order", "is_active")
-    fieldsets = ((None, {"fields": ("section_type", "title", "display_order", "is_active")}),)
+    filter_horizontal = ("categories", "vendors", "products")
 
 
 @admin.register(HeroSlide)

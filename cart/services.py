@@ -73,6 +73,8 @@ def add_to_cart(
     """
     Add or increment a cart line, or overwrite exactly.
     """
+    if quantity < 1:
+        raise ValueError("Quantity must be at least 1.")
     user = (
         cart.customer_profile.user
         if (cart.customer_profile and cart.customer_profile.user_id)

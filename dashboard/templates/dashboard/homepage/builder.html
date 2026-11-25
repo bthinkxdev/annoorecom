@@ -1,0 +1,80 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Homepage builder{% endblock %}
+{% block page_title %}Homepage builder{% endblock %}
+{% block page_actions %}
+<a href="/?preview=1" target="_blank" rel="noopener" class="btn btn-outline-secondary me-2"><i class="ti ti-eye me-1"></i>Preview homepage</a>
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSectionModal"><i class="ti ti-plus me-1"></i>Add section</button>
+{% endblock %}
+{% block content %}
+<p class="text-secondary small">Sections appear on the homepage in this order. A section with nothing to show (for example no eligible products) hides itself automatically. The preview also shows disabled and scheduled sections, flagged as such.</p>
+
+<div class="card">
+  <ul class="list-group list-group-flush">
+    {% for row in rows %}
+    {% with s=row.section %}
+    <li class="list-group-item py-3">
+      <div class="d-flex flex-column flex-lg-row gap-3 align-items-lg-center">
+        <div class="d-flex align-items-center gap-2 text-secondary" style="min-width:2.5rem"><span class="fw-semibold">{{ forloop.counter }}</span></div>
+        <div class="flex-grow-1">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <strong>{{ s.title|default:row.label }}</strong>
+            {% if s.title %}<span class="text-secondary small">{{ row.label }}</span>{% endif %}
+            {% if row.group %}<span class="badge bg-light text-dark border">{{ row.group }}</span>{% endif %}
+            {% if row.status == "live" %}<span class="badge bg-success-subtle text-success">Live</span>
+            {% elif row.status == "disabled" %}<span class="badge bg-secondary-subtle text-secondary">Disabled</span>
+            {% elif row.status == "scheduled" %}<span class="badge bg-info-subtle text-info">Scheduled</span>
+            {% else %}<span class="badge bg-warning-subtle text-warning">Ended</span>{% endif %}
+            {% if not row.spec %}<span class="badge bg-danger-subtle text-danger">Unsupported type</span>{% endif %}
+          </div>
+          <div class="small text-secondary mt-1">
+            {% for part in row.summary %}{{ part }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}
+            {% if s.starts_at or s.ends_at %}
+              {% if row.summary %}&middot; {% endif %}<i class="ti ti-calendar-time"></i>
+              {% if s.starts_at %}from {{ s.starts_at|date:"d M Y H:i" }}{% endif %}{% if s.ends_at %} until {{ s.ends_at|date:"d M Y H:i" }}{% endif %}
+            {% endif %}
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+          <form method="post" action="{% url 'dashboard:homepagesection-move' s.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="direction" value="up">
+            <button class="btn btn-sm btn-light" title="Move up" aria-label="Move up" {% if forloop.first %}disabled{% endif %}><i class="ti ti-arrow-up"></i></button></form>
+          <form method="post" action="{% url 'dashboard:homepagesection-move' s.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="direction" value="down">
+            <button class="btn btn-sm btn-light" title="Move down" aria-label="Move down" {% if forloop.last %}disabled{% endif %}><i class="ti ti-arrow-down"></i></button></form>
+          <form method="post" action="{% url 'dashboard:homepagesection-toggle' s.pk %}" class="d-inline">{% csrf_token %}
+            <button class="btn btn-sm {% if s.is_active %}btn-outline-success{% else %}btn-outline-secondary{% endif %}" title="{% if s.is_active %}Disable{% else %}Enable{% endif %}">
+              <i class="ti {% if s.is_active %}ti-toggle-right{% else %}ti-toggle-left{% endif %} me-1"></i>{% if s.is_active %}Enabled{% else %}Disabled{% endif %}</button></form>
+          {% if row.spec %}<a href="{% url 'dashboard:homepagesection-update' s.pk %}" class="btn btn-sm btn-light" title="Edit"><i class="ti ti-edit"></i></a>{% endif %}
+          <a href="/?preview=1" target="_blank" rel="noopener" class="btn btn-sm btn-light" title="Preview"><i class="ti ti-eye"></i></a>
+          <form method="post" action="{% url 'dashboard:homepagesection-delete' s.pk %}" class="d-inline">{% csrf_token %}
+            <button class="btn btn-sm btn-light text-danger" title="Delete" onclick="return confirm('Remove this section from the homepage?');"><i class="ti ti-trash"></i></button></form>
+        </div>
+      </div>
+    </li>
+    {% endwith %}
+    {% empty %}
+    <li class="list-group-item text-center text-secondary py-5">No sections yet. Use &ldquo;Add section&rdquo; to build the homepage.</li>
+    {% endfor %}
+  </ul>
+</div>
+
+<div class="modal fade" id="addSectionModal" tabindex="-1" aria-labelledby="addSectionTitle" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title h5" id="addSectionTitle">Add a section</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        {% for key, label, specs in groups %}
+        <h3 class="h6 text-uppercase text-secondary mt-3">{{ label }}</h3>
+        <div class="row g-3">
+          {% for spec in specs %}
+          <div class="col-12 col-md-6 col-xl-4">
+            <a href="{% url 'dashboard:homepagesection-create' %}?type={{ spec.type }}" class="card h-100 text-decoration-none text-reset border">
+              <div class="card-body"><div class="fw-semibold">{{ spec.label }}</div>{% if spec.description %}<div class="small text-secondary">{{ spec.description }}</div>{% endif %}</div>
+            </a>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

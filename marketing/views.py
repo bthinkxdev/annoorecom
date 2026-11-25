@@ -5,17 +5,27 @@ from __future__ import annotations
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from core import meta_pixel
+from core.throttle import throttle
 from marketing.forms import NewsletterSignupForm
 from marketing.services import subscribe_newsletter
 
 
 @require_POST
+@throttle("newsletter", limit=10, window=3600, subject=lambda r: r.POST.get("email", ""))
 def newsletter_subscribe_view(request: HttpRequest) -> HttpResponse:
-    """Subscribe an email to the newsletter from the homepage form."""
+    """
+    Subscribe an email to the newsletter from the homepage form.
+
+    Nothing is emailed to the typed address (there is no confirmation flow, so no mail can be aimed at a
+    third party) and the answer is the same whether or not the address was already on the list.
+    """
     referer = request.META.get("HTTP_REFERER", "/")
+    if not url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        referer = "/"
     if "#" in referer:
         referer = referer.split("#")[0]
     redirect_url = f"{referer}#newsletter"
@@ -40,18 +50,12 @@ def newsletter_subscribe_view(request: HttpRequest) -> HttpResponse:
         messages.error(request, msg)
         return redirect(redirect_url)
         
-    subscriber, is_new = subscribe_newsletter(email=form.cleaned_data["email"])
-    
+    _subscriber, is_new = subscribe_newsletter(email=form.cleaned_data["email"])
     if is_new:
         meta_pixel.queue_event(request, "Subscribe", {"subscription_type": "newsletter"})
-        msg = "Thank you for subscribing to our newsletter!"
-        if is_ajax:
-            return JsonResponse({"status": "success", "message": msg})
-        messages.success(request, msg)
-    else:
-        msg = "This email is already subscribed to our newsletter."
-        if is_ajax:
-            return JsonResponse({"status": "info", "message": msg})
-        messages.info(request, msg)
-        
+
+    msg = "Thank you for subscribing to our newsletter!"
+    if is_ajax:
+        return JsonResponse({"status": "success", "message": msg})
+    messages.success(request, msg)
     return redirect(redirect_url)

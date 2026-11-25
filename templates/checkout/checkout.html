@@ -1,28 +1,31 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% trans "Checkout" %} | Annoor{% endblock %}
 
 {% block site_mobile_nav %}{% endblock %}
 
 {% block content %}
-<div class="container page-container checkout-page jm-page">
+<div class="container an-flow an-checkout">
   {% if not summary.lines %}
-  <div class="text-center py-5 mt-5">
-    <h2 class="h4 text-dark mb-3">{% trans "Your cart is empty" %}</h2>
-    <p class="text-muted mb-4">{% trans "Add items to your cart before checking out." %}</p>
-    <a href="{% url 'catalog:plp' %}" class="btn btn-annoor px-4">{% trans "Continue Shopping" %}</a>
+  <div class="an-blank">
+    <span class="an-blank__icon" aria-hidden="true"><svg><use href="#i-cart"/></svg></span>
+    <h2>{% trans "Your cart is empty" %}</h2>
+    <p>{% trans "Add items to your cart before checking out." %}</p>
+    <a href="{% url 'catalog:plp' %}" class="btn btn-annoor">{% trans "Continue Shopping" %}</a>
   </div>
   {% else %}
   {% include "checkout/partials/stepper.html" with step=2 %}
-  <h1 class="section-title jm-page-title">{% trans "Checkout" %}</h1>
-  <p class="text-muted small mb-3">{% trans "Complete your order securely. Payment is Cash on Delivery." %}</p>
+  <div class="an-checkout__head">
+    <h1 class="an-page-title">{% trans "Checkout" %}</h1>
+    <p>{% trans "Complete your order securely. Payment is Cash on Delivery." %}</p>
+  </div>
 
   {% if shortages %}
   <div class="alert alert-danger" role="alert">
     <strong>{% trans "Some items are no longer available in the quantity you chose:" %}</strong>
-    <ul class="mb-2 mt-2">
-      {% for name, wanted, available in shortages %}<li>{{ name }} — {% trans "requested" %} {{ wanted }}, {% trans "available" %} {{ available }}</li>{% endfor %}
+    <ul class="an-alert-list">
+      {% for name, wanted, available in shortages %}<li>{{ name }} &mdash; {% trans "requested" %} {{ wanted }}, {% trans "available" %} {{ available }}</li>{% endfor %}
     </ul>
     <form method="post" action="{% url 'checkout:fix-stock' %}">{% csrf_token %}
       <button class="btn btn-annoor btn-sm">{% trans "Adjust quantities to what is available" %}</button>
@@ -31,10 +34,9 @@
   {% endif %}
 
   {% if reservation_active %}
-  <div id="reservation-banner" class="alert alert-info d-flex flex-wrap justify-content-between align-items-center" role="status"
-       data-expires="{{ reservation_expires_ms }}">
+  <div id="reservation-banner" class="an-hold" role="status" data-expires="{{ reservation_expires_ms }}">
     <span>{% blocktrans with m=reservation_minutes %}We are holding your items for {{ m }} minutes.{% endblocktrans %}</span>
-    <strong class="fs-5">{% trans "Time left" %}: <span id="reservation-timer">--:--</span></strong>
+    <strong>{% trans "Time left" %}: <span id="reservation-timer">--:--</span></strong>
   </div>
   <div id="reservation-expired" class="alert alert-warning d-none" role="alert">
     <strong>{% trans "Your reservation has expired." %}</strong>
@@ -43,204 +45,215 @@
   </div>
   {% endif %}
 
-  <div class="row g-4">
-    <div class="col-lg-7">
+  <div class="an-flow__grid">
+    <div class="an-flow__main">
       <form id="checkout-form" method="post" action="{% url 'checkout:place-order' %}"
             hx-post="{% url 'checkout:place-order' %}" hx-target="#checkout-result" hx-swap="innerHTML" novalidate>
         {% csrf_token %}
-        <input type="hidden" name="idempotency_key" value="co-{{ checkout_session.pk }}-{{ summary.grand_total }}-{{ summary.lines|length }}-{{ request.user.pk|default:'guest' }}">
+        <input type="hidden" name="idempotency_key" value="{{ checkout_session.idempotency_key }}">
 
-        <div class="checkout-step mb-4">
-          <h2><span class="an-step-no">1</span>{% trans "Contact Information" %}</h2>
-          <p class="small text-muted mb-3">{% trans "No account needed — you can check out as a guest." %}</p>
-          <div class="row g-2 mb-3">
-            <div class="col-md-6">
-              <label class="form-label small">{% trans "Full Name" %} <span class="text-danger">*</span></label>
-              <input type="text" name="guest_name" class="form-control form-control-sm" autocomplete="name"
+        <section class="an-sec" aria-labelledby="sec-contact">
+          <h2 class="an-sec__head" id="sec-contact"><span class="an-sec__no">1</span>{% trans "Contact Information" %}</h2>
+          <p class="an-sec__hint">{% trans "No account needed — you can check out as a guest." %}</p>
+          <div class="an-fields">
+            <div>
+              <label class="form-label" for="co-name">{% trans "Full Name" %} <span class="an-req">*</span></label>
+              <input type="text" id="co-name" name="guest_name" class="form-control" autocomplete="name"
                      value="{% if request.user.is_authenticated %}{{ request.user.get_full_name|default:request.user.first_name }}{% endif %}">
-              <div id="error-guest_name" class="text-danger small mt-1"></div>
+              <div id="error-guest_name" class="an-field-error"></div>
             </div>
-            <div class="col-md-6">
-              <label class="form-label small">{% trans "Email Address" %} <span class="text-danger">*</span></label>
-              <input type="email" name="guest_email" class="form-control form-control-sm" autocomplete="email"
+            <div>
+              <label class="form-label" for="co-email">{% trans "Email Address" %} <span class="an-req">*</span></label>
+              <input type="email" id="co-email" name="guest_email" class="form-control" autocomplete="email"
                      value="{% if request.user.is_authenticated %}{{ request.user.email }}{% endif %}">
-              <div id="error-guest_email" class="text-danger small mt-1"></div>
+              <div id="error-guest_email" class="an-field-error"></div>
+            </div>
+            <div class="an-fields__wide">
+              <label class="form-label" for="co-phone">{% trans "Mobile Number" %} <span class="an-req">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text">+971</span>
+                <input type="tel" id="co-phone" name="guest_phone" class="form-control" placeholder="50 123 4567" autocomplete="tel-national"
+                       value="{{ checkout_session.customer_profile.phone|default:'' }}">
+              </div>
+              <div id="error-guest_phone" class="an-field-error"></div>
             </div>
           </div>
-          <div class="mb-3">
-            <label class="form-label small">{% trans "Mobile Number" %} <span class="text-danger">*</span></label>
-            <div class="input-group input-group-sm">
-              <span class="input-group-text">+971</span>
-              <input type="tel" name="guest_phone" class="form-control" placeholder="50 123 4567" autocomplete="tel-national"
-                     value="{{ checkout_session.customer_profile.phone|default:'' }}">
-            </div>
-            <div id="error-guest_phone" class="text-danger small mt-1"></div>
-          </div>
-        </div>
+        </section>
 
-        <div class="checkout-step mb-4">
-          <h2><span class="an-step-no">2</span>{% trans "Delivery Address (UAE)" %}</h2>
+        <section class="an-sec" aria-labelledby="sec-address">
+          <h2 class="an-sec__head" id="sec-address"><span class="an-sec__no">2</span>{% trans "Delivery Address (UAE)" %}</h2>
           {% if addresses %}
-          <div class="mb-4">
-            <label class="form-label small fw-bold">{% trans "Choose a saved address:" %}</label>
+          <div class="an-choices an-choices--2" role="radiogroup" aria-label="{% trans 'Choose a saved address:' %}">
             {% for address in addresses %}
             <div class="an-choice">
-              <input class="form-check-input address-radio" type="radio" name="address_id" value="{{ address.pk }}" id="addr-{{ address.pk }}" {% if forloop.first %}checked{% endif %}>
+              <input class="address-radio" type="radio" name="address_id" value="{{ address.pk }}" id="addr-{{ address.pk }}" {% if forloop.first %}checked{% endif %}>
               <label class="an-choice__body" for="addr-{{ address.pk }}">
-                <strong>{{ address.label }}{% if address.pk == checkout_session.customer_profile.default_address_id %} <span class="an-chip">{% trans "Default" %}</span>{% endif %}</strong>
-                <span>{{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}, {{ address.city }}{% if address.state %}, {{ address.state }}{% endif %}</span>
+                <span class="an-choice__top">
+                  <span class="an-choice__title"><svg aria-hidden="true"><use href="#i-pin"/></svg>{{ address.label }}</span>
+                  {% if address.pk == checkout_session.customer_profile.default_address_id %}<span class="an-chip an-chip--ok">{% trans "Default" %}</span>{% endif %}
+                </span>
+                <span class="an-choice__text">{{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}, {{ address.city }}{% if address.state %}, {{ address.state }}{% endif %}</span>
               </label>
+              <a class="an-choice__edit" href="{% url 'accounts:address-edit' address_id=address.pk %}">{% trans "Edit" %}</a>
             </div>
             {% endfor %}
-            <div class="an-choice an-choice--add">
-              <input class="form-check-input address-radio" type="radio" name="address_id" value="" id="addr-new">
-              <label class="an-choice__body" for="addr-new"><strong>+ {% trans "Add a new address" %}</strong></label>
-            </div>
-            <div id="error-address_id" class="text-danger small mt-1"></div>
           </div>
+          <div class="an-choice an-choice--add">
+            <input class="address-radio" type="radio" name="address_id" value="" id="addr-new">
+            <label class="an-choice__body" for="addr-new"><span class="an-choice__title an-choice__title--teal"><span class="an-choice__plus" aria-hidden="true">+</span>{% trans "Add a new address" %}</span></label>
+          </div>
+          <div id="error-address_id" class="an-field-error"></div>
           {% endif %}
 
-          <div id="new-address-form-fields" class="mt-2" {% if addresses %}style="display:none;"{% endif %}>
-            <div class="mb-3">
-              <label class="form-label small">{% trans "Address Line 1 (building, street)" %} <span class="text-danger">*</span></label>
-              <input type="text" name="guest_address_line1" class="form-control form-control-sm" autocomplete="address-line1">
-              <div id="error-guest_address_line1" class="text-danger small mt-1"></div>
+          <div id="new-address-form-fields" class="an-fields an-fields--new"{% if addresses %} hidden{% endif %}>
+            <div class="an-fields__wide">
+              <label class="form-label" for="co-line1">{% trans "Address Line 1 (building, street)" %} <span class="an-req">*</span></label>
+              <input type="text" id="co-line1" name="guest_address_line1" class="form-control" autocomplete="address-line1">
+              <div id="error-guest_address_line1" class="an-field-error"></div>
             </div>
-            <div class="mb-3">
-              <label class="form-label small">{% trans "Address Line 2 (apartment, landmark — optional)" %}</label>
-              <input type="text" name="guest_address_line2" class="form-control form-control-sm" autocomplete="address-line2">
+            <div class="an-fields__wide">
+              <label class="form-label" for="co-line2">{% trans "Address Line 2 (apartment, landmark — optional)" %}</label>
+              <input type="text" id="co-line2" name="guest_address_line2" class="form-control" autocomplete="address-line2">
             </div>
-            <div class="row g-2 mb-3">
-              <div class="col-md-6">
-                <label class="form-label small">{% trans "City / Area" %} <span class="text-danger">*</span></label>
-                <input type="text" name="guest_city" class="form-control form-control-sm" autocomplete="address-level2">
-                <div id="error-guest_city" class="text-danger small mt-1"></div>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label small">{% trans "Emirate" %} <span class="text-danger">*</span></label>
-                <select name="guest_state" class="form-select form-select-sm">
-                  <option value="">{% trans "Select emirate" %}</option>
-                  {% for e in emirates %}<option value="{{ e }}"{% if e == delivery_emirate %} selected{% endif %}>{{ e }}</option>{% endfor %}
-                </select>
-                <div id="error-guest_state" class="text-danger small mt-1"></div>
-              </div>
+            <div>
+              <label class="form-label" for="co-city">{% trans "City / Area" %} <span class="an-req">*</span></label>
+              <input type="text" id="co-city" name="guest_city" class="form-control" autocomplete="address-level2">
+              <div id="error-guest_city" class="an-field-error"></div>
             </div>
-            <div class="mb-3">
-              <label class="form-label small">{% trans "PO Box (optional)" %}</label>
-              <input type="text" name="guest_pincode" class="form-control form-control-sm" maxlength="20">
-              <div id="error-guest_pincode" class="text-danger small mt-1"></div>
+            <div>
+              <label class="form-label" for="co-state">{% trans "Emirate" %} <span class="an-req">*</span></label>
+              <select id="co-state" name="guest_state" class="form-select">
+                <option value="">{% trans "Select emirate" %}</option>
+                {% for e in emirates %}<option value="{{ e }}"{% if e == delivery_emirate %} selected{% endif %}>{{ e }}</option>{% endfor %}
+              </select>
+              <div id="error-guest_state" class="an-field-error"></div>
+            </div>
+            <div class="an-fields__wide">
+              <label class="form-label" for="co-pobox">{% trans "PO Box (optional)" %}</label>
+              <input type="text" id="co-pobox" name="guest_pincode" class="form-control" maxlength="20">
+              <div id="error-guest_pincode" class="an-field-error"></div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="checkout-step">
-          <h2><span class="an-step-no">3</span>{% trans "Delivery" %}</h2>
-          <p class="small text-muted mb-2">{% trans "Each store delivers its own items, so your order may arrive in separate deliveries. Delivery charges are set by each store." %}</p>
-          <ul class="an-delivery-list">
+        <section class="an-sec" aria-labelledby="sec-delivery">
+          <h2 class="an-sec__head" id="sec-delivery"><span class="an-sec__no">3</span>{% trans "Delivery" %}</h2>
+          <p class="an-sec__hint">{% trans "Each store delivers its own items, so your order may arrive in separate deliveries. Delivery charges are set by each store." %}</p>
+          <ul class="an-delivery">
             {% for vq in quote.vendors %}
-            <li><span>{{ vq.vendor.store_name }}</span><span>{% if vq.delivery_gross == 0 %}<span class="an-chip an-chip--ok">{% trans "Free" %}</span>{% else %}{{ display_currency.symbol|default:"AED" }} {{ vq.delivery_gross }}{% endif %}</span></li>
+            <li>
+              <svg aria-hidden="true"><use href="#i-truck"/></svg>
+              <span class="an-delivery__name">{{ vq.vendor.store_name }}<small>{% trans "Ships separately" %}</small></span>
+              <span class="an-delivery__fee">{% if vq.delivery_gross == 0 %}<span class="an-chip an-chip--ok">{% trans "Free" %}</span>{% else %}{{ display_currency.symbol|default:"AED" }} {{ vq.delivery_gross }}{% endif %}</span>
+            </li>
             {% endfor %}
           </ul>
-        </div>
+        </section>
 
-        <div class="checkout-step">
-          <h2><span class="an-step-no">4</span>{% trans "Payment Method" %}</h2>
+        <section class="an-sec" aria-labelledby="sec-payment">
+          <h2 class="an-sec__head" id="sec-payment"><span class="an-sec__no">4</span>{% trans "Payment Method" %}</h2>
           {% for key, adapter in payment_gateways.items %}
-          <div class="an-choice">
-            <input class="form-check-input" type="radio" name="gateway_key" value="{{ key }}" id="gw-{{ key }}" {% if selected_gateway_key == key %}checked{% endif %}>
-            <label class="an-choice__body" for="gw-{{ key }}"><strong>{{ adapter.display_name }}</strong>
-              {% if key == 'cod' %}<span>{% trans "Pay in cash when your order arrives" %}</span>{% endif %}</label>
+          <div class="an-choice an-choice--pay">
+            <input type="radio" name="gateway_key" value="{{ key }}" id="gw-{{ key }}" {% if selected_gateway_key == key %}checked{% endif %}>
+            <label class="an-choice__body" for="gw-{{ key }}">
+              <span class="an-choice__title"><svg aria-hidden="true"><use href="#i-cash"/></svg>{{ adapter.display_name }}</span>
+              {% if key == 'cod' %}<span class="an-choice__text">{% trans "Pay in cash when your order arrives" %}</span>{% endif %}
+            </label>
           </div>
           {% empty %}
-          <div class="alert alert-warning small mb-0">{% trans "No payment method is currently available. Please contact us." %}</div>
+          <div class="alert alert-warning" role="alert">{% trans "No payment method is currently available. Please contact us." %}</div>
           {% endfor %}
-          <div id="error-gateway_key" class="text-danger small mt-1"></div>
-        </div>
+          <div id="error-gateway_key" class="an-field-error"></div>
 
-        <div class="checkout-step">
-          <div class="form-check">
+          <div class="an-terms">
             <input class="form-check-input" type="checkbox" name="accept_terms" id="accept-terms" value="1" required>
-            <label class="form-check-label small" for="accept-terms">
+            <label for="accept-terms">
               {% blocktrans %}I understand that every product in this order is sold and delivered by its vendor, and that each vendor is solely responsible for delivering its products and for the delivery details shown at checkout. I have read and accept the{% endblocktrans %}
               <a href="{% url 'core:terms-of-service' %}" target="_blank" rel="noopener">{% trans "Terms &amp; Conditions" %}</a>.
             </label>
           </div>
-          <div id="error-accept_terms" class="text-danger small mt-1"></div>
-        </div>
+          <div id="error-accept_terms" class="an-field-error"></div>
+        </section>
       </form>
-      <div id="checkout-result" class="mt-3"></div>
+      <div id="checkout-result"></div>
     </div>
 
-    <div class="col-lg-5">
-      <div class="checkout-step sticky-top" style="top: 100px;" id="order-summary-container">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h2 class="mb-0">{% trans "Order Summary" %}</h2>
-          <a href="{% url 'cart:page' %}" class="text-decoration-none small text-annoor fw-semibold">{% trans "Edit Cart" %}</a>
+    <aside class="an-flow__aside">
+      <div class="an-panel an-sum an-sum--sticky" id="order-summary-container">
+        <div class="an-sum__headrow">
+          <h2 class="an-sum__title">{% trans "Order Summary" %} <small>({{ summary.lines|length }})</small></h2>
+          <a href="{% url 'cart:page' %}" class="an-link-all">{% trans "Edit Cart" %}</a>
         </div>
 
-        {% include "checkout/partials/coupon_box.html" with next="checkout" %}
-
         {% for vq in quote.vendors %}
-        <div class="an-vendor-sum">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <a href="{{ vq.vendor.get_absolute_url }}" class="fw-semibold small text-decoration-none">{{ vq.vendor.store_name }}</a>
-            <span class="badge bg-light text-dark border">{% trans "Ships separately" %}</span>
+        <div class="an-vsum">
+          <div class="an-vsum__head">
+            <a href="{{ vq.vendor.get_absolute_url }}"><svg aria-hidden="true"><use href="#i-store"/></svg>{{ vq.vendor.store_name }}</a>
+            <span class="an-chip">{{ vq.lines|length }}</span>
           </div>
           {% for ql in vq.lines %}
-          <div class="d-flex justify-content-between py-1 small gap-2">
-            <span class="text-truncate">{{ ql.product.name }}{% if ql.variant %} <span class="text-muted">({{ ql.variant.name }})</span>{% endif %} &times; {{ ql.quantity }}
-              <span class="d-block an-vendor-line">{% trans "Sold by" %} {{ vq.vendor.store_name }}{% if vq.vendor.place %} &middot; {{ vq.vendor.place }}{% endif %}</span></span>
-            <span class="flex-shrink-0">{{ display_currency.symbol|default:"AED" }} {{ ql.net }}</span>
+          <div class="an-vsum__item">
+            <div class="an-vsum__thumb">
+              {% with ql.product.primary_images|first as primary_image %}
+              {% if primary_image %}<img src="{{ primary_image.image.url }}" alt="" loading="lazy">{% else %}<img src="{% static 'img/product-placeholder.svg' %}" alt="" loading="lazy">{% endif %}
+              {% endwith %}
+            </div>
+            <div class="an-vsum__info">
+              <span class="an-vsum__name">{{ ql.product.name }}</span>
+              {% if ql.variant %}<span class="an-vsum__variant">{{ ql.variant.name }}</span>{% endif %}
+              <span class="an-vendor-line">{% trans "Sold by" %} {{ vq.vendor.store_name }}{% if vq.vendor.place %} &middot; {{ vq.vendor.place }}{% endif %}</span>
+              <span class="an-vsum__price">{{ display_currency.symbol|default:"AED" }} {{ ql.net }}</span>
+            </div>
+            <span class="an-vsum__qty">{% trans "Qty" %}: {{ ql.quantity }}</span>
           </div>
           {% endfor %}
-          <div class="d-flex justify-content-between small text-muted border-top mt-1 pt-1">
-            <span>{% trans "Delivery" %}</span>
-            <span>{% if vq.delivery_gross == 0 %}{% trans "Free" %}{% else %}{{ vq.delivery_net }}{% endif %}</span>
-          </div>
-          {% if vq.discount %}<div class="d-flex justify-content-between small an-discount-row"><span>{% trans "Coupon" %} {{ vq.coupon.code }}</span><span>&minus; {{ vq.discount }}</span></div>{% endif %}
-          <div class="d-flex justify-content-between small text-muted">
-            <span>{% trans "VAT" %}{% if vq.vat_rate %} ({{ vq.vat_rate|floatformat:0 }}%){% endif %}</span><span>{{ vq.vat_amount }}</span>
-          </div>
-          <div class="d-flex justify-content-between small fw-semibold"><span>{% trans "Vendor total" %}</span><span>{{ vq.total }}</span></div>
+          <dl class="an-sum__rows an-sum__rows--tight">
+            <div class="an-sum__row"><dt>{% trans "Delivery" %}</dt><dd>{% if vq.delivery_gross == 0 %}{% trans "Free" %}{% else %}{{ vq.delivery_net }}{% endif %}</dd></div>
+            {% if vq.discount %}<div class="an-sum__row an-discount-row"><dt>{% trans "Coupon" %} {{ vq.coupon.code }}</dt><dd>&minus; {{ vq.discount }}</dd></div>{% endif %}
+            <div class="an-sum__row"><dt>{% trans "VAT" %}{% if vq.vat_rate %} ({{ vq.vat_rate|floatformat:0 }}%){% endif %}</dt><dd>{{ vq.vat_amount }}</dd></div>
+            <div class="an-sum__row an-sum__row--strong"><dt>{% trans "Vendor total" %}</dt><dd>{{ vq.total }}</dd></div>
+          </dl>
         </div>
         {% endfor %}
 
-        <div class="d-flex justify-content-between small py-1"><span>{% trans "Products (excl. VAT)" %}</span><span>AED {{ summary.subtotal }}</span></div>
-        {% if summary.discount_total %}<div class="d-flex justify-content-between small py-1 an-discount-row"><span>{% trans "Coupon discount (incl. VAT)" %}</span><span>&minus; AED {{ summary.discount_total }}</span></div>{% endif %}
-        <div class="d-flex justify-content-between small py-1"><span>{% trans "Delivery (excl. VAT)" %}</span><span>AED {{ summary.delivery_charge }}</span></div>
-        <div class="d-flex justify-content-between small py-1"><span>{% trans "VAT" %}</span><span>AED {{ summary.vat_total }}</span></div>
-        <div class="d-flex justify-content-between fw-semibold mt-2 pt-2 border-top">
-          <span>{% trans "Total payable" %}</span><span class="text-annoor">AED {{ summary.grand_total }}</span>
-        </div>
-        <p class="small text-muted mb-0">{% trans "VAT is included in the total above." %}</p>
+        {% include "checkout/partials/coupon_box.html" with next="checkout" %}
+
+        <dl class="an-sum__rows">
+          <div class="an-sum__row"><dt>{% trans "Products (excl. VAT)" %}</dt><dd>AED {{ summary.subtotal }}</dd></div>
+          {% if summary.discount_total %}<div class="an-sum__row an-discount-row"><dt>{% trans "Coupon discount (incl. VAT)" %}</dt><dd>&minus; AED {{ summary.discount_total }}</dd></div>{% endif %}
+          <div class="an-sum__row"><dt>{% trans "Delivery (excl. VAT)" %}</dt><dd>AED {{ summary.delivery_charge }}</dd></div>
+          <div class="an-sum__row"><dt>{% trans "VAT" %}</dt><dd>AED {{ summary.vat_total }}</dd></div>
+          <div class="an-sum__row an-sum__row--total"><dt>{% trans "Total payable" %}</dt><dd>AED {{ summary.grand_total }}</dd></div>
+        </dl>
+        <p class="an-sum__note">{% trans "VAT is included in the total above." %}</p>
 
         {% if summary.has_stock_issues %}
-        <button type="button" class="btn btn-annoor w-100 py-2 mt-3" disabled>{% trans "Place Order" %}</button>
-        <div class="text-danger small mt-2 text-center">{% trans "Some items are out of stock or unavailable. Please edit your cart." %}</div>
+        <button type="button" class="btn btn-annoor an-sum__cta" disabled>{% trans "Place Order" %}</button>
+        <p class="an-sum__error">{% trans "Some items are out of stock or unavailable. Please edit your cart." %}</p>
         {% elif not reservation_active %}
-        <button type="button" class="btn btn-annoor w-100 py-2 mt-3" disabled>{% trans "Place Order" %}</button>
+        <button type="button" class="btn btn-annoor an-sum__cta" disabled>{% trans "Place Order" %}</button>
         {% else %}
-        <button type="submit" form="checkout-form" id="place-order-btn" data-place-order class="btn btn-annoor w-100 py-2 mt-3 d-none d-lg-block">{% trans "Place Order (Cash on Delivery)" %}</button>
-        <div id="checkout-result-summary" class="mt-2"></div>
+        <button type="submit" form="checkout-form" id="place-order-btn" data-place-order class="btn btn-annoor an-sum__cta an-sum__cta--desktop"><svg aria-hidden="true"><use href="#i-lock"/></svg>{% trans "Place Order (Cash on Delivery)" %}</button>
+        <div id="checkout-result-summary"></div>
         {% endif %}
       </div>
-    </div>
+    </aside>
   </div>
   {% endif %}
 </div>
 
 {# Mobile: fixed place-order bar (the bottom navigation is hidden on this page) #}
 {% if summary.lines and reservation_active and not summary.has_stock_issues %}
-<div class="an-checkout-bar d-lg-none">
+<div class="an-checkout-bar">
   <div><small>{% trans "Total payable" %}</small><strong>AED {{ summary.grand_total }}</strong></div>
   <button type="submit" form="checkout-form" data-place-order class="btn btn-annoor">{% trans "Place Order (COD)" %}</button>
 </div>
 {% endif %}
 
-<div id="order-processing-overlay" class="d-none position-fixed top-0 start-0 w-100 h-100 bg-white" style="z-index: 9999; opacity: 0.95;">
-  <div class="d-flex flex-column justify-content-center align-items-center h-100">
-    <div class="spinner-border text-success mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
-    <h4 class="fw-bold text-dark">{% trans "Confirming your order…" %}</h4>
+<div id="order-processing-overlay" class="an-overlay d-none" role="status">
+  <div class="an-overlay__box">
+    <div class="spinner-border" aria-hidden="true"></div>
+    <strong>{% trans "Confirming your order…" %}</strong>
   </div>
 </div>
 
@@ -251,7 +264,7 @@
     radios.forEach(function (r) {
       r.addEventListener('change', function () {
         var isNew = document.getElementById('addr-new') && document.getElementById('addr-new').checked;
-        newFields.style.display = isNew ? 'block' : 'none';
+        newFields.hidden = !isNew;
       });
     });
 
@@ -276,8 +289,7 @@
         var m = String(Math.floor(left / 60)).padStart(2, '0');
         var s = String(left % 60).padStart(2, '0');
         out.textContent = m + ':' + s;
-        banner.classList.toggle('alert-danger', left <= 60);
-        banner.classList.toggle('alert-info', left > 60);
+        banner.classList.toggle('is-urgent', left <= 60);
         if (left === 0) {
           clearInterval(timer);
           btns.forEach(function (b) { b.disabled = true; });

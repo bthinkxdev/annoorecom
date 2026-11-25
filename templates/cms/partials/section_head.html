@@ -1,0 +1,8 @@
+{% load i18n %}{# Section heading row. Needs: sid (section id), title; optional: subtitle, url, link_label (default "View All"). #}
+<div class="an-section__head">
+  <div class="an-section__titles">
+    <h2 id="an-sec-{{ sid }}-title">{% trans title %}</h2>
+    {% if subtitle %}<p class="an-section__sub">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if url %}<a class="an-link-all" href="{{ url }}">{% if link_label %}{{ link_label }}{% else %}{% trans "View All" %}{% endif %} <svg width="13" height="13" class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>{% endif %}
+</div>

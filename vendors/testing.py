@@ -31,6 +31,8 @@ def make_vendor(*, slug: str | None = None, status: str = "active", approval_mod
         approval_mode=approval_mode,
         store_name=slug.replace("-", " ").title(),
         slug=slug,
+        commission_type="percent",
+        commission_rate=Decimal("10"),
         delivery_charge=Decimal("10.00"),
         charges_vat=True,
         prices_include_vat=True,
@@ -97,14 +99,26 @@ def make_cart(items, *, profile=None, session_key=None):
     return cart
 
 
-def place_cod_order(cart, *, key=None, profile=None, address=None):
-    """Create a checkout session for ``cart`` and place a COD order (no notifications)."""
+def place_cod_order(cart, *, key=None, profile=None, address=None, contact=None):
+    """Create a checkout session for ``cart`` and place a COD order (no notifications).
+
+    ``address`` is a saved ``accounts.Address``; ``contact`` is a dict keyed like ``DELIVERY_CONTACT_FIELDS``
+    (name, email, phone, line1, city, state ...) for guests or one-off deliveries.
+    """
     from unittest.mock import patch
 
     from checkout.services import create_checkout_session, place_order, start_checkout_reservation
 
     _counter["n"] += 1
     session = create_checkout_session(cart=cart, customer_profile=profile, session_key=cart.session_key or "")
+    if address is not None or contact:
+        from core.models import DELIVERY_CONTACT_FIELDS
+
+        for field, column in DELIVERY_CONTACT_FIELDS.items():
+            if contact and field in contact:
+                setattr(session, column, contact[field])
+        session.address = address
+        session.save()
     start_checkout_reservation(session=session)
     with patch("checkout.services._after_order_placed"):
         order = place_order(terms_accepted=True, checkout_session_id=session.pk,

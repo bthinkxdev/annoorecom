@@ -1,2 +1,2 @@
-{% if video.thumbnail %}<img src="{{ video.thumbnail.url }}" alt="" width="72" height="72" class="object-fit-cover" loading="lazy">{% endif %}
-<span class="an-pdp-vthumb__play" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+{% load i18n %}{% if video.thumbnail %}<img src="{{ video.thumbnail.url }}" alt="" width="72" height="72" loading="lazy">{% endif %}
+<span class="an-gal__play"><svg aria-hidden="true"><use href="#i-play"/></svg>{% trans "Video" %}</span>

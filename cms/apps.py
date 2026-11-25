@@ -22,26 +22,60 @@ class CmsConfig(AppConfig):
         post_migrate.connect(_seed_policies, sender=self, dispatch_uid="cms.seed_policies")
 
 
+# (type, active on a fresh install). Every section type is created so the admin can switch any on;
+# the ones off by default would duplicate another section or need curated content. Sections that
+# have nothing to show hide themselves, so a young marketplace still looks complete.
 DEFAULT_HOMEPAGE_SECTIONS = (
-    ("shop_by_category", "Shop by category", 10),
-    ("new_arrivals", "Latest from our stores", 20),
-    ("featured_products", "Featured products", 30),
-    ("best_sellers", "Best sellers", 40),
-    ("category_products", "Browse every category", 50),
-    ("reviews", "What customers say", 60),
-    ("newsletter", "Stay in the loop", 70),
+    ("hero_slider", True),
+    ("quick_navigation", True),
+    ("benefits", True),
+    ("shop_by_category", True),
+    ("shop_by_subcategory", False),
+    ("deals_featured_row", True),
+    ("todays_deals", False),
+    ("deals_under_50", False),
+    ("deals_under_100", False),
+    ("biggest_discounts", False),
+    ("best_sellers", True),
+    ("new_arrivals", False),
+    ("featured_products", False),
+    ("top_rated_products", True),
+    ("customer_favourites", True),
+    ("recently_viewed", True),
+    ("discover_tabs", True),
+    ("category_products", True),
+    ("featured_stores", False),
+    ("top_rated_stores", True),
+    ("new_stores", True),
+    ("local_stores", False),
+    ("popular_collections", True),
+    ("reviews", True),
+    ("marketing_features", False),
+    ("why_annoor", True),
+    ("become_vendor", False),
+    ("app_promo", True),
+    ("newsletter", False),
+    ("help_support", True),
 )
 
 
 def _seed_homepage(sender, **kwargs) -> None:
-    """Give a fresh install a working homepage layout. Does nothing once any section exists."""
+    """
+    Give a fresh install a complete Homepage Builder layout (one section of every type, in the
+    recommended order). An install still on the pre-builder layout (no section of any builder-era
+    type) is moved to it once; after that the admin's layout is never touched.
+    """
+    from cms.homepage_registry import REGISTRY
     from cms.models import HomepageSection
 
-    if HomepageSection.objects.exists():
+    builder_era = set(REGISTRY) - {"shop_by_category", "new_arrivals", "featured_products", "best_sellers", "category_products", "reviews", "newsletter"}
+    existing = set(HomepageSection.objects.values_list("section_type", flat=True))
+    if existing and existing & builder_era:
         return
+    HomepageSection.objects.all().delete()
     HomepageSection.objects.bulk_create(
-        HomepageSection(section_type=kind, title=title, display_order=order, is_active=True, config={})
-        for kind, title, order in DEFAULT_HOMEPAGE_SECTIONS
+        HomepageSection(section_type=kind, title="", display_order=(index + 1) * 10, is_active=active, config={})
+        for index, (kind, active) in enumerate(DEFAULT_HOMEPAGE_SECTIONS)
     )
 
 

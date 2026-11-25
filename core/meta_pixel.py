@@ -30,6 +30,8 @@ from django.db import transaction
 from django.http import HttpRequest
 from django.utils import timezone
 
+from core.net import client_ip
+
 logger = logging.getLogger(__name__)
 
 SESSION_QUEUE_KEY = "mpx_queue"
@@ -242,8 +244,7 @@ def pop_queued_events(request: HttpRequest) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------------- #
 
 def capture_tracking_context(request: HttpRequest, *, checkout_type: str) -> dict[str, str]:
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    ip = forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR", "")
+    ip = client_ip(request)
     return {
         "fbp": request.COOKIES.get("_fbp", ""),
         "fbc": request.COOKIES.get("_fbc", ""),

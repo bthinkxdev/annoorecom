@@ -1,0 +1,14 @@
+{% load i18n %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  <div class="an-band">
+    <div>
+      <h2 id="an-sec-{{ block.section.id }}-title">{% trans block.title %}</h2>
+      <ul>
+        <li><svg aria-hidden="true"><use href="#i-check-circle"/></svg>{% trans "Verified Vendors" %}</li>
+        <li><svg aria-hidden="true"><use href="#i-check-circle"/></svg>{% trans "Quality Products" %}</li>
+        <li><svg aria-hidden="true"><use href="#i-check-circle"/></svg>{% trans "Reliable Delivery" %}</li>
+      </ul>
+      <a href="{% url 'catalog:plp' %}" class="btn an-btn-gold btn-sm an-btn-pill">{% trans "Start Shopping" %} <svg width="12" height="12" class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+    </div>
+  </div>
+</section>

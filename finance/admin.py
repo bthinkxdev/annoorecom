@@ -4,13 +4,7 @@ from __future__ import annotations
 
 from django.contrib import admin
 
-from finance.models import CommissionEntry, CommissionRule, LedgerEntry, Settlement
-
-
-@admin.register(CommissionRule)
-class CommissionRuleAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "scope", "commission_type", "rate", "is_active")
-    list_filter = ("scope", "commission_type", "is_active")
+from finance.models import CommissionEntry, LedgerEntry, Settlement
 
 
 class _ReadOnly(admin.ModelAdmin):

@@ -14,5 +14,6 @@ urlpatterns = [
     path("fix-stock/", views.checkout_fix_stock_view, name="fix-stock"),
     path("coupon/apply/", views.coupon_apply_view, name="coupon-apply"),
     path("coupon/remove/", views.coupon_remove_view, name="coupon-remove"),
+    path("confirmation/", views.checkout_confirmation_latest_view, name="confirmation-latest"),
     path("confirmation/<str:reference>/", views.checkout_confirmation_view, name="confirmation"),
 ]

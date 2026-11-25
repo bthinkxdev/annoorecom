@@ -4,15 +4,15 @@
 {% block title %}{% trans "Verify OTP Code" %} | Annoor{% endblock %}
 
 {% block content %}
-<div class="container page-container an-auth">
+<div class="container an-auth">
   <div class="an-auth__card">
     <span class="an-auth__icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.5"/></svg>
     </span>
     <h1>{% trans "Verification Code" %}</h1>
     <p class="an-auth__lead">
-      {% trans "We've sent a 4-digit secure code to your email" %}<br>
-      <strong class="text-dark">{{ email }}</strong>
+      {% trans "We've sent a 6-digit secure code to your email" %}<br>
+      <strong>{{ email }}</strong>
     </p>
 
     {% if form.non_field_errors or form.otp_code.errors %}
@@ -24,7 +24,7 @@
     </div>
     {% endif %}
 
-    <form method="post" id="otp-verify-form" action="{% url 'accounts:verify-email-otp' %}?email={{ email|urlencode }}&purpose={{ purpose|urlencode }}{% if next %}&next={{ next|urlencode }}{% endif %}" class="an-form" novalidate>
+    <form method="post" id="otp-verify-form" action="{% url 'accounts:verify-email-otp' %}?email={{ email|urlencode }}{% if next %}&next={{ next|urlencode }}{% endif %}" class="an-form" novalidate>
       {% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
@@ -33,28 +33,30 @@
         {{ form.otp_code }}
       </div>
 
-      <div class="mb-4 text-center">
-        <label class="form-label mb-3" for="id_otp_code">{% trans "Enter 4-Digit Code" %}</label>
+      <div class="an-otp">
+        <label class="form-label" for="id_otp_code">{% trans "Enter 6-Digit Code" %}</label>
         <div class="otp-inputs-wrapper" dir="ltr">
           <input type="text" maxlength="1" class="otp-digit-field form-control" pattern="[0-9]" inputmode="numeric" autocomplete="off" aria-label="{% trans 'Digit 1' %}" />
           <input type="text" maxlength="1" class="otp-digit-field form-control" pattern="[0-9]" inputmode="numeric" autocomplete="off" aria-label="{% trans 'Digit 2' %}" />
           <input type="text" maxlength="1" class="otp-digit-field form-control" pattern="[0-9]" inputmode="numeric" autocomplete="off" aria-label="{% trans 'Digit 3' %}" />
           <input type="text" maxlength="1" class="otp-digit-field form-control" pattern="[0-9]" inputmode="numeric" autocomplete="off" aria-label="{% trans 'Digit 4' %}" />
+          <input type="text" maxlength="1" class="otp-digit-field form-control" pattern="[0-9]" inputmode="numeric" autocomplete="off" aria-label="{% trans 'Digit 5' %}" />
+          <input type="text" maxlength="1" class="otp-digit-field form-control" pattern="[0-9]" inputmode="numeric" autocomplete="off" aria-label="{% trans 'Digit 6' %}" />
         </div>
       </div>
 
-      <button type="submit" class="btn btn-annoor w-100 d-flex align-items-center justify-content-center gap-2">
+      <button type="submit" class="btn btn-annoor an-auth__submit">
         <span>{% trans "Verify & Proceed" %}</span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="an-flip" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
       </button>
     </form>
 
-    <div class="text-center mt-3">
-      <div id="resend-status-msg" class="alert alert-success d-none py-2 small mb-3" role="status"></div>
-      <div id="countdown-wrapper" class="small text-muted py-2">
-        {% trans "Resend code in" %} <strong id="timer-display" class="text-annoor">01:00</strong>
+    <div class="an-auth__resend-box">
+      <div id="resend-status-msg" class="alert alert-success d-none" role="status"></div>
+      <div id="countdown-wrapper" class="an-auth__timer">
+        {% trans "Resend code in" %} <strong id="timer-display" class="an-auth__timer-num">01:00</strong>
       </div>
-      <a href="javascript:void(0);" id="resend-btn" class="btn btn-link btn-resend-link small fw-bold text-decoration-none d-none">{% trans "Resend Code" %}</a>
+      <a href="javascript:void(0);" id="resend-btn" class="an-auth__resend d-none">{% trans "Resend Code" %}</a>
     </div>
   </div>
 </div>
@@ -106,10 +108,7 @@
           "Accept": "application/json",
           "X-CSRFToken": "{{ csrf_token }}"
         },
-        body: JSON.stringify({
-          email: "{{ email|escapejs }}",
-          purpose: "{{ purpose|default:'login'|escapejs }}"
-        })
+        body: JSON.stringify({})
       })
       .then(function(response) {
         return response.json().then(function(data) {
@@ -122,7 +121,7 @@
 
         if (result.ok && result.data.success) {
           if (resendStatusMsg) {
-            resendStatusMsg.className = 'alert alert-success py-2 small mb-3';
+            resendStatusMsg.className = 'alert alert-success';
             resendStatusMsg.textContent = result.data.message || '{% trans "A new verification code has been sent to your email." %}';
             resendStatusMsg.classList.remove('d-none');
             setTimeout(function() { resendStatusMsg.classList.add('d-none'); }, 5000);
@@ -130,7 +129,7 @@
           startTimer();
         } else {
           if (resendStatusMsg) {
-            resendStatusMsg.className = 'alert alert-danger py-2 small mb-3';
+            resendStatusMsg.className = 'alert alert-danger';
             resendStatusMsg.textContent = result.data.message || '{% trans "Failed to resend code. Please try again." %}';
             resendStatusMsg.classList.remove('d-none');
           }
@@ -140,7 +139,7 @@
         resendBtn.style.pointerEvents = 'auto';
         resendBtn.textContent = '{% trans "Resend Code" %}';
         if (resendStatusMsg) {
-          resendStatusMsg.className = 'alert alert-danger py-2 small mb-3';
+          resendStatusMsg.className = 'alert alert-danger';
           resendStatusMsg.textContent = '{% trans "An error occurred. Please try again." %}';
           resendStatusMsg.classList.remove('d-none');
         }
@@ -156,7 +155,7 @@
     }
 
     if (hiddenOtpInput && hiddenOtpInput.value) {
-      var val = hiddenOtpInput.value.trim().substring(0, 4);
+      var val = hiddenOtpInput.value.trim().substring(0, 6);
       for (var i = 0; i < val.length; i++) {
         if (digitFields[i]) {
           digitFields[i].value = val[i];
@@ -218,7 +217,7 @@
       field.addEventListener('paste', function(e) {
         e.preventDefault();
         var pasteData = (e.clipboardData || window.clipboardData).getData('text').trim();
-        var numericData = pasteData.replace(/[^0-9]/g, '').substring(0, 4);
+        var numericData = pasteData.replace(/[^0-9]/g, '').substring(0, 6);
         
         if (numericData.length > 0) {
           for (var i = 0; i < numericData.length; i++) {
@@ -229,8 +228,8 @@
           }
           updateHiddenInput();
           
-          if (numericData.length === 4) {
-            digitFields[3].focus();
+          if (numericData.length === 6) {
+            digitFields[5].focus();
           } else if (digitFields[numericData.length]) {
             digitFields[numericData.length].focus();
           }

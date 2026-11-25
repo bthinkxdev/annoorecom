@@ -164,6 +164,41 @@ def _recompute_parent(order: Order, *, actor: Optional[User], note: str = "") ->
     return new_status
 
 
+def _digits_tail(phone: str) -> str:
+    digits = "".join(ch for ch in (phone or "") if ch.isdigit())
+    return digits[-9:] if len(digits) >= 7 else ""
+
+
+def self_dealing_reasons(vendor_order: VendorOrder) -> list[str]:
+    """
+    Why this vendor order looks like the vendor buying from itself (empty list when it does not).
+
+    Compared: the buyer's account, email (alias-normalised) and phone against the vendor's own account,
+    contact emails and phone numbers. A flagged order cannot be marked DELIVERED by the vendor: staff must
+    confirm it, because a delivery confirmation credits the vendor's ledger.
+    """
+    from coupons.services import normalize_email_identity
+
+    vendor = vendor_order.vendor
+    order = vendor_order.order
+    profile = order.customer_profile
+    reasons: list[str] = []
+
+    if profile is not None and profile.user_id == vendor.user_id:
+        reasons.append("The buyer account is the vendor's own account.")
+
+    vendor_emails = {normalize_email_identity(e) for e in (vendor.user.email, vendor.store_email) if e}
+    buyer_emails = {normalize_email_identity(e) for e in (order.contact_email, profile.user.email if profile else "") if e}
+    if vendor_emails & buyer_emails:
+        reasons.append("The buyer email matches the vendor's contact email.")
+
+    vendor_phones = {t for t in (_digits_tail(p) for p in (vendor.phone, vendor.store_phone, vendor.whatsapp_number)) if t}
+    buyer_phones = {t for t in (_digits_tail(p) for p in (order.contact_phone, profile.phone if profile else "")) if t}
+    if vendor_phones & buyer_phones:
+        reasons.append("The buyer phone number matches the vendor's phone number.")
+    return reasons
+
+
 @transaction.atomic
 def transition_vendor_order(
     *,
@@ -206,6 +241,21 @@ def transition_vendor_order(
             raise InvalidOrderStatusTransitionError(
                 f"Cannot move {vendor_order.reference} from {old_status} to {new_status}."
             )
+
+    if (
+        new_status == OrderStatus.DELIVERED
+        and actor is not None
+        and actor.pk == vendor_order.vendor.user_id
+        and (reasons := self_dealing_reasons(vendor_order))
+    ):
+        audit.record(
+            category="order", action="vendor_order.self_dealing_blocked", obj=vendor_order, actor=actor,
+            changes={"reasons": reasons, "order": vendor_order.order.order_number},
+        )
+        raise InvalidOrderStatusTransitionError(
+            f"{vendor_order.reference} is flagged for staff review ({' '.join(reasons)}) "
+            "and can only be marked delivered by marketplace staff."
+        )
 
     now = timezone.now()
     vendor_order.status = new_status

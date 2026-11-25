@@ -12,6 +12,7 @@ Flow:
 
 from __future__ import annotations
 
+import secrets
 from datetime import date
 from typing import Any, Optional
 
@@ -48,10 +49,13 @@ def create_checkout_session(
     source: str = OrderSource.MARKETPLACE,
     source_vendor=None,
 ) -> CheckoutSession:
-    """Start or return the draft checkout session for a cart."""
+    """Start or return the draft checkout session for a cart (it carries a server-generated, unguessable placement key)."""
     existing = CheckoutSession.objects.filter(cart=cart, status=CheckoutSessionStatus.DRAFT).first()
     if existing:
         changed = []
+        if not existing.idempotency_key:
+            existing.idempotency_key = secrets.token_urlsafe(24)
+            changed.append("idempotency_key")
         if existing.source != source:
             existing.source = source
             changed.append("source")
@@ -67,6 +71,7 @@ def create_checkout_session(
         session_key=session_key,
         source=source,
         source_vendor=source_vendor,
+        idempotency_key=secrets.token_urlsafe(24),
     )
 
 
@@ -153,8 +158,9 @@ def place_order(
     """
     Atomically place a multi-vendor order from a checkout session.
 
-    Idempotent: calling twice with the same ``idempotency_key`` (or twice for the same
-    session) returns the existing order — never a duplicate, never a second stock deduction.
+    Idempotent per checkout session: placing the same session twice returns ITS order — never a duplicate,
+    never a second stock deduction. ``idempotency_key`` must be server-generated (``CheckoutSession.idempotency_key``);
+    it is never used to look up an order that does not belong to this session.
 
     Raises:
         CheckoutSessionError: session missing / not draft / empty cart.
@@ -171,9 +177,6 @@ def place_order(
 
     if session.order_id:
         return session.order
-    existing = Order.objects.filter(idempotency_key=idempotency_key).first()
-    if existing:
-        return existing
     if session.status != CheckoutSessionStatus.DRAFT:
         raise CheckoutSessionError("Checkout session is not in draft status.")
 
@@ -241,8 +244,8 @@ def place_order(
                 terms_accepted_at=now,
                 **_delivery_columns(session),
             )
-    except IntegrityError:
-        return Order.objects.get(idempotency_key=idempotency_key)
+    except IntegrityError as exc:
+        raise CheckoutSessionError("This order could not be placed. Please refresh the page and try again.") from exc
 
     from finance.services import create_commission_entries
 

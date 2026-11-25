@@ -1,0 +1,16 @@
+{% load i18n %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  {% include "cms/partials/section_head.html" with sid=block.section.id title=block.title subtitle=block.subtitle url=block.view_all_url %}
+  <div class="an-collections">
+    {% for c in block.collections %}
+    <a class="an-collection" href="{% url 'vendors:store-collection' slug=c.vendor.slug collection_slug=c.slug %}">
+      <span class="an-collection__art">{% if c.image %}<img src="{{ c.image.url }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">{{ c.name|slice:":1"|upper }}</span>{% endif %}</span>
+      <span class="an-collection__body">
+        <strong>{{ c.name }}</strong>
+        <small>{{ c.vendor.store_name }}</small>
+        <em>{% blocktrans count n=c.product_count %}{{ n }} product{% plural %}{{ n }} products{% endblocktrans %}</em>
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+</section>

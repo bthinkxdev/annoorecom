@@ -15,7 +15,6 @@ urlpatterns = [
     path("resend-email-otp/", views.resend_email_otp_view, name="resend-email-otp"),
     path("logout/", views.email_logout_view, name="logout"),
     path("login/google/", views.google_login_view, name="login-google"),
-    path("guest-checkout/", views.guest_checkout_view, name="guest-checkout"),
     path("password/forgot/", views.forgot_password_view, name="forgot-password"),
     path("password/reset/", views.reset_password_view, name="reset-password"),
     path("dashboard/", views.dashboard_view, name="dashboard"),

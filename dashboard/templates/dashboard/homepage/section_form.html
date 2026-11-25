@@ -1,0 +1,144 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title|capfirst }}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'dashboard:homepagesection-list' %}" class="small"><i class="ti ti-arrow-left"></i> Homepage builder</a>{% endblock %}
+{% block content %}
+{% if spec.description %}<p class="text-secondary small">{{ spec.description }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card" novalidate><div class="card-body">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label" for="{{ form.title.id_for_label }}">Title</label>{{ form.title }}
+      <div class="form-text">Leave blank to use &ldquo;{{ spec.default_title|default:spec.label }}&rdquo;.</div>
+      {% for e in form.title.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="{{ form.subtitle.id_for_label }}">Subtitle</label>{{ form.subtitle }}
+      {% for e in form.subtitle.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="{{ form.starts_at.id_for_label }}">Show from</label>{{ form.starts_at }}
+      {% for e in form.starts_at.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="{{ form.ends_at.id_for_label }}">Show until</label>{{ form.ends_at }}
+      {% for e in form.ends_at.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="{{ form.view_all_url.id_for_label }}">&ldquo;View all&rdquo; link</label>{{ form.view_all_url }}
+      <div class="form-text">A site path such as /shop/?deals=1 or a full https:// address. Blank uses the default.</div>
+      {% for e in form.view_all_url.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6 d-flex flex-column justify-content-end gap-2">
+      <div class="form-check">{{ form.is_active }}<label class="form-check-label" for="{{ form.is_active.id_for_label }}">Enabled (shown on the homepage)</label></div>
+      <div class="form-check">{{ form.dedupe }}<label class="form-check-label" for="{{ form.dedupe.id_for_label }}">Skip products already shown in sections above</label></div>
+    </div>
+
+    {% if "layout" in form.fields %}
+    <div class="col-md-4"><label class="form-label" for="{{ form.layout.id_for_label }}">Layout</label>{{ form.layout }}
+      {% for e in form.layout.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+    {% if "item_limit" in form.fields %}
+    <div class="col-md-4"><label class="form-label" for="{{ form.item_limit.id_for_label }}">Items to show</label>{{ form.item_limit }}
+      <div class="form-text">{{ form.item_limit.help_text }}</div>
+      {% for e in form.item_limit.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+    {% if "rule" in form.fields %}
+    <div class="col-md-4"><label class="form-label" for="{{ form.rule.id_for_label }}">Automatic selection rule</label>{{ form.rule }}
+      <div class="form-text">{{ form.rule.help_text }}</div>
+      {% for e in form.rule.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+
+    {% if "categories" in form.fields %}
+    <div class="col-md-6"><label class="form-label" for="{{ form.categories.id_for_label }}">Categories</label>{{ form.categories }}
+      <div class="form-text">Hold Ctrl (Cmd on Mac) to select several. Leave empty for the section default.</div>
+      {% for e in form.categories.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+    {% if "vendors" in form.fields %}
+    <div class="col-md-6"><label class="form-label" for="{{ form.vendors.id_for_label }}">Stores</label>{{ form.vendors }}
+      <div class="form-text">Only stores listed on the marketplace. Leave empty for the section default.</div>
+      {% for e in form.vendors.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+
+    {% if "products" in form.fields %}
+    <div class="col-12">
+      <label class="form-label" for="hp-product-q">Hand-picked products</label>
+      <div class="form-text mb-2">{{ form.products.help_text }}</div>
+      <div id="hp-chips" class="d-flex flex-wrap gap-2 mb-2">
+        {% for p in selected_products %}
+        <span class="badge text-bg-light border d-inline-flex align-items-center gap-1 py-2" data-product="{{ p.pk }}">
+          <span class="hp-chip-name">{{ p.name }}</span>
+          <input type="hidden" name="products" value="{{ p.pk }}">
+          <button type="button" class="btn-close btn-sm hp-chip-remove" aria-label="Remove {{ p.name }}"></button>
+        </span>
+        {% endfor %}
+      </div>
+      <input type="search" id="hp-product-q" name="q" class="form-control" placeholder="Search marketplace products by name or SKU" autocomplete="off"
+             hx-get="{% url 'dashboard:homepagesection-product-search' %}" hx-trigger="input changed delay:300ms, search" hx-target="#hp-results">
+      <div id="hp-results" class="mt-2"></div>
+      {% for e in form.products.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if "desktop_banner" in form.fields %}
+    <div class="col-md-6"><label class="form-label" for="{{ form.desktop_banner.id_for_label }}">Desktop banner</label>
+      {% if section.desktop_banner %}<img src="{{ section.desktop_banner.url }}" alt="Current desktop banner" class="img-fluid rounded border mb-2 d-block" style="max-height:140px">{% endif %}
+      {{ form.desktop_banner }}<div class="form-text">JPEG, PNG or WebP, up to 3 MB.</div>
+      {% for e in form.desktop_banner.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    <div class="col-md-6"><label class="form-label" for="{{ form.mobile_banner.id_for_label }}">Mobile banner</label>
+      {% if section.mobile_banner %}<img src="{{ section.mobile_banner.url }}" alt="Current mobile banner" class="img-fluid rounded border mb-2 d-block" style="max-height:140px">{% endif %}
+      {{ form.mobile_banner }}<div class="form-text">JPEG, PNG or WebP, up to 3 MB.</div>
+      {% for e in form.mobile_banner.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+
+    {% if "cards_text" in form.fields %}
+    <div class="col-12"><label class="form-label" for="{{ form.cards_text.id_for_label }}">Feature cards</label>{{ form.cards_text }}
+      <div class="form-text">{{ form.cards_text.help_text }}</div>
+      {% for e in form.cards_text.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+  </div>
+
+  <div class="mt-4"><button class="btn btn-primary">Save section</button> <a href="{% url 'dashboard:homepagesection-list' %}" class="btn btn-light">Cancel</a></div>
+</div></form>
+{% endblock %}
+{% block extra_js %}
+{% if "products" in form.fields %}
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@1.9.12/dist/htmx.min.js" integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2" crossorigin="anonymous"></script>
+<script>
+(function () {
+  var chips = document.getElementById("hp-chips");
+  var results = document.getElementById("hp-results");
+  if (!chips || !results) return;
+  function chosen() { return Array.prototype.map.call(chips.querySelectorAll("[data-product]"), function (c) { return c.dataset.product; }); }
+  function addChip(id, name) {
+    if (chosen().indexOf(id) !== -1) return;
+    var chip = document.createElement("span");
+    chip.className = "badge text-bg-light border d-inline-flex align-items-center gap-1 py-2";
+    chip.dataset.product = id;
+    var label = document.createElement("span"); label.className = "hp-chip-name"; label.textContent = name;
+    var input = document.createElement("input"); input.type = "hidden"; input.name = "products"; input.value = id;
+    var close = document.createElement("button"); close.type = "button"; close.className = "btn-close btn-sm hp-chip-remove"; close.setAttribute("aria-label", "Remove " + name);
+    chip.append(label, input, close);
+    chips.appendChild(chip);
+  }
+  function sync() {
+    var ids = chosen();
+    results.querySelectorAll(".hp-product-option").forEach(function (box) { box.checked = ids.indexOf(box.value) !== -1; });
+  }
+  chips.addEventListener("click", function (e) {
+    var btn = e.target.closest(".hp-chip-remove");
+    if (btn) { btn.closest("[data-product]").remove(); sync(); }
+  });
+  results.addEventListener("change", function (e) {
+    var box = e.target.closest(".hp-product-option");
+    if (!box) return;
+    if (box.checked) { addChip(box.value, box.dataset.name); }
+    else { var chip = chips.querySelector('[data-product="' + box.value + '"]'); if (chip) chip.remove(); }
+  });
+  document.body.addEventListener("htmx:afterSwap", sync);
+})();
+</script>
+{% endif %}
+{% endblock %}

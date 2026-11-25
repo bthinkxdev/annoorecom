@@ -15,14 +15,14 @@
 <div class="alert alert-warning">{{ error_message }}</div>
 {% else %}
 {% if dashboard.unread_notification_count %}
-<a class="an-card an-stat mb-3" href="{% url 'notifications:list' %}">
+<a class="an-panel an-stat mb-3" href="{% url 'notifications:list' %}">
   <strong>{{ dashboard.unread_notification_count }}</strong><span>{% trans "Unread notifications" %}</span>
 </a>
 {% endif %}
 
 <div class="an-detail-grid">
-  <section class="an-card" aria-labelledby="recent-orders-h">
-    <div class="an-card__head">
+  <section class="an-panel" aria-labelledby="recent-orders-h">
+    <div class="an-panel__head">
       <h2 id="recent-orders-h">{% trans "Recent orders" %}</h2>
       {% if dashboard.recent_orders %}<a href="{% url 'orders:list' %}" class="small fw-semibold text-annoor">{% trans "View all orders" %}</a>{% endif %}
     </div>
@@ -31,7 +31,7 @@
       {% for order in dashboard.recent_orders %}
       <li class="an-note">
         <div class="an-note__main">
-          <a href="{% url 'orders:detail' order_id=order.pk %}" class="an-order__no text-decoration-none">#{{ order.order_number }}</a>
+          <a href="{% url 'orders:detail' order_id=order.pk %}" class="an-order__no text-decoration-none">{{ order.order_number }}</a>
           <div class="an-note__time">{{ order.created_at|date:"d M Y" }} &middot; {% money_label order.total_amount order.currency %}</div>
         </div>
         <span class="an-status an-status--{{ order.order_status }}">{{ order.get_order_status_display|default:order.order_status }}</span>
@@ -39,19 +39,19 @@
       {% endfor %}
     </ul>
     {% else %}
-    <div class="an-card__body text-center">
+    <div class="an-panel__body text-center">
       <p class="text-muted mb-3">{% trans "No orders yet." %}</p>
       <a href="{% url 'catalog:plp' %}" class="btn btn-annoor">{% trans "Start shopping" %}</a>
     </div>
     {% endif %}
   </section>
 
-  <section class="an-card" aria-labelledby="profile-h">
-    <div class="an-card__head">
+  <section class="an-panel" aria-labelledby="profile-h">
+    <div class="an-panel__head">
       <h2 id="profile-h">{% trans "Profile" %}</h2>
       <a href="{% url 'accounts:edit-profile' %}" class="small fw-semibold text-annoor">{% trans "Edit" %}</a>
     </div>
-    <div class="an-card__body">
+    <div class="an-panel__body">
       <dl class="an-kv">
         <dt>{% trans "Name" %}</dt><dd>{{ request.user.get_full_name|default:"—" }}</dd>
       </dl>

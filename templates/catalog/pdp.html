@@ -7,277 +7,211 @@
 {% endblock %}
 
 {% block content %}
-<div class="container page-container product-detail jm-page jm-pdp an-pdp" data-product-id="{{ product.pk }}">
-  <nav aria-label="breadcrumb" class="jm-breadcrumb mb-2 mb-md-3">
-    <ol class="breadcrumb small mb-0">
+<div class="container an-pdp" data-product-id="{{ product.pk }}">
+  <nav aria-label="breadcrumb" class="an-pdp__crumbs">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% if store %}{{ store.get_absolute_url }}{% else %}{% url 'cms:homepage' %}{% endif %}">{% trans "Home" %}</a></li>
       <li class="breadcrumb-item"><a href="{% url 'catalog:plp' %}">{% trans "Shop" %}</a></li>
       <li class="breadcrumb-item"><a href="{% url 'catalog:plp-category' category_slug=product.category.slug %}">{{ product.category.name }}</a></li>
-      <li class="breadcrumb-item active d-none d-md-inline" aria-current="page">{{ product.name|truncatechars:40 }}</li>
+      <li class="breadcrumb-item active" aria-current="page">{{ product.name|truncatechars:40 }}</li>
     </ol>
   </nav>
+  <a class="an-pdp__back" href="{% url 'catalog:plp-category' category_slug=product.category.slug %}"><svg aria-hidden="true"><use href="#i-arrow-right"/></svg>{{ product.category.name }}</a>
 
-  <div class="row g-3 g-lg-5 jm-pdp__hero">
-    <div class="col-lg-6">
+  <div class="an-pdp__top">
+    <div class="an-pdp__gallery">
       {% include "catalog/partials/pdp_gallery.html" %}
     </div>
 
-    <div class="col-lg-6 jm-pdp-buybox pdp-info">
-      <p class="jm-pdp-buybox__meta pdp-meta">
-        {{ product.category.name }}{% if product.brand %} &middot; <span class="an-pdp-brand">{{ product.brand.name }}</span>{% endif %}
+    <div class="an-pdp__buy pdp-info">
+      <p class="an-pdp__brand">
+        {% if product.brand %}<span class="an-pdp-brand">{% if product.brand.logo %}<img src="{{ product.brand.logo.url }}" alt="" width="18" height="18">{% endif %}{{ product.brand.name }}</span>{% else %}<span class="an-pdp-brand">{{ product.category.name }}</span>{% endif %}
       </p>
-      <h1 class="jm-pdp-buybox__title">{{ product.name }}</h1>
+      <h1 class="an-pdp__title">{{ product.name }}</h1>
 
-      <p class="an-pdp-rating mb-2">
+      <p class="an-pdp-rating">
         {% if rating_breakdown.count %}
         <a href="#reviews" class="an-pdp-rating__link" data-pdp-open-tab="pdp-tab-reviews">
-          <span class="an-pdp-rating__badge">{{ rating_breakdown.average|floatformat:1 }} <span aria-hidden="true">&#9733;</span></span>
-          <span>{% blocktrans count counter=rating_breakdown.count %}{{ counter }} review{% plural %}{{ counter }} reviews{% endblocktrans %}</span>
+          <span class="an-stars" aria-hidden="true">{% for n in "12345" %}<svg class="{% if forloop.counter > rating_breakdown.average|floatformat:0|add:0 %}is-off{% endif %}"><use href="#i-star-fill"/></svg>{% endfor %}</span>
+          <strong>{{ rating_breakdown.average|floatformat:1 }}</strong>
+          <span>({% blocktrans count counter=rating_breakdown.count %}{{ counter }} review{% plural %}{{ counter }} reviews{% endblocktrans %})</span>
         </a>
         {% else %}
-        <span class="text-muted small">{% trans "No reviews yet" %}</span>
+        <span class="text-muted">{% trans "No reviews yet" %}</span>
         {% endif %}
       </p>
 
-      <div class="jm-pdp-buybox__price-row">
-        <div class="jm-pdp-buybox__price-group">
-          <p class="pdp-price jm-pdp-buybox__price" id="pdp-price">
-            <span id="pdp-price-value">{% money_label price_data.price display_currency %}</span>
-            <span class="was an-pdp-mrp" id="pdp-price-mrp" {% if price_data.has_mrp_discount != "true" %}style="display: none;"{% endif %}>{% if price_data.has_mrp_discount == "true" %}{% money_label price_data.mrp display_currency %}{% endif %}</span>
-            <span class="an-pdp-discount" id="pdp-discount" {% if not price_data.discount_percent %}hidden{% endif %}>{% if price_data.discount_percent %}-{{ price_data.discount_percent }}%{% endif %}</span>
-          </p>
-          {% if vendor.delivery_charge == 0 %}<span class="jm-free-delivery">{% trans "Free Delivery" %}</span>{% endif %}
-        </div>
-        <p class="jm-pdp-buybox__stock {% if not price_data.is_in_stock %}is-out{% elif price_data.stock_quantity <= price_data.low_stock_threshold %}is-low{% else %}is-in{% endif %}"
-          id="pdp-stock-text">
-          {% if not price_data.is_in_stock %}
-          {% trans "Out of stock" %}
-          {% elif price_data.stock_quantity <= price_data.low_stock_threshold %}
-          Only {{ price_data.stock_quantity }} left
-          {% else %}
-          {% trans "In stock" %}
-          {% endif %}
+      <div class="an-pdp-price">
+        <p class="an-pdp-price__now" id="pdp-price">
+          <span id="pdp-price-value">{% money_label price_data.price display_currency %}</span>
+          <span class="an-pdp-price__mrp" id="pdp-price-mrp" {% if price_data.has_mrp_discount != "true" %}hidden{% endif %}>{% if price_data.has_mrp_discount == "true" %}{% money_label price_data.mrp display_currency %}{% endif %}</span>
+          <span class="an-pdp-price__save" id="pdp-discount" data-pdp-discount {% if not price_data.discount_percent %}hidden{% endif %}>{% if price_data.discount_percent %}-{{ price_data.discount_percent }}%{% endif %}</span>
+        </p>
+        <p class="an-pdp-price__meta">
+          {% if vendor.charges_vat %}<span>{% if vendor.prices_include_vat %}{% blocktrans with rate=site_settings.vat_rate_percent|floatformat:"-2" %}Inclusive of {{ rate }}% VAT{% endblocktrans %}{% else %}{% blocktrans with rate=site_settings.vat_rate_percent|floatformat:"-2" %}Exclusive of {{ rate }}% VAT (added at checkout){% endblocktrans %}{% endif %}</span>{% endif %}
+          {% if vendor.delivery_charge == 0 %}<span class="an-card__free">{% trans "Free Delivery" %}</span>{% endif %}
+          <span class="an-pdp-stock {% if not price_data.is_in_stock %}is-out{% elif price_data.stock_quantity <= price_data.low_stock_threshold %}is-low{% else %}is-in{% endif %}" id="pdp-stock-text" data-label-in="{% trans 'In stock' %}" data-label-out="{% trans 'Out of stock' %}" data-label-low="{% blocktrans with count='__n__' %}Only {{ count }} left{% endblocktrans %}">{% if not price_data.is_in_stock %}{% trans "Out of stock" %}{% elif price_data.stock_quantity <= price_data.low_stock_threshold %}{% blocktrans with count=price_data.stock_quantity %}Only {{ count }} left{% endblocktrans %}{% else %}{% trans "In stock" %}{% endif %}</span>
         </p>
       </div>
-      {% if vendor.charges_vat %}
-      <p class="an-pdp-vat">{% if vendor.prices_include_vat %}{% blocktrans with rate=site_settings.vat_rate_percent|floatformat:"-2" %}Inclusive of {{ rate }}% VAT{% endblocktrans %}{% else %}{% blocktrans with rate=site_settings.vat_rate_percent|floatformat:"-2" %}Exclusive of {{ rate }}% VAT (added at checkout){% endblocktrans %}{% endif %}</p>
+
+      {% if product.variant_list %}
+      <div class="an-pdp-field">
+        <div class="an-pdp-field__head">
+          <span class="an-pdp-field__label">{{ product.variant_list.0.variant_type|default:_("Option")|capfirst }}:</span>
+          {% if product.size_chart and product.size_chart.is_active %}
+          <a href="#" data-bs-toggle="modal" data-bs-target="#sizeGuideModal" class="an-pdp-sizeguide">{% trans "Size Guide" %}</a>
+          {% endif %}
+        </div>
+        <div class="an-vopts" id="variant-select-group" role="radiogroup"
+          data-price-url="{% url 'catalog:variant-price' product_id=product.pk %}"
+          data-currency-symbol="{{ display_currency.symbol }}">
+          {% for v in product.variant_list %}
+          <input type="radio" class="an-vopt__input variant-radio" name="variant_option" id="variant_{{ v.pk }}" value="{{ v.pk }}" autocomplete="off" {% if v.pk|stringformat:"s" == selected_variant_id|stringformat:"s" %}checked{% endif %}>
+          <label class="an-vopt {% if v.stock_quantity <= 0 %}is-oos{% endif %}" for="variant_{{ v.pk }}">{{ v.name }}</label>
+          {% endfor %}
+        </div>
+      </div>
       {% endif %}
 
-      <div class="jm-pdp-buybox__options">
-
-        {% if product.variant_list %}
-        <div class="jm-pdp-field mb-3">
-          <div class="d-flex justify-content-between align-items-end mb-2">
-            <label class="jm-pdp-field__label mb-0">{{ product.variant_list.0.variant_type|default:_("Option")|capfirst }}</label>
-            {% if product.size_chart and product.size_chart.is_active %}
-            <a href="#" data-bs-toggle="modal" data-bs-target="#sizeGuideModal" class="text-decoration-none text-dark small" style="font-weight: 500; text-underline-offset: 4px; text-decoration: underline !important;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-grid me-1" viewBox="0 0 16 16" style="margin-top: -2px;">
-                <path d="M5 1v8H1V1h4zM1 0a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V1a1 1 0 0 0-1-1H1zm13 2v5H9V2h5zM9 1a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H9zM5 11v4H1v-4h4zM1 10a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1H1zm13 2v2H9v-2h5zM9 11a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H9z"/>
-              </svg>
-              {% trans "Size Guide" %}
-            </a>
-            {% endif %}
-          </div>
-          <div class="d-flex flex-wrap gap-2" id="variant-select-group"
-            data-price-url="{% url 'catalog:variant-price' product_id=product.pk %}"
-            data-currency-symbol="{{ display_currency.symbol }}">
-            {% for v in product.variant_list %}
-            <input type="radio" class="btn-check variant-radio" name="variant_option" id="variant_{{ v.pk }}"
-              value="{{ v.pk }}" autocomplete="off" {% if v.pk|stringformat:"s" == selected_variant_id|stringformat:"s" %}checked{% endif %}>
-            <label class="btn btn-outline-dark rounded-pill px-4 an-vopt {% if v.stock_quantity <= 0 %}is-oos{% endif %}" for="variant_{{ v.pk }}">{{ v.name }}</label>
-            {% endfor %}
-          </div>
-        </div>
-        {% endif %}
-
-
-      </div>
-
       <div id="purchase-actions-wrap">
-        <div id="purchase-actions" class="jm-pdp-buybox__purchase" hx-get="{{ request.path }}"
+        <div id="purchase-actions" hx-get="{{ request.path }}"
           hx-select="#purchase-actions" hx-swap="outerHTML" hx-include=".pdp-variant-id-input"
           hx-trigger="pageshow from:window, cartItemAdded from:body, cartUpdated from:body">
 
-          <div id="pdp-stock-error-msg" class="text-danger small mb-2 d-none"></div>
+          <div id="pdp-stock-error-msg" class="an-pdp-error d-none" role="alert"></div>
 
-          <div id="pdp-add-to-cart-group" class="jm-pdp-buybox__row {% if is_in_cart %}d-none{% endif %}">
-            <div class="qty-stepper jm-pdp-qty" aria-label="{% trans 'Quantity' %}" {% if not price_data.is_in_stock %}style="opacity: 0.5;" {% endif %}>
-              <button class="qty-stepper__btn" type="button"
-                onclick="if(window.handlePdpQtyChange) window.handlePdpQtyChange(-1);"
-                aria-label="{% trans 'Decrease quantity' %}">&minus;</button>
-              <input type="number" id="pdp-qty" class="qty-stepper__value pdp-qty-input"
-                data-max-stock="{{ price_data.stock_quantity|default_if_none:product.stock_quantity }}"
-                value="1" min="1" readonly aria-label="{% trans 'Quantity' %}">
-              <button class="qty-stepper__btn" type="button"
-                onclick="if(window.handlePdpQtyChange) window.handlePdpQtyChange(1);"
-                aria-label="{% trans 'Increase quantity' %}">&plus;</button>
+          <div class="an-pdp-cta">
+            <div id="pdp-add-to-cart-group" class="an-pdp-cta__group {% if is_in_cart %}d-none{% endif %}">
+              <div class="an-pdp-qty">
+                <span class="an-pdp-qty__label">{% trans "Quantity" %}:</span>
+                <div class="an-pqty {% if not price_data.is_in_stock %}is-disabled{% endif %}" role="group" aria-label="{% trans 'Quantity' %}">
+                  <button class="an-pqty__btn" type="button" onclick="if(window.handlePdpQtyChange) window.handlePdpQtyChange(-1);" aria-label="{% trans 'Decrease quantity' %}">&minus;</button>
+                  <input type="number" id="pdp-qty" class="an-pqty__value pdp-qty-input"
+                    data-max-stock="{{ price_data.stock_quantity|default_if_none:product.stock_quantity }}"
+                    value="1" min="1" readonly aria-label="{% trans 'Quantity' %}">
+                  <button class="an-pqty__btn" type="button" onclick="if(window.handlePdpQtyChange) window.handlePdpQtyChange(1);" aria-label="{% trans 'Increase quantity' %}">&plus;</button>
+                </div>
+              </div>
+
+              <form id="buy-form" method="post" action="{% url 'cart:add' %}" class="an-pdp-cta__atc"
+                hx-post="{% url 'cart:add' %}" hx-target="#cart-drawer-body" hx-swap="innerHTML">
+                {% csrf_token %}
+                <input type="hidden" name="product_id" value="{{ product.pk }}">
+                <input type="hidden" name="quantity" class="pdp-qty-input" value="1">
+                <input type="hidden" name="variant_id" class="pdp-variant-id-input" value="{{ selected_variant_id }}">
+                <button type="{% if price_data.is_in_stock %}submit{% else %}button{% endif %}"
+                  class="an-pdp-btn an-pdp-btn--teal {% if not price_data.is_in_stock %}disabled{% endif %}" data-label-in="{% trans 'Add to Cart' %}" data-label-out="{% trans 'Sold out' %}"
+                  {% if not price_data.is_in_stock %}onclick="event.preventDefault(); return false;"{% endif %}>
+                  <svg aria-hidden="true"><use href="#i-cart"/></svg><span class="btn-text">{% if price_data.is_in_stock %}{% trans "Add to Cart" %}{% else %}{% trans "Sold out" %}{% endif %}</span>
+                </button>
+              </form>
             </div>
 
-            <form id="buy-form" method="post" action="{% url 'cart:add' %}" class="jm-pdp-buybox__atc flex-grow-1"
+            <div id="pdp-view-cart-group" class="an-pdp-cta__group {% if not is_in_cart %}d-none{% endif %}">
+              <a href="{% url 'cart:page' %}" class="an-pdp-btn an-pdp-btn--outline"><svg aria-hidden="true"><use href="#i-cart"/></svg>{% trans "View Cart" %}</a>
+            </div>
+
+            <form id="buy-now-form" method="post" action="{% url 'cart:add' %}" class="an-pdp-cta__buy {% if not price_data.is_in_stock %}d-none{% endif %}"
               hx-post="{% url 'cart:add' %}" hx-target="#cart-drawer-body" hx-swap="innerHTML">
               {% csrf_token %}
               <input type="hidden" name="product_id" value="{{ product.pk }}">
               <input type="hidden" name="quantity" class="pdp-qty-input" value="1">
               <input type="hidden" name="variant_id" class="pdp-variant-id-input" value="{{ selected_variant_id }}">
-              <button type="{% if price_data.is_in_stock %}submit{% else %}button{% endif %}"
-                class="btn btn-outline-annoor w-100 jm-pdp-btn {% if not price_data.is_in_stock %}disabled{% endif %}" {% if not price_data.is_in_stock %}style="cursor: not-allowed; opacity: 0.6; pointer-events: auto;"
-                onclick="event.preventDefault(); return false;" {% endif %}>
-                {% if price_data.is_in_stock %}{% trans "Add to Cart" %}{% else %}{% trans "Sold out" %}{% endif %}
-              </button>
-            </form>
-
-            <form method="post" action="{% url 'cart:wishlist-toggle' %}" class="jm-pdp-wish"
-              hx-post="{% url 'cart:wishlist-toggle' %}" hx-swap="none">
-              {% csrf_token %}
-              <input type="hidden" name="product_id" value="{{ product.pk }}">
-              <button type="submit" class="jm-pdp-wish__btn jm-wish-btn {% if is_in_wishlist %}is-active{% endif %}"
-                aria-label="{% trans 'Wishlist' %}" aria-pressed="{% if is_in_wishlist %}true{% else %}false{% endif %}"
-                data-jm-wish-btn data-product-id="{{ product.pk }}">
-                <svg width="20" height="20" viewBox="0 0 24 24"
-                  fill="{% if is_in_wishlist %}currentColor{% else %}none{% endif %}" stroke="currentColor"
-                  stroke-width="2" aria-hidden="true">
-                  <path
-                    d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                </svg>
-              </button>
+              <button type="submit" name="buy_now" value="true" class="an-pdp-btn an-pdp-btn--gold"><svg aria-hidden="true"><use href="#i-bolt"/></svg>{% trans "Buy Now" %}</button>
             </form>
           </div>
 
-          <div id="pdp-view-cart-group" class="jm-pdp-buybox__row {% if not is_in_cart %}d-none{% endif %}">
-            <a href="{% url 'cart:page' %}" class="btn btn-outline-annoor flex-grow-1 jm-pdp-btn">
-              {% trans "View Cart" %}
-            </a>
-            <form method="post" action="{% url 'cart:wishlist-toggle' %}" class="jm-pdp-wish"
-              hx-post="{% url 'cart:wishlist-toggle' %}" hx-swap="none">
+          <div class="an-pdp-links">
+            <form method="post" action="{% url 'cart:wishlist-toggle' %}" class="an-pdp-links__form" hx-post="{% url 'cart:wishlist-toggle' %}" hx-swap="none">
               {% csrf_token %}
               <input type="hidden" name="product_id" value="{{ product.pk }}">
-              <button type="submit" class="jm-pdp-wish__btn jm-wish-btn {% if is_in_wishlist %}is-active{% endif %}"
-                aria-label="{% trans 'Wishlist' %}" aria-pressed="{% if is_in_wishlist %}true{% else %}false{% endif %}"
-                data-jm-wish-btn data-product-id="{{ product.pk }}">
-                <svg width="20" height="20" viewBox="0 0 24 24"
-                  fill="{% if is_in_wishlist %}currentColor{% else %}none{% endif %}" stroke="currentColor"
-                  stroke-width="2" aria-hidden="true">
-                  <path
-                    d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                </svg>
+              <button type="submit" class="an-pdp-link an-pdp-wish {% if is_in_wishlist %}is-active{% endif %}" aria-pressed="{% if is_in_wishlist %}true{% else %}false{% endif %}" data-jm-wish-btn data-product-id="{{ product.pk }}">
+                <svg aria-hidden="true"><use href="#i-heart"/></svg>{% trans "Wishlist" %}
               </button>
             </form>
-          </div>
-
-          <div class="jm-pdp-buybox__cta-row {% if not price_data.is_in_stock %}d-none{% endif %}">
-            <form id="buy-now-form" method="post" action="{% url 'cart:add' %}" class="flex-grow-1"
-              hx-post="{% url 'cart:add' %}" hx-target="#cart-drawer-body" hx-swap="innerHTML">
-              {% csrf_token %}
-              <input type="hidden" name="product_id" value="{{ product.pk }}">
-              <input type="hidden" name="quantity" class="pdp-qty-input" value="1">
-              <input type="hidden" name="variant_id" class="pdp-variant-id-input" value="{{ selected_variant_id }}">
-              <button type="submit" name="buy_now" value="true"
-                class="btn btn-annoor w-100 jm-pdp-btn jm-pdp-btn--primary" {% if not price_data.is_in_stock %}style="cursor: not-allowed;" onclick="event.preventDefault();" {% endif %}>
-                {% trans "Buy Now" %}
-              </button>
-            </form>
+            <button type="button" class="an-pdp-link" data-pdp-share data-title="{{ product.name }}" data-copied="{% trans 'Link copied' %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.7 7.4-4.3M8.3 13.3l7.4 4.3"/></svg><span>{% trans "Share" %}</span>
+            </button>
           </div>
         </div>
       </div>
-
-      <aside class="an-vendor-card" aria-label="{% trans 'Seller' %}">
-        <a class="an-vendor-card__logo" href="{% url 'vendors:store-home' slug=vendor.slug %}" aria-hidden="true" tabindex="-1">
-          {% if vendor.logo %}<img src="{{ vendor.logo.url }}" alt="" width="48" height="48" loading="lazy">{% else %}{{ vendor.store_name|slice:":1"|upper }}{% endif %}
-        </a>
-        <div class="an-vendor-card__body">
-          <p class="an-vendor-card__label">{% trans "Sold by" %}</p>
-          <a href="{% url 'vendors:store-home' slug=vendor.slug %}" class="an-vendor-card__name">{{ vendor.store_name }}</a>
-          <p class="an-vendor-card__meta">
-            {% if vendor.is_active %}<span class="an-verified"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z"/></svg>{% trans "Verified store" %}</span>{% endif %}
-            {% include "includes/vendor_rating.html" %}
-            {% if vendor.place %}<span class="an-vendor-card__place">{{ vendor.place }}</span>{% endif %}
-          </p>
-        </div>
-        <a href="{% url 'vendors:store-home' slug=vendor.slug %}" class="btn btn-outline-annoor btn-sm an-vendor-card__cta">{% trans "Visit store" %}</a>
-      </aside>
-
-      <ul class="an-pdp-facts" aria-label="{% trans 'Delivery and payment' %}">
-        <li>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg>
-          <span>{% if vendor.delivery_charge == 0 %}<strong>{% trans "Free delivery" %}</strong>{% else %}{% trans "Delivery charge" %}: <strong>{% money_label vendor.delivery_charge display_currency %}</strong> {% trans "per order" %}{% endif %} &middot; {% blocktrans with store=vendor.store_name %}delivered by {{ store }}{% endblocktrans %}</span>
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
-          <span><strong>{% trans "Cash on delivery" %}</strong> {% trans "available" %}</span>
-        </li>
-        {% if vendor.emirate %}
-        <li>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 0 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-          <span>{% trans "Ships from" %} <strong>{{ vendor.emirate }}</strong></span>
-        </li>
-        {% endif %}
-      </ul>
     </div>
+
+    <aside class="an-pdp__side" aria-label="{% trans 'Seller' %}">
+      <div class="an-vendor-card">
+        <a class="an-vendor-card__head" href="{% url 'vendors:store-home' slug=vendor.slug %}">
+          <span class="an-vendor-card__logo" aria-hidden="true">{% if vendor.logo %}<img src="{{ vendor.logo.url }}" alt="" width="46" height="46" loading="lazy">{% else %}{{ vendor.store_name|slice:":1"|upper }}{% endif %}</span>
+          <span class="an-vendor-card__body">
+            <span class="an-vendor-card__label">{% trans "Sold by" %}</span>
+            <span class="an-vendor-card__name">{{ vendor.store_name }}</span>
+            <span class="an-vendor-card__meta">
+              {% if vendor.is_active %}<span class="an-verified"><svg aria-hidden="true"><use href="#i-check-circle"/></svg>{% trans "Verified store" %}</span>{% endif %}
+              {% include "includes/vendor_rating.html" %}
+              {% if vendor.place %}<span class="an-vendor-card__place">{{ vendor.place }}</span>{% endif %}
+            </span>
+          </span>
+          <svg class="an-vendor-card__go an-flip" aria-hidden="true"><use href="#i-chev-right"/></svg>
+          <span class="visually-hidden">{% trans "Visit store" %}</span>
+        </a>
+        <ul class="an-pdp-facts" aria-label="{% trans 'Delivery and payment' %}">
+          <li>
+            <svg aria-hidden="true"><use href="#i-truck"/></svg>
+            <span>{% if vendor.delivery_charge == 0 %}<strong>{% trans "Free delivery" %}</strong>{% else %}<strong>{% trans "Delivery charge" %}</strong><small>{% money_label vendor.delivery_charge display_currency %} {% trans "per order" %}</small>{% endif %}<small>{% blocktrans with store=vendor.store_name %}delivered by {{ store }}{% endblocktrans %}</small></span>
+          </li>
+          <li>
+            <svg aria-hidden="true"><use href="#i-cash"/></svg>
+            <span><strong>{% trans "Cash on delivery" %}</strong><small>{% trans "available" %}</small></span>
+          </li>
+          {% if vendor.emirate %}
+          <li>
+            <svg aria-hidden="true"><use href="#i-pin"/></svg>
+            <span><strong>{% trans "Ships from" %}</strong><small>{{ vendor.emirate }}</small></span>
+          </li>
+          {% endif %}
+        </ul>
+        <a href="{% url 'vendors:store-home' slug=vendor.slug %}" class="btn btn-outline-annoor btn-sm an-vendor-card__cta">{% trans "Visit store" %}</a>
+      </div>
+    </aside>
   </div>
 
   {# Mobile sticky buy bar: price + Add to Cart, sits above the bottom nav and shows once the buy box scrolls away #}
-  <div class="jm-pdp-sticky jm-pdp-sticky--pill an-pdp-sticky" aria-hidden="true">
+  <div class="an-pdp-sticky" aria-hidden="true">
     <div class="an-pdp-sticky__info">
-      {% with first_image=product.images.all.0 %}
-      {% if first_image %}
-      <img src="{{ first_image.image.url }}" alt="" class="rounded" width="32" height="42" style="object-fit: cover; flex: 0 0 auto;">
-      {% endif %}
-      {% endwith %}
-      <div class="d-flex flex-column text-start" style="line-height: 1.2; flex: 1 1 auto; min-width: 0;">
-        <span class="small fw-bold text-truncate text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">{{ product.name }}</span>
-        <span class="small text-muted text-truncate" id="pdp-sticky-variant-name" style="font-size: 0.75rem;">
-          {% if target_variant %}{{ target_variant.name }}{% elif product.variant_list %}{{ product.variant_list.0.name }}{% endif %}
-        </span>
-      </div>
+      <span class="an-pdp-sticky__price" id="pdp-sticky-price">{% money_label price_data.price display_currency %}</span>
+      <span class="an-pdp-sticky__variant" id="pdp-sticky-variant-name">{% if target_variant %}{{ target_variant.name }}{% elif product.variant_list %}{{ product.variant_list.0.name }}{% else %}{{ product.name|truncatechars:28 }}{% endif %}</span>
     </div>
-
-    <div class="an-pdp-sticky__buy">
-      <div class="jm-pdp-sticky__price" id="pdp-sticky-price">{% money_label price_data.price display_currency %}</div>
-      <div class="jm-pdp-sticky__actions" id="pdp-sticky-actions-group" style="flex: 0 0 auto;">
-        <form id="sticky-buy-form" method="post" action="{% url 'cart:add' %}"
-          class="jm-pdp-sticky__atc {% if is_in_cart %}d-none{% endif %}" hx-post="{% url 'cart:add' %}"
-          hx-target="#cart-drawer-body" hx-swap="innerHTML">
-          {% csrf_token %}
-          <input type="hidden" name="product_id" value="{{ product.pk }}">
-          <input type="hidden" name="quantity" class="pdp-qty-input" value="1">
-          <input type="hidden" name="variant_id" class="pdp-variant-id-input" value="{{ selected_variant_id }}">
-          <button type="{% if price_data.is_in_stock %}submit{% else %}button{% endif %}"
-            class="btn jm-pdp-sticky__btn {% if not price_data.is_in_stock %}disabled{% endif %}" {% if not price_data.is_in_stock %}style="cursor: not-allowed; opacity: 0.6; pointer-events: auto;"
-            onclick="event.preventDefault(); return false;" {% endif %}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-bag me-2"
-              viewBox="0 0 16 16">
-              <path
-                d="M8 1a2.5 2.5 0 0 1 2.5 2.5V4h-5v-.5A2.5 2.5 0 0 1 8 1zm3.5 3v-.5a3.5 3.5 0 1 0-7 0V4H1v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4h-3.5zM2 5h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5z" />
-            </svg>
-            <span class="btn-text">{% if price_data.is_in_stock %}{% trans "Add to cart" %}{% else %}{% trans "Sold out" %}{% endif %}</span>
-          </button>
-        </form>
-
-        <div id="pdp-sticky-view-cart-btn" class="jm-pdp-sticky__atc {% if not is_in_cart %}d-none{% endif %}">
-          <a href="{% url 'cart:page' %}" class="btn btn-outline-annoor jm-pdp-sticky__btn">{% trans "Cart" %}</a>
-        </div>
-
-        <form id="sticky-buy-now-form" method="post" action="{% url 'cart:add' %}"
-          class="jm-pdp-sticky__buy {% if not price_data.is_in_stock %}d-none{% endif %}" hx-post="{% url 'cart:add' %}"
-          hx-target="#cart-drawer-body" hx-swap="innerHTML">
-          {% csrf_token %}
-          <input type="hidden" name="product_id" value="{{ product.pk }}">
-          <input type="hidden" name="quantity" class="pdp-qty-input" value="1">
-          <input type="hidden" name="variant_id" class="pdp-variant-id-input" value="{{ selected_variant_id }}">
-          <button type="submit" name="buy_now" value="true" class="btn btn-annoor jm-pdp-sticky__btn" {% if not price_data.is_in_stock %}style="cursor: not-allowed;" onclick="event.preventDefault();" {% endif %}>{% trans "Buy Now" %}</button>
-        </form>
+    <div class="an-pdp-sticky__actions" id="pdp-sticky-actions-group">
+      <form id="sticky-buy-form" method="post" action="{% url 'cart:add' %}" class="{% if is_in_cart %}d-none{% endif %}" hx-post="{% url 'cart:add' %}" hx-target="#cart-drawer-body" hx-swap="innerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ product.pk }}">
+        <input type="hidden" name="quantity" class="pdp-qty-input" value="1">
+        <input type="hidden" name="variant_id" class="pdp-variant-id-input" value="{{ selected_variant_id }}">
+        <button type="{% if price_data.is_in_stock %}submit{% else %}button{% endif %}" class="an-pdp-btn an-pdp-btn--outline {% if not price_data.is_in_stock %}disabled{% endif %}" data-label-in="{% trans 'Add to Cart' %}" data-label-out="{% trans 'Sold out' %}" {% if not price_data.is_in_stock %}onclick="event.preventDefault(); return false;"{% endif %}>
+          <span class="btn-text">{% if price_data.is_in_stock %}{% trans "Add to Cart" %}{% else %}{% trans "Sold out" %}{% endif %}</span>
+        </button>
+      </form>
+      <div id="pdp-sticky-view-cart-btn" class="{% if not is_in_cart %}d-none{% endif %}">
+        <a href="{% url 'cart:page' %}" class="an-pdp-btn an-pdp-btn--outline">{% trans "View Cart" %}</a>
       </div>
+      <form id="sticky-buy-now-form" method="post" action="{% url 'cart:add' %}" class="{% if not price_data.is_in_stock %}d-none{% endif %}" hx-post="{% url 'cart:add' %}" hx-target="#cart-drawer-body" hx-swap="innerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ product.pk }}">
+        <input type="hidden" name="quantity" class="pdp-qty-input" value="1">
+        <input type="hidden" name="variant_id" class="pdp-variant-id-input" value="{{ selected_variant_id }}">
+        <button type="submit" name="buy_now" value="true" class="an-pdp-btn an-pdp-btn--gold">{% trans "Buy Now" %}</button>
+      </form>
     </div>
   </div>
 
-  <section class="jm-pdp-section an-pdp-tabs mt-4 mt-lg-5">
-    <ul class="nav nav-tabs" role="tablist">
+  <section class="an-pdp-tabs" aria-label="{% trans 'Product information' %}">
+    <ul class="nav an-tabbar" role="tablist">
       {% if product.specifications.all or product.documents.all %}
-      <li class="nav-item" role="presentation"><button class="nav-link active" id="pdp-tab-specs-btn" data-bs-toggle="tab" data-bs-target="#pdp-tab-specs" type="button" role="tab" aria-controls="pdp-tab-specs" aria-selected="true">{% trans "Specifications" %}</button></li>
+      <li role="presentation"><button class="an-tabbar__tab active" id="pdp-tab-specs-btn" data-bs-toggle="tab" data-bs-target="#pdp-tab-specs" type="button" role="tab" aria-controls="pdp-tab-specs" aria-selected="true">{% trans "Specifications" %}</button></li>
       {% endif %}
-      <li class="nav-item" role="presentation"><button class="nav-link {% if not product.specifications.all and not product.documents.all %}active{% endif %}" id="pdp-tab-reviews-btn" data-bs-toggle="tab" data-bs-target="#pdp-tab-reviews" type="button" role="tab" aria-controls="pdp-tab-reviews" aria-selected="false">{% trans "Reviews" %} ({{ rating_breakdown.count }})</button></li>
-      <li class="nav-item" role="presentation"><button class="nav-link" id="pdp-tab-seller-btn" data-bs-toggle="tab" data-bs-target="#pdp-tab-seller" type="button" role="tab" aria-controls="pdp-tab-seller" aria-selected="false">{% trans "About the seller" %}</button></li>
+      <li role="presentation"><button class="an-tabbar__tab {% if not product.specifications.all and not product.documents.all %}active{% endif %}" id="pdp-tab-reviews-btn" data-bs-toggle="tab" data-bs-target="#pdp-tab-reviews" type="button" role="tab" aria-controls="pdp-tab-reviews" aria-selected="false">{% trans "Reviews" %} ({{ rating_breakdown.count }})</button></li>
+      <li role="presentation"><button class="an-tabbar__tab" id="pdp-tab-seller-btn" data-bs-toggle="tab" data-bs-target="#pdp-tab-seller" type="button" role="tab" aria-controls="pdp-tab-seller" aria-selected="false">{% trans "About the seller" %}</button></li>
     </ul>
-    <div class="tab-content an-pdp-tabs__content">
+    <div class="tab-content an-tabpanel">
       {% if product.specifications.all or product.documents.all %}
       <div class="tab-pane fade show active" id="pdp-tab-specs" role="tabpanel" aria-labelledby="pdp-tab-specs-btn" tabindex="0">
         {% if product.specifications.all %}
@@ -290,7 +224,7 @@
         </table>
         {% endif %}
         {% if product.documents.all %}
-        <ul class="list-unstyled mb-0">
+        <ul class="an-docs">
           {% for doc in product.documents.all %}
           <li><a href="{{ doc.document_file.url }}" target="_blank" rel="noopener">{{ doc.title }}</a></li>
           {% endfor %}
@@ -300,60 +234,61 @@
       {% endif %}
 
       <div class="tab-pane fade {% if not product.specifications.all and not product.documents.all %}show active{% endif %}" id="pdp-tab-reviews" role="tabpanel" aria-labelledby="pdp-tab-reviews-btn" tabindex="0">
-        <div id="reviews" class="an-reviews">
+        <div id="reviews" class="an-pdp-reviews">
           {% if has_delivered_order %}
-          <p class="text-muted small">
+          <p class="an-pdp-reviews__note">
             {% trans "You can review this product from your" %}
-            <a href="{% url 'orders:list' %}" class="text-decoration-underline">{% trans "Order History" %}</a>.
+            <a href="{% url 'orders:list' %}">{% trans "Order History" %}</a>.
           </p>
           {% endif %}
           {% if rating_breakdown.count %}
-          <div class="an-reviews__summary">
-            <div class="an-reviews__score">
-              <p class="an-reviews__avg">{{ rating_breakdown.average|floatformat:1 }}</p>
-              <p class="an-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
-              <p class="text-muted small mb-0">{% blocktrans count counter=rating_breakdown.count %}{{ counter }} review{% plural %}{{ counter }} reviews{% endblocktrans %}</p>
+          <div class="an-pdp-reviews__summary">
+            <div class="an-pdp-reviews__score">
+              <p class="an-pdp-reviews__avg">{{ rating_breakdown.average|floatformat:1 }}<small>/5</small></p>
+              <p class="an-stars an-stars--lg" aria-hidden="true">{% for n in "12345" %}<svg class="{% if forloop.counter > rating_breakdown.average|floatformat:0|add:0 %}is-off{% endif %}"><use href="#i-star-fill"/></svg>{% endfor %}</p>
+              <p class="an-pdp-reviews__based">{% blocktrans count counter=rating_breakdown.count %}Based on {{ counter }} review{% plural %}Based on {{ counter }} reviews{% endblocktrans %}</p>
             </div>
-            <ul class="an-reviews__bars" aria-label="{% trans 'Rating breakdown' %}">
+            <ul class="an-pdp-reviews__bars" aria-label="{% trans 'Rating breakdown' %}">
               {% for row in rating_breakdown.rows %}
               <li>
-                <span class="an-reviews__bar-label">{{ row.stars }} <span aria-hidden="true">&#9733;</span></span>
-                <span class="an-reviews__bar" role="img" aria-label="{{ row.stars }} {% trans 'star' %}: {{ row.count }}"><span style="width: {{ row.percent }}%;"></span></span>
-                <span class="an-reviews__bar-count">{{ row.count }}</span>
+                <span class="an-pdp-reviews__bar-label">{{ row.stars }} <svg aria-hidden="true"><use href="#i-star-fill"/></svg></span>
+                <span class="an-pdp-reviews__bar" role="img" aria-label="{{ row.stars }} {% trans 'star' %}: {{ row.count }}"><span style="width: {{ row.percent }}%;"></span></span>
+                <span class="an-pdp-reviews__bar-count">{{ row.count }}</span>
               </li>
               {% endfor %}
             </ul>
           </div>
           {% endif %}
 
-          {% for review in product.approved_reviews %}
-          <div class="jm-pdp-review">
-            <div class="jm-pdp-review__head">
-              <div>
-                <strong>{{ review.title }}</strong>
-                <span class="jm-pdp-review__meta">
-                  {{ review.customer.user.get_full_name|default:review.customer.user.username|default:"Customer" }}
-                  &middot; {{ review.created_at|date:"M d, Y" }}
-                </span>
-                {% if review.is_verified_purchase %}<span class="an-verified an-verified--purchase">{% trans "Verified purchase" %}</span>{% endif %}
+          <div class="an-pdp-reviews__list">
+            {% for review in product.approved_reviews %}
+            <article class="an-pdp-review">
+              <span class="an-pdp-review__avatar" aria-hidden="true">{{ review.customer|reviewer_label|slice:":1"|upper }}</span>
+              <div class="an-pdp-review__main">
+                <div class="an-pdp-review__head">
+                  <strong>{{ review.customer|reviewer_label }}</strong>
+                  {% if review.is_verified_purchase %}<span class="an-verified an-verified--purchase">{% trans "Verified purchase" %}</span>{% endif %}
+                  <time class="an-pdp-review__date" datetime="{{ review.created_at|date:'Y-m-d' }}">{{ review.created_at|date:"d M Y" }}</time>
+                </div>
+                <span class="an-stars" role="img" aria-label="{% trans 'Rating' %} {{ review.rating }}/5">{% for n in "12345" %}<svg class="{% if forloop.counter > review.rating %}is-off{% endif %}"><use href="#i-star-fill"/></svg>{% endfor %}</span>
+                {% if review.title %}<p class="an-pdp-review__title">{{ review.title }}</p>{% endif %}
+                <p class="an-pdp-review__body">{{ review.body }}</p>
+                {% if review.photos.all %}
+                <div class="an-pdp-reviews__photos">
+                  {% for photo in review.photos.all %}<a href="{{ photo.image.url }}" target="_blank" rel="noopener"><img src="{{ photo.image.url }}" alt="" width="64" height="64" loading="lazy"></a>{% endfor %}
+                </div>
+                {% endif %}
               </div>
-              <span class="jm-pdp-review__rating">&#9733; {{ review.rating }}</span>
-            </div>
-            <p class="jm-pdp-review__body">{{ review.body }}</p>
-            {% if review.photos.all %}
-            <div class="an-reviews__photos">
-              {% for photo in review.photos.all %}<a href="{{ photo.image.url }}" target="_blank" rel="noopener"><img src="{{ photo.image.url }}" alt="" width="64" height="64" loading="lazy"></a>{% endfor %}
-            </div>
-            {% endif %}
+            </article>
+            {% empty %}
+            <p class="an-pdp-reviews__empty">{% trans "No reviews yet." %}</p>
+            {% endfor %}
           </div>
-          {% empty %}
-          <p class="text-muted small mb-0">{% trans "No reviews yet." %}</p>
-          {% endfor %}
         </div>
       </div>
 
       <div class="tab-pane fade" id="pdp-tab-seller" role="tabpanel" aria-labelledby="pdp-tab-seller-btn" tabindex="0">
-        <h3 class="h6">{{ vendor.store_name }}</h3>
+        <h3>{{ vendor.store_name }}</h3>
         {% if vendor.description %}<p>{{ vendor.description|linebreaksbr }}</p>{% endif %}
         <p class="mb-0"><a href="{% url 'vendors:store-home' slug=vendor.slug %}">{% trans "Visit store" %}</a></p>
       </div>
@@ -361,108 +296,37 @@
   </section>
 
   {% if related_products %}
-  <section class="jm-pdp-section mt-4 mt-lg-5 pt-4 border-top">
-    <h2 class="section-title h5 mb-3">{% trans "Related Products" %}</h2>
-    <div class="an-rail" role="list">
-      {% for related_product in related_products %}
-      <div class="an-rail__item" role="listitem">
-        {% include "catalog/partials/product_card.html" with product=related_product show_free_delivery=True %}
-      </div>
-      {% endfor %}
-    </div>
-  </section>
+  {% include "catalog/partials/product_rail.html" with rail_title=_("Related Products") products=related_products %}
   {% endif %}
 
   {% if recently_viewed %}
-  <section class="jm-pdp-section mt-4 mt-lg-5 pt-4 border-top" id="recently-viewed">
-    <h2 class="section-title h5 mb-3">{% trans "Recently viewed" %}</h2>
-    <div class="an-rail" role="list">
-      {% for viewed in recently_viewed %}
-      <div class="an-rail__item" role="listitem">
-        {% include "catalog/partials/product_card.html" with product=viewed show_free_delivery=True %}
-      </div>
-      {% endfor %}
-    </div>
-  </section>
+  {% include "catalog/partials/product_rail.html" with rail_title=_("Recently viewed") products=recently_viewed rail_id="recently-viewed" %}
   {% endif %}
 </div>
 
-  {% if product.size_chart and product.size_chart.is_active %}
-  <div class="modal fade" id="sizeGuideModal" tabindex="-1" aria-labelledby="sizeGuideModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content border-0 shadow-lg">
-        <div class="modal-header border-bottom-0 pb-0">
-          <h5 class="modal-title fs-4 fw-bold" id="sizeGuideModalLabel">{% trans "Size Guide" %}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body p-4">
-          <style>
-            .size-chart-content {
-              font-size: 0.95rem;
-              color: #334155;
-            }
-            .size-chart-content table {
-              width: 100%;
-              border-collapse: separate;
-              border-spacing: 0;
-              margin-bottom: 1.5rem;
-              background-color: #fff;
-              border-radius: 12px;
-              overflow: hidden;
-              box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-              border: 1px solid #e2e8f0;
-            }
-            .size-chart-content table th,
-            .size-chart-content table td {
-              padding: 14px 16px;
-              text-align: center;
-              border-bottom: 1px solid #f1f5f9;
-            }
-            .size-chart-content table td:not(:last-child),
-            .size-chart-content table th:not(:last-child) {
-              border-right: 1px solid #f1f5f9;
-            }
-            .size-chart-content table th,
-            .size-chart-content table tr:first-child td {
-              background-color: #f8fafc;
-              font-weight: 600;
-              text-transform: uppercase;
-              font-size: 0.75rem;
-              letter-spacing: 0.05em;
-              color: #475569;
-            }
-            .size-chart-content table tr:last-child td {
-              border-bottom: none;
-            }
-            .size-chart-content table tbody tr {
-              transition: background-color 0.15s ease;
-            }
-            .size-chart-content table tbody tr:hover {
-              background-color: #f8fafc;
-            }
-          </style>
-
-          {% if product.size_chart.image %}
-            <div class="text-center mb-4">
-              <img src="{{ product.size_chart.image.url }}" alt="{% trans 'Size Guide' %}" class="img-fluid rounded w-100" style="max-height: 70vh; object-fit: contain;">
-            </div>
-          {% endif %}
-          
-          {% if product.size_chart.content_html %}
-            <div class="size-chart-content table-responsive">
-              {{ product.size_chart.content_html|safe }}
-            </div>
-          {% endif %}
-        </div>
+{% if product.size_chart and product.size_chart.is_active %}
+<div class="modal fade" id="sizeGuideModal" tabindex="-1" aria-labelledby="sizeGuideModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="sizeGuideModalLabel">{% trans "Size Guide" %}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+      </div>
+      <div class="modal-body">
+        {% if product.size_chart.image %}
+        <img src="{{ product.size_chart.image.url }}" alt="{% trans 'Size Guide' %}" class="an-sizechart__img">
+        {% endif %}
+        {% if product.size_chart.content_html %}
+        <div class="an-sizechart table-responsive">{{ product.size_chart.content_html|clean_html }}</div>
+        {% endif %}
       </div>
     </div>
   </div>
-  {% endif %}
+</div>
+{% endif %}
 
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-
-
     function syncStickyState() {
       const addGroup = document.getElementById("pdp-add-to-cart-group");
       const stickyBuyForm = document.getElementById("sticky-buy-form");
@@ -470,13 +334,8 @@
 
       if (addGroup && stickyBuyForm && stickyViewCartBtn) {
         const inCart = addGroup.classList.contains("d-none");
-        if (inCart) {
-          stickyBuyForm.classList.add("d-none");
-          stickyViewCartBtn.classList.remove("d-none");
-        } else {
-          stickyBuyForm.classList.remove("d-none");
-          stickyViewCartBtn.classList.add("d-none");
-        }
+        stickyBuyForm.classList.toggle("d-none", inCart);
+        stickyViewCartBtn.classList.toggle("d-none", !inCart);
       }
     }
 
@@ -489,14 +348,13 @@
     syncStickyState();
 
     const purchaseActionsWrap = document.getElementById("purchase-actions-wrap");
-    const stickyBar = document.querySelector(".jm-pdp-sticky");
+    const stickyBar = document.querySelector(".an-pdp-sticky");
     if (purchaseActionsWrap && stickyBar) {
       const observer = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           const show = !entry.isIntersecting;
           stickyBar.classList.toggle("is-visible", show);
           stickyBar.setAttribute("aria-hidden", show ? "false" : "true");
-          document.body.classList.toggle("jm-pdp-sticky-open", show);
         });
       }, { root: null, threshold: 0, rootMargin: "0px 0px -40px 0px" });
       observer.observe(purchaseActionsWrap);
@@ -551,5 +409,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/pdp.js' %}?v=4"></script>
+<script src="{% static 'js/pdp.js' %}?v=5"></script>
 {% endblock %}

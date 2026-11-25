@@ -1,4 +1,5 @@
-"""Create demo vendors, products and role-based staff accounts for local development / QA.
+"""Create demo vendors, products and role-based staff accounts for local development / QA, then the wider
+demo catalogue, orders and CMS content via ``seed_demo_content``.
 
     python manage.py seed_marketplace
 
@@ -13,6 +14,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
 from django.utils.text import slugify
@@ -38,9 +40,6 @@ COLLECTIONS = {
     "al-noor-fashion": [("New Arrivals", ["Embroidered Abaya", "Linen Scarf"]), ("Everyday Essentials", ["Classic Cotton Kandura"])],
     "dubai-home-decor": [("Majlis Collection", ["Arabic Coffee Dallah Set", "Ceramic Vase"])],
 }
-#demo vendors from earlier builds are removed when they have no orders
-OLD_DEMO_SLUGS = ["sunrise-yarns", "dubai-craft-hub", "new-wool-co"]
-
 
 class Command(BaseCommand):
     help = "Seed demo vendors, products and staff accounts."
@@ -54,13 +53,6 @@ class Command(BaseCommand):
         User = get_user_model()
         ensure_role_groups()
         categories = {slug: Category.objects.get_or_create(slug=slug, defaults={"name": name})[0] for slug, name in CATEGORIES.items()}
-        for old in Vendor.objects.filter(slug__in=OLD_DEMO_SLUGS):
-            if not old.vendor_orders.exists():
-                Product.objects.filter(vendor=old).delete()
-                user = old.user
-                old.delete()
-                user.delete()
-
         for slug, name, status, mode, extra in VENDORS:
             vendor = Vendor.objects.filter(slug=slug).first() or make_vendor(slug=slug, status=status, approval_mode=mode, store_name=name, **extra)
             made = {}
@@ -91,4 +83,5 @@ class Command(BaseCommand):
             user.save()
             user.groups.add(Group.objects.get(name=role))
             self.stdout.write(f"staff {email} -> {role}")
+        call_command("seed_demo_content", force=opts["force"], stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS(f"Done. All demo accounts use the password: {PASSWORD}"))

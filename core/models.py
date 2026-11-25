@@ -282,11 +282,6 @@ class SiteSettings(TimeStampedModel):
         verbose_name="Vendor self-registration open",
         help_text="When off, only staff can create vendor accounts.",
     )
-    require_manual_vendor_approval = models.BooleanField(
-        default=True,
-        verbose_name="Vendors need approval",
-        help_text="New vendors (self-registered or staff-created) stay Pending until a Super Admin approves them.",
-    )
 
     meta_pixel_id = models.CharField(
         max_length=32,
@@ -408,6 +403,7 @@ class AuditCategory(models.TextChoices):
     FINANCIAL = "financial", "Financial"
     ORDER = "order", "Order"
     CONFIG = "config", "Configuration"
+    CMS = "cms", "Content / Homepage"
     VENDOR = "vendor", "Vendor"
     PRODUCT = "product", "Product / Stock"
     STAFF = "staff", "Staff & permissions"

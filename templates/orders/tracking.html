@@ -6,14 +6,14 @@
 {% block account_body %}
 <div class="an-acct-head">
   <div>
-    <h1>{% trans "Order" %} #{{ order.order_number }}</h1>
+    <h1>{% trans "Order" %} {{ order.order_number }}</h1>
     <p class="an-acct-head__sub">{% trans "Current status" %}: <span class="an-status an-status--{{ order.order_status }}">{{ order.get_order_status_display }}</span></p>
   </div>
-  <a href="{% url 'orders:detail' order.pk %}" class="btn btn-outline-secondary btn-sm"><span class="an-flip">&larr;</span> {% trans "Back to Order" %}</a>
+  <a href="{% url 'orders:detail' order.pk %}" class="btn an-btn-line btn-sm"><span class="an-flip">&larr;</span> {% trans "Back to Order" %}</a>
 </div>
 
 {% for vo in order.vendor_orders.all %}
-<section class="an-card an-vendor" aria-labelledby="track-vendor-{{ vo.pk }}">
+<section class="an-panel an-vendor" aria-labelledby="track-vendor-{{ vo.pk }}">
   <div class="an-vendor__head">
     <div>
       <span id="track-vendor-{{ vo.pk }}" class="an-vendor__name">{{ vo.vendor.store_name }}</span>
@@ -21,7 +21,7 @@
     </div>
     <span class="an-status an-status--{{ vo.status }}">{{ vo.get_status_display }}</span>
   </div>
-  <div class="an-card__body">
+  <div class="an-panel__body">
     {% if vo.tracking_reference %}<p class="small text-muted">{% trans "Courier" %}: {{ vo.courier_name }} &middot; {% trans "Tracking no." %} <span class="an-track__code">{{ vo.tracking_reference }}</span></p>{% endif %}
     <ol class="an-timeline">
       {% for entry in vo.status_history.all %}

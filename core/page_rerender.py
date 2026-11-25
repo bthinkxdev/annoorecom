@@ -39,6 +39,11 @@ def _strip_language_prefix(path: str) -> str:
     return path
 
 
+#Only these public, non-personalised storefront namespaces may be re-dispatched from a client-supplied URL.
+#HX-Current-URL is attacker-controlled: never re-run dashboard, vendor, account, checkout or payment views.
+SHELL_RERENDER_NAMESPACES = frozenset({"core", "catalog", "cms"})
+
+
 def _resolve_target(target_path: str):
     """Resolve a storefront path independent of the active translation language."""
     path_only = _strip_language_prefix(urlparse(target_path).path or "/")
@@ -49,6 +54,17 @@ def _resolve_target(target_path: str):
             return resolve("/"), "/"
 
 
+def _is_rerenderable(resolved) -> bool:
+    return resolved.namespaces and resolved.namespaces[0] in SHELL_RERENDER_NAMESPACES
+
+
+def _refresh_response() -> HttpResponse:
+    """Ask HTMX to reload the page instead of re-dispatching a view we do not trust."""
+    response = HttpResponse(status=204)
+    response["HX-Refresh"] = "true"
+    return response
+
+
 def _dispatch_inner_get(
     request: HttpRequest,
     target_path: str,
@@ -56,6 +72,8 @@ def _dispatch_inner_get(
     language: str | None,
 ) -> HttpResponse:
     resolved, canonical_path = _resolve_target(target_path)
+    if not _is_rerenderable(resolved):
+        return _refresh_response()
     query = urlparse(target_path).query
     inner_path = f"{canonical_path}?{query}" if query else canonical_path
 
@@ -65,6 +83,7 @@ def _dispatch_inner_get(
     inner.user = getattr(request, "user", AnonymousUser())
     inner.COOKIES = request.COOKIES.copy()
     inner.META["HTTP_X_SHELL_RERENDER"] = "true"
+    inner.resolver_match = resolved
 
     with translation.override(language or settings.LANGUAGE_CODE):
         inner.LANGUAGE_CODE = translation.get_language()

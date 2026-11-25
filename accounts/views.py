@@ -3,39 +3,42 @@
 from __future__ import annotations
 
 import json
+import logging
+import time
 from typing import Any
+from urllib.parse import urlencode
 
-from django.contrib.auth import login, logout
-from django.contrib.auth.decorators import login_required
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import translation
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
-from django.core.exceptions import ValidationError
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.exceptions import (
     GoogleAuthError,
+    OTPRateLimitError,
     OTPVerificationError,
+    PrivilegedAccountError,
 )
 from accounts.forms import (
     AccountSettingsForm,
     AddressBookForm,
     AddressForm,
-    EmailRegistrationForm,
-    ForgotPasswordForm,
-    GoogleLoginForm,
-    GuestCheckoutForm,
-    OTPVerifyForm,
-    ResetPasswordForm,
+    CustomerProfileEditForm,
     EmailOTPRequestForm,
     EmailOTPVerifyForm,
-    ForgotPasswordEmailForm,
+    GoogleLoginForm,
     ResetPasswordEmailForm,
 )
-from accounts.models import CustomerProfile, OTPPurpose
+from accounts.models import OTPPurpose
 from accounts.selectors import (
     get_address_by_id,
     get_customer_dashboard_context,
@@ -46,21 +49,26 @@ from accounts.selectors import (
 from accounts.services import (
     authenticate_google,
     create_address,
-    create_guest_checkout_token,
     delete_address,
     ensure_customer_profile_for_user,
-    set_default_address,
-    login_or_create_customer_by_phone,
-    register_customer_email,
-    reset_password_with_otp,
-    update_address,
-    request_email_otp,
-    verify_email_otp,
+    is_privileged_user,
     login_or_create_customer_by_email,
+    request_email_otp,
+    set_default_address,
+    update_address,
+    verify_email_otp,
 )
-from core import meta_pixel
-from core.decorators import role_required
+from core import image_captcha
+from core.net import client_ip
+from core.throttle import throttle
 
+logger = logging.getLogger(__name__)
+User = get_user_model()
+
+#a code request earns a few resends from the verify screen, spaced out, only for the address that passed the captcha
+RESEND_SESSION_KEY = "email_otp_resend"
+RESEND_ALLOWED = 3
+RESEND_MIN_GAP_SECONDS = 30
 
 
 def _json_body(request: HttpRequest) -> dict[str, Any]:
@@ -114,72 +122,60 @@ def _serialize_order(order) -> dict[str, Any]:
 
 def _wants_json(request: HttpRequest) -> bool:
     """Return True when the client expects a JSON API response."""
-    content_type = request.headers.get("Content-Type", "")
-    if request.body and content_type.startswith("application/json"):
+    if request.headers.get("Content-Type", "").startswith("application/json"):
         return True
     accept = request.headers.get("Accept", "")
     return "application/json" in accept and "text/html" not in accept
 
 
-@never_cache
+def _safe_next(request: HttpRequest, value: str) -> str:
+    """``value`` when it is a same-site URL, else an empty string (never redirect to a caller-chosen host)."""
+    value = (value or "").strip()
+    if value and url_has_allowed_host_and_scheme(value, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return value
+    return ""
+
+
+def _captcha_error(request: HttpRequest) -> str:
+    """Verify the customer-login image CAPTCHA; returns the error message, or an empty string when it passed."""
+    try:
+        image_captcha.verify_answer(
+            request,
+            image_captcha.extract_image_captcha_value(request),
+            scope="customer_login",
+            ip_address=client_ip(request),
+        )
+    except ValidationError as exc:
+        return exc.messages[0] if getattr(exc, "messages", None) else str(exc)
+    return ""
+
+
+def _otp_request_page(request: HttpRequest, form, next_url: str, status: int = 200) -> HttpResponse:
+    return render(
+        request,
+        "accounts/email_otp_request.html",
+        {"form": form, "next": next_url, "captcha_bust": int(time.time() * 1000)},
+        status=status,
+    )
+
+
 @require_http_methods(["GET", "POST"])
 def email_register_view(request: HttpRequest) -> HttpResponse:
-    """Register a new customer with email and password."""
-    if request.user.is_authenticated:
-        return redirect("accounts:dashboard")
-        
-    if request.method == "GET":
-        return render(request, "accounts/register.html", {"form": EmailRegistrationForm()})
-
-    data = _json_body(request) or request.POST.dict()
-    form = EmailRegistrationForm(data)
-    if not form.is_valid():
-        if _wants_json(request):
-            return _error_response(str(form.errors), code="validation_error")
-        return render(
-            request,
-            "accounts/register.html",
-            {"form": form, "errors": form.errors},
-            status=400,
-        )
-    try:
-        profile = register_customer_email(
-            email=form.cleaned_data["email"],
-            password=form.cleaned_data["password"],
-            name=form.cleaned_data["name"],
-        )
-    except ValueError as exc:
-        if _wants_json(request):
-            return _error_response(str(exc), code="registration_failed")
-        form.add_error("email", str(exc))
-        return render(
-            request,
-            "accounts/register.html",
-            {"form": form, "errors": form.errors},
-            status=400,
-        )
-
-    login(request, profile.user, backend="django.contrib.auth.backends.ModelBackend")
-    meta_pixel.queue_event(request, "CompleteRegistration", {"status": True, "registration_method": "email"})
-    if _wants_json(request):
-        return _success_response({"user_id": profile.user_id})
-    return redirect("accounts:dashboard")
+    """Customers have no passwords: this old address now leads to the emailed-code sign-in (creates the account)."""
+    return redirect("accounts:login-email-otp")
 
 
-@require_http_methods(["GET", "POST"])
+@require_POST
 def email_logout_view(request: HttpRequest) -> HttpResponse:
-    """Log out the current session."""
+    """Log out the current session (POST + CSRF only, so a link or image on another site cannot do it)."""
     logout(request)
     if _wants_json(request):
         return _success_response()
     return redirect("cms:homepage")
 
 
-
-
-
-
 @require_POST
+@throttle("google_login", limit=30, window=900)
 def google_login_view(request: HttpRequest) -> HttpResponse:
     """Authenticate via Google ID token and log the customer in."""
     data = _json_body(request) or request.POST.dict()
@@ -194,100 +190,93 @@ def google_login_view(request: HttpRequest) -> HttpResponse:
     return _success_response({"user_id": profile.user_id})
 
 
-@require_POST
-def guest_checkout_view(request: HttpRequest) -> HttpResponse:
-    """Issue a signed guest checkout token for a cart session."""
-    data = _json_body(request) or request.POST.dict()
-    form = GuestCheckoutForm(data)
-    if not form.is_valid():
-        return _error_response(str(form.errors), code="validation_error")
-    token = create_guest_checkout_token(cart_id=form.cleaned_data["cart_id"])
-    return _success_response({"guest_token": token})
+def _forgot_password_page(request: HttpRequest, form, step: int, email: str = "", status: int = 200) -> HttpResponse:
+    return render(
+        request,
+        "accounts/forgot_password.html",
+        {"form": form, "step": step, "email": email, "captcha_bust": int(time.time() * 1000)},
+        status=status,
+    )
 
 
+@never_cache
 @require_http_methods(["GET", "POST"])
+@throttle("password_reset", limit=15, window=900, subject=lambda r: r.POST.get("email", ""))
 def forgot_password_view(request: HttpRequest) -> HttpResponse:
-    """Password reset by emailed one-time code."""
-    #ui flow
-    if request.method == "GET":
-        return render(request, "accounts/forgot_password.html", {"form": ForgotPasswordEmailForm(), "step": 1})
+    """
+    Password reset by emailed one-time code, in two steps.
 
-    #POST flow
+    Step 1 (captcha + throttles) answers identically whether or not the address has an account; a code is
+    only emailed to an eligible customer account. Staff, superusers and vendors reset through their own flow.
+    """
+    if request.method == "GET":
+        return _forgot_password_page(request, EmailOTPRequestForm(), 1)
+
     step = request.POST.get("step")
     if step == "1":
-        form = ForgotPasswordEmailForm(request.POST)
+        form = EmailOTPRequestForm(request.POST)
         if not form.is_valid():
-            return render(request, "accounts/forgot_password.html", {"form": form, "step": 1}, status=400)
-        
+            return _forgot_password_page(request, form, 1, status=400)
+        captcha_message = _captcha_error(request)
+        if captcha_message:
+            form.add_error(None, captcha_message)
+            return _forgot_password_page(request, form, 1, status=400)
+
         email = form.cleaned_data["email"]
         try:
             request_email_otp(email=email, purpose=OTPPurpose.PASSWORD_RESET)
-        except Exception as exc:
-            form.add_error(None, f"Error generating OTP: {str(exc)}")
-            return render(request, "accounts/forgot_password.html", {"form": form, "step": 1}, status=400)
-        
-        #transition to Step 2
+        except OTPRateLimitError as exc:
+            form.add_error(None, str(exc))
+            return _forgot_password_page(request, form, 1, status=429)
+        except Exception:
+            # swallowed on purpose: a send failure would otherwise reveal that the address has an account
+            logger.exception("Password reset email could not be sent")
         reset_form = ResetPasswordEmailForm(initial={"email": email})
-        return render(request, "accounts/forgot_password.html", {"form": reset_form, "step": 2, "email": email})
+        return _forgot_password_page(request, reset_form, 2, email)
 
-    elif step == "2":
+    if step == "2":
         form = ResetPasswordEmailForm(request.POST)
         email = request.POST.get("email", "")
         if not form.is_valid():
-            return render(request, "accounts/forgot_password.html", {"form": form, "step": 2, "email": email}, status=400)
-        
-        otp_code = form.cleaned_data["otp_code"]
+            return _forgot_password_page(request, form, 2, email, status=400)
+        email = form.cleaned_data["email"]
         new_password = form.cleaned_data["new_password"]
-        
         try:
-            verify_email_otp(email=email, otp_code=otp_code, purpose=OTPPurpose.PASSWORD_RESET)
-        except Exception as exc:
+            validate_password(new_password)
+        except ValidationError as exc:
+            form.add_error("new_password", exc)
+            return _forgot_password_page(request, form, 2, email, status=400)
+
+        try:
+            verify_email_otp(email=email, otp_code=form.cleaned_data["otp_code"], purpose=OTPPurpose.PASSWORD_RESET, ip=client_ip(request))
+        except OTPVerificationError as exc:
             form.add_error("otp_code", str(exc))
-            return render(request, "accounts/forgot_password.html", {"form": form, "step": 2, "email": email}, status=400)
-        
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-        user = User.objects.filter(email=email).first()
-        if not user:
-            form.add_error(None, "User not found.")
-            return render(request, "accounts/forgot_password.html", {"form": form, "step": 2, "email": email}, status=400)
-        
+            return _forgot_password_page(request, form, 2, email, status=400)
+
+        user = User.objects.filter(email__iexact=email).order_by("id").first()
+        if user is None or not user.is_active or is_privileged_user(user):
+            form.add_error("otp_code", translation.gettext("The code is incorrect or has expired."))
+            return _forgot_password_page(request, form, 2, email, status=400)
+        try:
+            validate_password(new_password, user)
+        except ValidationError as exc:
+            form.add_error("new_password", exc)
+            form.add_error(None, translation.gettext("That code has been used. Request a new one to try a different password."))
+            return _forgot_password_page(request, form, 2, email, status=400)
+
         user.set_password(new_password)
         user.save(update_fields=["password"])
-        
-        #log the user in
+        # login() rotates the session key; the new password hash also signs out every other session
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return redirect("accounts:dashboard")
-    
-    #fallback if step is missing or invalid
+
     return redirect("accounts:forgot-password")
 
 
 @require_http_methods(["GET", "POST"])
 def reset_password_view(request: HttpRequest) -> HttpResponse:
-    """Redirect web users to single-page forgot_password_view."""
-    if _wants_json(request):
-        if request.method != "POST":
-            return _error_response("Method not allowed", status=405)
-        data = _json_body(request) or request.POST.dict()
-        form = ResetPasswordForm(data)
-        if not form.is_valid():
-            return _error_response(str(form.errors), code="validation_error")
-        try:
-            user = reset_password_with_otp(
-                phone=form.cleaned_data["phone"],
-                otp_code=form.cleaned_data["otp_code"],
-                new_password=form.cleaned_data["new_password"],
-            )
-        except OTPVerificationError as exc:
-            return _error_response(str(exc), code=exc.__class__.__name__, status=400)
-        except CustomerProfile.DoesNotExist:
-            return _error_response("Customer profile not found.", status=404)
-        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        return _success_response({"user_id": user.pk})
-
+    """Old address of the reset form: the single-page flow lives at ``forgot_password_view``."""
     return redirect("accounts:forgot-password")
-
 
 
 @login_required
@@ -323,9 +312,6 @@ def dashboard_view(request: HttpRequest) -> HttpResponse:
         )
     return render(request, "accounts/dashboard.html", {"dashboard": context})
 
-
-from django.views.decorators.http import require_http_methods
-from accounts.forms import CustomerProfileEditForm
 
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -684,147 +670,131 @@ def wishlist_view(request: HttpRequest) -> HttpResponse:
 
 @never_cache
 @require_http_methods(["GET", "POST"])
+@throttle("otp_request", limit=15, window=3600, subject=lambda r: r.POST.get("email", ""))
 def email_otp_request_view(request: HttpRequest) -> HttpResponse:
     """Request a passwordless login OTP for General Customers."""
-    next_url = request.GET.get("next") or request.POST.get("next", "")
+    next_url = _safe_next(request, request.GET.get("next") or request.POST.get("next", ""))
 
     if request.user.is_authenticated:
         return redirect(next_url or "accounts:dashboard")
-    
-    #if no next_url is specified, look at the http referer
+
+    #if no next_url is specified, look at the http referer (still same-site only)
     if not next_url:
-        referer = request.META.get("HTTP_REFERER", "")
-        if referer:
-            from urllib.parse import urlparse
-            try:
-                parsed_url = urlparse(referer)
-                #avoid redirecting back to login/registration pages themselves to prevent redirect loops
-                if not any(path in parsed_url.path for path in ("/accounts/login/", "/accounts/verify-email-otp/", "/accounts/register/")):
-                    next_url = referer
-            except Exception:
-                pass
+        referer = _safe_next(request, request.META.get("HTTP_REFERER", ""))
+        #avoid redirecting back to login/registration pages themselves to prevent redirect loops
+        if referer and not any(path in referer for path in ("/accounts/login/", "/accounts/verify-email-otp/", "/accounts/register/")):
+            next_url = referer
 
     if request.method == "GET":
-        import time
-        return render(request, "accounts/email_otp_request.html", {"form": EmailOTPRequestForm(), "next": next_url, "captcha_bust": int(time.time() * 1000)})
+        return _otp_request_page(request, EmailOTPRequestForm(), next_url)
 
     data = _json_body(request) or request.POST.dict()
     form = EmailOTPRequestForm(data)
     if not form.is_valid():
-        import time
-        return render(request, "accounts/email_otp_request.html", {"form": form, "next": next_url, "captcha_bust": int(time.time() * 1000)}, status=400)
+        return _otp_request_page(request, form, next_url, status=400)
 
-    from core import image_captcha
-    try:
-        image_captcha.verify_answer(
-            request,
-            image_captcha.extract_image_captcha_value(request),
-            scope='customer_login',
-            ip_address=request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR', '')
-        )
-    except ValidationError as exc:
-        msg = exc.messages[0] if getattr(exc, 'messages', None) else str(exc)
-        form.add_error(None, msg)
-        import time
-        return render(request, "accounts/email_otp_request.html", {"form": form, "next": next_url, "captcha_bust": int(time.time() * 1000)}, status=400)
+    captcha_message = _captcha_error(request)
+    if captcha_message:
+        form.add_error(None, captcha_message)
+        return _otp_request_page(request, form, next_url, status=400)
 
     email = form.cleaned_data["email"]
     try:
         request_email_otp(email=email, purpose=OTPPurpose.LOGIN)
-    except Exception as exc:
-        form.add_error(None, f"Error generating OTP: {str(exc)}")
-        import time
-        return render(request, "accounts/email_otp_request.html", {"form": form, "next": next_url, "captcha_bust": int(time.time() * 1000)}, status=400)
+    except OTPRateLimitError as exc:
+        form.add_error(None, str(exc))
+        return _otp_request_page(request, form, next_url, status=429)
+    except Exception:
+        logger.exception("Login code email could not be sent")
+        form.add_error(None, translation.gettext("We could not send the code right now. Please try again shortly."))
+        return _otp_request_page(request, form, next_url, status=400)
 
-    from django.utils.http import urlencode
-    query_params = urlencode({"email": email, "purpose": "login", "next": next_url})
-    return redirect(f"/accounts/verify-email-otp/?{query_params}")
+    request.session[RESEND_SESSION_KEY] = {"email": email, "left": RESEND_ALLOWED, "ts": time.time()}
+    params = {"email": email}
+    if next_url:
+        params["next"] = next_url
+    return redirect(f"{reverse('accounts:verify-email-otp')}?{urlencode(params)}")
 
 
 @never_cache
 @require_http_methods(["GET", "POST"])
 def email_otp_verify_view(request: HttpRequest) -> HttpResponse:
-    """Verify email 4-digit OTP for customer login."""
+    """Verify the emailed code and sign the customer in. Only LOGIN codes are accepted here."""
     email = request.GET.get("email") or request.POST.get("email", "")
-    purpose = request.GET.get("purpose") or request.POST.get("purpose", OTPPurpose.LOGIN)
-    next_url = request.GET.get("next") or request.POST.get("next", "")
+    next_url = _safe_next(request, request.GET.get("next") or request.POST.get("next", ""))
 
     if request.user.is_authenticated:
         return redirect(next_url or "accounts:dashboard")
 
+    def page(form, status=200):
+        return render(request, "accounts/email_otp_verify.html", {"form": form, "email": email, "next": next_url}, status=status)
+
     if request.method == "GET":
-        form = EmailOTPVerifyForm(initial={"email": email})
-        return render(
-            request, 
-            "accounts/email_otp_verify.html", 
-            {"form": form, "email": email, "purpose": purpose, "next": next_url}
-        )
+        return page(EmailOTPVerifyForm(initial={"email": email}))
 
-    data = _json_body(request) or request.POST.dict()
-    form = EmailOTPVerifyForm(data)
+    form = EmailOTPVerifyForm(_json_body(request) or request.POST.dict())
     if not form.is_valid():
-        return render(
-            request, 
-            "accounts/email_otp_verify.html", 
-            {"form": form, "email": email, "purpose": purpose, "next": next_url}, 
-            status=400
-        )
-
-    otp_code = form.cleaned_data["otp_code"]
+        return page(form, 400)
+    email = form.cleaned_data["email"]
 
     try:
-        verify_email_otp(email=email, otp_code=otp_code, purpose=purpose)
-    except Exception as exc:
+        verify_email_otp(email=email, otp_code=form.cleaned_data["otp_code"], purpose=OTPPurpose.LOGIN, ip=client_ip(request))
+    except OTPVerificationError as exc:
         form.add_error("otp_code", str(exc))
-        return render(
-            request, 
-            "accounts/email_otp_verify.html", 
-            {"form": form, "email": email, "purpose": purpose, "next": next_url}, 
-            status=400
-        )
+        return page(form, 400)
 
-    profile = login_or_create_customer_by_email(email=email)
+    try:
+        profile = login_or_create_customer_by_email(email=email, for_login=True)
+    except PrivilegedAccountError:
+        form.add_error(None, translation.gettext("This account cannot sign in with an email code. Use the staff or vendor sign-in."))
+        return page(form, 400)
     login(request, profile.user, backend="django.contrib.auth.backends.ModelBackend")
-
-    if next_url:
-        from django.utils.http import url_has_allowed_host_and_scheme
-        if url_has_allowed_host_and_scheme(url=next_url, allowed_hosts={request.get_host()}):
-            return redirect(next_url)
-    return redirect("accounts:dashboard")
+    request.session.pop(RESEND_SESSION_KEY, None)
+    return redirect(next_url or "accounts:dashboard")
 
 
 @require_POST
+@throttle("otp_resend", limit=10, window=3600, subject=lambda r: (r.session.get(RESEND_SESSION_KEY) or {}).get("email", ""))
 def resend_email_otp_view(request: HttpRequest) -> HttpResponse:
-    """Resend email OTP directly within the verify screen without requiring captcha re-submission."""
-    data = _json_body(request) or request.POST.dict()
-    email = (data.get("email") or "").strip()
-    purpose = data.get("purpose") or OTPPurpose.LOGIN
+    """
+    Resend the login code from the verify screen.
 
-    if not email:
-        return _error_response("Email address is required.", status=400)
+    Only allowed for the address whose code request just passed the CAPTCHA (kept in the session), a few
+    times and spaced out; the address is never read from the request, so this cannot mail arbitrary people.
+    """
+    grant = request.session.get(RESEND_SESSION_KEY) or {}
+    message = ""
+    if not grant.get("email") or grant.get("left", 0) <= 0:
+        message = translation.gettext("Please request a new code from the sign-in page.")
+    elif time.time() - float(grant.get("ts", 0)) < RESEND_MIN_GAP_SECONDS:
+        message = translation.gettext("Please wait a moment before requesting another code.")
 
-    try:
-        request_email_otp(email=email, purpose=purpose)
-    except Exception as exc:
-        msg = getattr(exc, "messages", [str(exc)])[0] if hasattr(exc, "messages") else str(exc)
-        if _wants_json(request):
-            return _error_response(msg, status=400)
-        from django.contrib import messages
-        messages.error(request, msg)
-        from django.utils.http import urlencode
-        return redirect(f"/accounts/verify-email-otp/?{urlencode({'email': email, 'purpose': purpose})}")
+    if not message:
+        grant["left"] -= 1
+        grant["ts"] = time.time()
+        request.session[RESEND_SESSION_KEY] = grant
+        try:
+            request_email_otp(email=grant["email"], purpose=OTPPurpose.LOGIN)
+        except OTPRateLimitError as exc:
+            message = str(exc)
+        except Exception:
+            logger.exception("Login code email could not be resent")
+            message = translation.gettext("We could not send the code right now. Please try again shortly.")
 
+    next_url = _safe_next(request, request.POST.get("next", ""))
     if _wants_json(request):
-        return _success_response({"message": "Verification code sent successfully."})
+        if message:
+            return _error_response(message, status=429)
+        return _success_response({"message": translation.gettext("A new verification code has been sent to your email.")})
 
-    from django.contrib import messages
-    messages.success(request, "A new verification code has been sent to your email.")
-    from django.utils.http import urlencode
-    next_url = data.get("next") or request.GET.get("next", "")
-    params = {"email": email, "purpose": purpose}
+    if message:
+        messages.error(request, message)
+    else:
+        messages.success(request, translation.gettext("A new verification code has been sent to your email."))
+    params = {"email": grant.get("email", "")}
     if next_url:
         params["next"] = next_url
-    return redirect(f"/accounts/verify-email-otp/?{urlencode(params)}")
+    return redirect(f"{reverse('accounts:verify-email-otp')}?{urlencode(params)}")
 
 
 @require_http_methods(["GET"])

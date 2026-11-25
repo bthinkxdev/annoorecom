@@ -38,9 +38,6 @@
     {% if perms.core.view_commission or is_super_admin %}
     <li><a class="nav-link {% if nav_section == 'commission' %}active{% endif %}" href="{% url 'dashboard:commission-list' %}"><i class="ti ti-percentage"></i><span class="nav-text">Commission</span></a></li>
     {% endif %}
-    {% if is_super_admin %}
-    <li><a class="nav-link {% if nav_section == 'commission_rules' %}active{% endif %}" href="{% url 'dashboard:commission-rule-list' %}"><i class="ti ti-adjustments"></i><span class="nav-text">Commission rules</span></a></li>
-    {% endif %}
     {% if perms.core.manage_settlements or is_super_admin %}
     <li><a class="nav-link {% if nav_section == 'finance' %}active{% endif %}" href="{% url 'dashboard:finance-list' %}"><i class="ti ti-wallet"></i><span class="nav-text">Settlements</span></a></li>
     {% endif %}
@@ -149,9 +146,11 @@
 
     <li class="px-4 pt-4 pb-2"><small class="nav-text text-secondary text-uppercase">Account</small></li>
     <li>
-      <a class="nav-link" href="{% url 'dashboard:logout' %}">
-        <i class="ti ti-logout"></i><span class="nav-text">Log out</span>
-      </a>
+      <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}
+        <button type="submit" class="nav-link bg-transparent border-0 w-100 text-start">
+          <i class="ti ti-logout"></i><span class="nav-text">Log out</span>
+        </button>
+      </form>
     </li>
   </ul>
 </aside>

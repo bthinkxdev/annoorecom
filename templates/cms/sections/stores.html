@@ -1,0 +1,19 @@
+{% load i18n %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  {% trans "View All Stores" as view_all_label %}
+  {% include "cms/partials/section_head.html" with sid=block.section.id title=block.title subtitle=block.subtitle url=block.view_all_url link_label=view_all_label %}
+  {% include "cms/partials/section_banner.html" with href=block.view_all_url %}
+  {% if block.layout == 'carousel' %}
+  <div class="an-rail-wrap">
+    <button type="button" class="an-rail-arrow an-rail-arrow--prev" data-rail-scroll="prev" aria-label="{% trans 'Previous stores' %}"><svg class="an-rail-arrow__flip" aria-hidden="true"><use href="#i-chev-right"/></svg></button>
+    <div class="an-stores an-stores--rail" data-rail-track>
+      {% for s in block.stores %}{% include "cms/partials/store_card.html" %}{% endfor %}
+    </div>
+    <button type="button" class="an-rail-arrow an-rail-arrow--next" data-rail-scroll="next" aria-label="{% trans 'Next stores' %}"><svg aria-hidden="true"><use href="#i-chev-right"/></svg></button>
+  </div>
+  {% else %}
+  <div class="an-stores an-stores--wide">
+    {% for s in block.stores %}{% include "cms/partials/store_card.html" %}{% endfor %}
+  </div>
+  {% endif %}
+</section>

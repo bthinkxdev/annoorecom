@@ -6,6 +6,10 @@ DEBUG = True
 
 ALLOWED_HOSTS = ["*"]
 
+# Phone testing through a tunnel: the browser sends Origin https://<tunnel>, which Django must trust for POSTs.
+CSRF_TRUSTED_ORIGINS = ["https://*.ngrok-free.app", "https://*.ngrok.app", "https://*.ngrok.io", *env.list("CSRF_TRUSTED_ORIGINS", default=[])]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")   # the tunnel terminates TLS and forwards http
+
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
 
 try:

@@ -48,6 +48,11 @@
           </tfoot>
         </table>
       </div>
+      {% if vo.self_dealing %}
+      <div class="alert alert-danger m-3 mb-0"><strong>Flagged for review: possible self-dealing.</strong>
+        {% for reason in vo.self_dealing %}{{ reason }} {% endfor %}
+        The vendor cannot mark this order delivered; confirm delivery yourself only after verifying the sale is genuine, because it credits the vendor's ledger.</div>
+      {% endif %}
       {% if vo.allowed_choices %}
       <div class="card-body border-top">
         <form method="post" action="{% url 'dashboard:vendor-order-transition' vo.pk %}" class="row g-2 align-items-end">

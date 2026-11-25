@@ -18,6 +18,8 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404
 
 from core import meta_pixel
+from core.net import client_ip, safe_back
+from core.throttle import throttle
 from core.forms import ContactInquiryForm
 from core.page_rerender import is_htmx_request, rerender_app_shell
 from catalog.models import Product
@@ -107,6 +109,7 @@ def contact_us_view(request: HttpRequest) -> HttpResponse:
 
 
 @require_POST
+@throttle("contact-inquiry", limit=5, window=600)
 def submit_inquiry_view(request: HttpRequest) -> HttpResponse:
     """Handle contact form submissions."""
     from django.core.exceptions import ValidationError
@@ -120,7 +123,7 @@ def submit_inquiry_view(request: HttpRequest) -> HttpResponse:
                 request,
                 image_captcha.extract_image_captcha_value(request),
                 scope="contact",
-                ip_address=request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip() or request.META.get("REMOTE_ADDR", ""),
+                ip_address=client_ip(request),
             )
         except ValidationError as exc:
             msg = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
@@ -219,7 +222,7 @@ def set_currency_view(request: HttpRequest) -> HttpResponse:
     request.session["storefront_currency"] = code
 
     if not is_htmx_request(request):
-        return redirect(request.META.get("HTTP_REFERER", "/"))
+        return redirect(safe_back(request))
 
     return rerender_app_shell(request)
 
@@ -231,7 +234,7 @@ def set_country_view(request: HttpRequest) -> HttpResponse:
     request.session["storefront_country"] = code
 
     if not is_htmx_request(request):
-        return redirect(request.META.get("HTTP_REFERER", "/"))
+        return redirect(safe_back(request))
 
     return rerender_app_shell(request)
 
@@ -256,14 +259,6 @@ from django.http import HttpResponse
 
 from core import image_captcha
 
-def get_client_ip(request: HttpRequest) -> str:
-    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-    if x_forwarded_for:
-        ip = x_forwarded_for.split(',')[0].strip()
-    else:
-        ip = request.META.get('REMOTE_ADDR', '')
-    return ip
-
 class ImageCaptchaImageView(View):
     """GET /captcha/<scope>.png — issue scoped image CAPTCHA into session."""
 
@@ -275,7 +270,7 @@ class ImageCaptchaImageView(View):
         except ValidationError:
             return HttpResponse('Not found', status=404, content_type='text/plain')
 
-        ip_address = get_client_ip(request)
+        ip_address = client_ip(request)
         if image_captcha.is_ip_locked(ip_address, scope):
             return HttpResponse(image_captcha.MSG_IP_LOCKED, status=429, content_type='text/plain')
 

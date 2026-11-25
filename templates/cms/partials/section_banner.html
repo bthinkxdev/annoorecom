@@ -1,0 +1,9 @@
+{# Optional admin banner: the mobile image under 992px, the desktop one above. Needs: block; optional: href. #}
+{% if block.desktop_banner or block.mobile_banner %}
+{% if href %}<a class="an-banner" href="{{ href }}">{% else %}<div class="an-banner">{% endif %}
+  <picture>
+    {% if block.mobile_banner %}<source media="(max-width: 991.98px)" srcset="{{ block.mobile_banner }}">{% endif %}
+    <img src="{% firstof block.desktop_banner block.mobile_banner %}" alt="{{ block.title }}" loading="lazy">
+  </picture>
+{% if href %}</a>{% else %}</div>{% endif %}
+{% endif %}

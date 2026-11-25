@@ -13,9 +13,9 @@ from django.views.decorators.http import require_GET, require_POST
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 
+from cart.forms import MAX_LINE_QUANTITY
 from catalog.models import Product
 from catalog.forms import ReviewSubmissionForm
-from catalog.services import submit_review
 
 from catalog.selectors import (
     build_rating_breakdown,
@@ -31,6 +31,8 @@ from catalog.selectors import (
     record_product_view,
 )
 from core import meta_pixel
+from core.net import safe_back
+from core.throttle import throttle
 from core.seo import build_plp_canonical_url, build_product_json_ld, resolve_meta_title, seo_context
 
 
@@ -279,11 +281,11 @@ def plp_view(request: HttpRequest, category_slug: str | None = None, store=None,
 
 
 def _viewer_key(request: HttpRequest) -> str:
-    """Stable key for the recently-viewed list: the account when signed in, else the (created on demand) session."""
+    """Stable key for the recently-viewed list: the account, else an EXISTING session. Browsing never creates a session."""
     if request.user.is_authenticated:
         return f"user-{request.user.pk}"
     if not request.session.session_key:
-        request.session.save()
+        return ""
     return f"session-{request.session.session_key}"
 
 
@@ -297,8 +299,10 @@ def pdp_view(request: HttpRequest, slug: str, store=None) -> HttpResponse:
         raise Http404("Product not found in this store")
 
     viewer_key = _viewer_key(request)
-    recently_viewed = [p for p in get_recently_viewed(viewer_key=viewer_key) if p.pk != product.pk][:8]
-    record_product_view(viewer_key=viewer_key, product_id=product.pk)
+    recently_viewed = []
+    if viewer_key:
+        recently_viewed = [p for p in get_recently_viewed(viewer_key=viewer_key) if p.pk != product.pk][:8]
+        record_product_view(viewer_key=viewer_key, product_id=product.pk)
 
     from core.services import get_site_settings
 
@@ -339,11 +343,9 @@ def pdp_view(request: HttpRequest, slug: str, store=None) -> HttpResponse:
         recently_viewed = [p for p in recently_viewed if p.vendor_id == store.pk]
         related_products = [p for p in related_products if p.vendor_id == store.pk]
 
-    from accounts.models import WishlistItem
-    from accounts.wishlist_services import get_or_create_wishlist
+    from cart.selectors import get_wishlist_product_ids
 
-    wishlist = get_or_create_wishlist(request=request)
-    is_in_wishlist = WishlistItem.objects.filter(wishlist=wishlist, product_id=product.pk).exists()
+    is_in_wishlist = product.pk in get_wishlist_product_ids(request=request)    #read-only: no wishlist row per visitor
 
 
     has_delivered_order = False
@@ -444,13 +446,18 @@ def search_suggestions_view(request: HttpRequest) -> HttpResponse:
 def variant_price_view(request: HttpRequest, product_id: int) -> JsonResponse:
     """JSON endpoint for variant price updates on PDP."""
     variant_id = request.GET.get("variant_id")
-    quantity_str = request.GET.get("quantity", "1")
-    try:
-        quantity = int(quantity_str)
-    except ValueError:
+    quantity = _to_int(request.GET.get("quantity", "1"))
+    if quantity is None or not 1 <= quantity <= MAX_LINE_QUANTITY:
         quantity = 1
-    parsed_variant = int(variant_id) if variant_id else None
-    data = get_variant_price(product_id=product_id, variant_id=parsed_variant, user=request.user, quantity=quantity)
+    parsed_variant = None
+    if variant_id:
+        parsed_variant = _to_int(variant_id)
+        if parsed_variant is None or parsed_variant < 1:
+            return JsonResponse({"error": "Invalid variant."}, status=400)
+    try:
+        data = get_variant_price(product_id=product_id, variant_id=parsed_variant, user=request.user, quantity=quantity)
+    except Product.DoesNotExist:
+        raise Http404("Product not found")
     
     from cart.models import CartItem
     from cart.selectors import get_cart_for_request
@@ -482,30 +489,35 @@ def variant_price_view(request: HttpRequest, product_id: int) -> JsonResponse:
 
 
 
-@require_POST
 @login_required
+@require_POST
+@throttle("review-submit", limit=5, window=3600, subject=lambda request: str(request.user.pk))
 def submit_review_view(request, product_id: int):
     """Handle product review submission from the customer order details page."""
-    product = get_object_or_404(Product, pk=product_id, is_active=True)
     from catalog.forms import ReviewSubmissionForm
+    from catalog.services import ReviewNotAllowed, submit_review
+
+    back = safe_back(request)
+    product = get_object_or_404(Product.objects.publicly_visible().select_related("vendor"), pk=product_id)
     form = ReviewSubmissionForm(request.POST)
-    
+
     if not hasattr(request.user, "customer_profile"):
         messages.error(request, "Only customers can submit reviews.")
-        return redirect(request.META.get('HTTP_REFERER', '/'))
-        
-    if form.is_valid():
-        from catalog.services import submit_review
+        return redirect(back)
+
+    if not form.is_valid():
+        messages.error(request, "There was an error with your review submission. Please check your inputs.")
+        return redirect(back)
+    try:
         submit_review(
             product=product,
             customer=request.user.customer_profile,
             rating=form.cleaned_data["rating"],
             title=form.cleaned_data["title"],
             body=form.cleaned_data["body"],
-            is_verified_purchase=True,
         )
-        messages.success(request, "Thank you for your valuable review!")
+    except ReviewNotAllowed as exc:
+        messages.error(request, str(exc))
     else:
-        messages.error(request, "There was an error with your review submission. Please check your inputs.")
-        
-    return redirect(request.META.get('HTTP_REFERER', '/'))
+        messages.success(request, "Thank you for your valuable review!")
+    return redirect(back)

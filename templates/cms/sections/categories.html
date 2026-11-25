@@ -1,0 +1,15 @@
+{% load i18n %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  {% trans "View All Categories" as view_all_label %}
+  {% include "cms/partials/section_head.html" with sid=block.section.id title=block.title subtitle=block.subtitle url=block.view_all_url link_label=view_all_label %}
+  {% include "cms/partials/section_banner.html" with href=block.view_all_url %}
+  <div class="an-cats">
+    {% for cat in block.categories %}
+    <a href="{% url 'catalog:plp-category' category_slug=cat.slug %}" class="an-cat">
+      <span class="an-cat__art">{% if cat.icon_image %}<img src="{{ cat.icon_image.url }}" alt="" loading="lazy">{% else %}<span class="an-cat__glyph" aria-hidden="true">{{ cat.name|slice:":1"|upper }}</span>{% endif %}</span>
+      <span class="an-cat__name">{{ cat.name }}</span>
+    </a>
+    {% endfor %}
+    <a href="{% url 'catalog:plp' %}" class="an-cat"><span class="an-cat__art"><span class="an-cat__glyph" aria-hidden="true"><svg><use href="#i-grid"/></svg></span></span><span class="an-cat__name">{% trans "More Categories" %}</span></a>
+  </div>
+</section>

@@ -37,11 +37,24 @@ def normalize_code(raw: str) -> str:
     return re.sub(r"\s+", "", raw or "").upper()[:32]
 
 
+def normalize_email_identity(email: str) -> str:
+    """Collapse the aliases of one mailbox (``+tag``, gmail dots, googlemail.com) so limits cannot be dodged."""
+    email = (email or "").strip().lower()
+    local, _at, domain = email.rpartition("@")
+    if not _at:
+        return email
+    local = local.split("+", 1)[0]
+    if domain in ("gmail.com", "googlemail.com"):
+        domain = "gmail.com"
+        local = local.replace(".", "")
+    return f"{local}@{domain}"
+
+
 def customer_key(*, profile_id: Optional[int] = None, email: str = "") -> str:
-    """Stable identity for per-customer limits: the account, or the email for guests."""
+    """Stable identity for per-customer limits: the account, or the (alias-normalised) email for guests."""
     if profile_id:
         return f"u:{profile_id}"
-    return f"e:{(email or '').strip().lower()}" if email else ""
+    return f"e:{normalize_email_identity(email)}" if email else ""
 
 
 def evaluate_coupon(*, code: str, quote: Any, key: str = "", lock: bool = False) -> CouponApplication:

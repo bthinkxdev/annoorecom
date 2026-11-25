@@ -1,0 +1,12 @@
+{% load i18n %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  {% url 'vendors:register' as register_url %}
+  {% include "cms/partials/section_banner.html" with href=register_url %}
+  <div class="an-band">
+    <div>
+      <h2 id="an-sec-{{ block.section.id }}-title">{% trans block.title %}</h2>
+      <p>{% if block.subtitle %}{{ block.subtitle }}{% else %}{% trans "Open your store and reach shoppers across the UAE." %}{% endif %}</p>
+      <a href="{{ register_url }}" class="btn btn-outline-annoor btn-sm">{% trans "Become a seller" %}</a>
+    </div>
+  </div>
+</section>

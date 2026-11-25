@@ -20,6 +20,8 @@ from typing import Any, Iterable, Optional
 from django.db import models
 from django.db.models.signals import post_delete, post_save, pre_save
 
+from core.net import client_ip
+
 _state = threading.local()
 
 
@@ -49,9 +51,7 @@ class AuditContextMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-        ip = forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR")
-        set_context(user=getattr(request, "user", None), ip=ip or None)
+        set_context(user=getattr(request, "user", None), ip=client_ip(request) or None)
         try:
             return self.get_response(request)
         finally:

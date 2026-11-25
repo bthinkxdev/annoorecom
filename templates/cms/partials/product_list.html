@@ -1,0 +1,18 @@
+{% load i18n %}{# Products as a grid or a snap-scrolling rail. Needs: products; layout ('grid' | 'carousel'). #}
+{% if layout == 'carousel' %}
+<div class="an-rail-wrap">
+  <button type="button" class="an-rail-arrow an-rail-arrow--prev" data-rail-scroll="prev" aria-label="{% trans 'Previous products' %}"><svg class="an-rail-arrow__flip" aria-hidden="true"><use href="#i-chev-right"/></svg></button>
+  <div class="an-rail" role="list" data-rail-track>
+    {% for product in products %}
+    <div class="an-rail__item" role="listitem">{% include "catalog/partials/product_card.html" with product=product show_free_delivery=True %}</div>
+    {% endfor %}
+  </div>
+  <button type="button" class="an-rail-arrow an-rail-arrow--next" data-rail-scroll="next" aria-label="{% trans 'Next products' %}"><svg aria-hidden="true"><use href="#i-chev-right"/></svg></button>
+</div>
+{% else %}
+<div class="an-grid">
+  {% for product in products %}
+  <div>{% include "catalog/partials/product_card.html" with product=product show_free_delivery=True %}</div>
+  {% endfor %}
+</div>
+{% endif %}

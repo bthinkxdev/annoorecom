@@ -31,6 +31,10 @@ class OTPRateLimitError(AccountsError):
     """Raised when too many OTP requests were made for a phone number."""
 
 
+class PrivilegedAccountError(AccountsError):
+    """Raised when a staff / vendor account is used in a customer-only flow."""
+
+
 class GoogleAuthError(AccountsError):
     """Raised when Google ID token verification fails."""
 

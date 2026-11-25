@@ -10,6 +10,7 @@ from django.db import models
 from django.urls import reverse
 
 from core.models import Emirate, TimeStampedModel
+from finance.models import CommissionType
 
 
 class VendorStatus(models.TextChoices):
@@ -90,6 +91,20 @@ class Vendor(TimeStampedModel):
         default=ApprovalMode.MANUAL,
         verbose_name="Product approval mode",
     )
+    commission_type = models.CharField(
+        max_length=20,
+        choices=CommissionType.choices,
+        default=CommissionType.PERCENT,
+        verbose_name="Commission type",
+    )
+    commission_rate = models.DecimalField(
+        max_digits=10,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        verbose_name="Commission rate",
+        help_text="Percent (e.g. 10 = 10%) or AED per unit, depending on the type. Set by the Super Admin; applies to new orders only.",
+    )
     is_featured = models.BooleanField(
         default=False,
         db_index=True,
@@ -166,6 +181,19 @@ class Vendor(TimeStampedModel):
         ]
         constraints = [
             models.CheckConstraint(condition=models.Q(delivery_charge__gte=0), name="vendor_delivery_charge_non_negative"),
+            models.CheckConstraint(
+                condition=models.Q(commission_rate__isnull=True) | models.Q(commission_rate__gte=0),
+                name="vendor_commission_rate_non_negative",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(commission_type="percent") | models.Q(commission_rate__isnull=True) | models.Q(commission_rate__lte=100),
+                name="vendor_commission_percent_max_100",
+            ),
+            # an approved vendor always has its commission agreed (pending / rejected applicants may not yet)
+            models.CheckConstraint(
+                condition=models.Q(status__in=["pending", "rejected"]) | models.Q(commission_rate__isnull=False),
+                name="vendor_commission_set_when_approved",
+            ),
             models.CheckConstraint(
                 condition=models.Q(rating__isnull=True) | models.Q(rating__gte=0, rating__lte=5), name="vendor_rating_0_to_5"
             ),

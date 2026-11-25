@@ -1,8 +1,8 @@
-"""CMS management: homepage sections, hero slides, blog, pages, FAQs, policies."""
+"""CMS management: hero slides, blog, pages, FAQs, policies (the homepage builder is in homepage_builder.py)."""
 
 from __future__ import annotations
 
-from cms.models import BlogPost, FAQItem, HeroSlide, HomepageSection, Page, PolicyDocument
+from cms.models import BlogPost, FAQItem, HeroSlide, Page, PolicyDocument
 from dashboard import forms
 from dashboard.views.base import (
     DashboardCreateView,
@@ -10,43 +10,6 @@ from dashboard.views.base import (
     DashboardListView,
     DashboardUpdateView,
 )
-
-
-class HomepageSectionListView(DashboardListView):
-    model = HomepageSection
-    nav_section = "homepage"
-    url_basename = "homepagesection"
-    singular_name = "Section"
-    plural_name = "Homepage Sections"
-    columns = [
-        {"label": "Type", "name": "get_section_type_display"},
-        {"label": "Title", "name": "title"},
-        {"label": "Order", "name": "display_order"},
-        {"label": "Active", "name": "is_active", "type": "bool"},
-    ]
-
-
-class HomepageSectionCreateView(DashboardCreateView):
-    model = HomepageSection
-    form_class = forms.HomepageSectionForm
-    nav_section = "homepage"
-    url_basename = "homepagesection"
-    singular_name = "Section"
-
-
-class HomepageSectionUpdateView(DashboardUpdateView):
-    model = HomepageSection
-    form_class = forms.HomepageSectionForm
-    nav_section = "homepage"
-    url_basename = "homepagesection"
-    singular_name = "Section"
-
-
-class HomepageSectionDeleteView(DashboardDeleteView):
-    model = HomepageSection
-    nav_section = "homepage"
-    url_basename = "homepagesection"
-    singular_name = "Section"
 
 
 class HeroSlideListView(DashboardListView):

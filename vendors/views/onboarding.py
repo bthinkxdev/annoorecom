@@ -8,10 +8,13 @@ from django.contrib.auth import views as auth_views
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
+from accounts import login_guard
+from core.throttle import throttle
 from vendors import services
 from vendors.forms import SetPasswordForm, VendorLoginForm, VendorRegistrationForm
 from vendors.services import VendorError
@@ -19,6 +22,7 @@ from vendors.services import VendorError
 
 @never_cache
 @require_http_methods(["GET", "POST"])
+@throttle("vendor_register", limit=20, window=3600, subject=lambda r: r.POST.get("email", ""))
 def register(request: HttpRequest) -> HttpResponse:
     """Three-step vendor registration (details → account → store) validated server-side in one POST."""
     from core.services import get_site_settings
@@ -60,6 +64,7 @@ def register_done(request: HttpRequest) -> HttpResponse:
 
 
 @require_http_methods(["GET", "POST"])
+@throttle("vendor_resend_verification", limit=5, window=3600, subject=lambda r: r.POST.get("email", ""))
 def resend_verification(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         # same response whether or not the address exists — no account enumeration
@@ -107,26 +112,28 @@ def accept_invite(request: HttpRequest, token: str) -> HttpResponse:
 def vendor_login(request: HttpRequest) -> HttpResponse:
     """Email or mobile + password, then straight to the dashboard."""
     from core.audit import record
-    from vendors.models import VendorStatus  # noqa: F401
 
     if request.user.is_authenticated and hasattr(request.user, "vendor"):
         return redirect("vendors:portal-home")
     form = VendorLoginForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        vendor = services.find_vendor_for_login(form.cleaned_data["identifier"])
-        user = (
-            authenticate(request, username=vendor.user.username, password=form.cleaned_data["password"])
-            if vendor
-            else None
-        )
-        if user is None:
+        identifier = form.cleaned_data["identifier"]
+        if login_guard.is_locked(request, "vendor", identifier):
+            form.add_error(None, "Too many failed sign-in attempts. Please try again in a few minutes.")
+            return render(request, "vendors/login.html", {"form": form, "pending_email": ""}, status=429)
+        vendor = services.find_vendor_for_login(identifier)
+        # authenticate even for an unknown identifier so the response time does not reveal whether it exists
+        user = authenticate(request, username=vendor.user.username if vendor else identifier, password=form.cleaned_data["password"])
+        if user is None or vendor is None or user.pk != vendor.user_id:
+            login_guard.record_failure(request, "vendor", identifier)
             record(category="security", action="vendor.login_failed", object_type="vendors.Vendor",
-                   object_repr=form.cleaned_data["identifier"][:100])
+                   object_repr=identifier[:100])
             form.add_error(None, "Incorrect email/mobile or password.")
         elif not vendor.email_verified:
             form.add_error(None, "Please verify your email first — check your inbox for the verification link.")
             request.session["pending_verification_email"] = vendor.email
         else:
+            login_guard.record_success(request, "vendor", identifier)
             login(request, user)
             request.session.set_expiry(60 * 60 * 24 * 30 if form.cleaned_data["remember_me"] else 0)
             target = request.GET.get("next", "")
@@ -145,6 +152,7 @@ def vendor_logout(request: HttpRequest) -> HttpResponse:
     return redirect("vendors:login")
 
 
+@method_decorator(throttle("vendor_password_reset", limit=10, window=3600, subject=lambda r: r.POST.get("email", "")), name="dispatch")
 class VendorPasswordResetView(auth_views.PasswordResetView):
     template_name = "vendors/password_reset.html"
     email_template_name = "vendors/emails/password_reset_email.txt"

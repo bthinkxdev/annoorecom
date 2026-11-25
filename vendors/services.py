@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+import secrets
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Optional
 
@@ -22,6 +23,7 @@ from django.utils.text import slugify
 
 from core import audit
 from core.validators import format_uae_mobile
+from finance.models import CommissionType
 from vendors.models import ApprovalMode, Vendor, VendorStatus
 
 logger = logging.getLogger(__name__)
@@ -96,10 +98,24 @@ def invitation_link(vendor: Vendor) -> str:
     return f"{settings.SITE_URL}{reverse('vendors:accept-invite', kwargs={'token': token})}"
 
 
-def _initial_status() -> str:
-    from core.services import get_site_settings
-
-    return VendorStatus.PENDING if get_site_settings().require_manual_vendor_approval else VendorStatus.ACTIVE
+def validate_commission(commission_type, rate) -> tuple[str, Decimal]:
+    """Validate a vendor's commission terms; returns ``(type, rate)`` or raises VendorError."""
+    if commission_type not in CommissionType.values:
+        raise VendorError("Choose a commission type.")
+    raw = str(rate).strip() if rate is not None else ""
+    if raw == "":
+        raise VendorError("Enter the commission rate.")
+    try:
+        value = Decimal(raw)
+    except InvalidOperation:
+        raise VendorError("Enter a valid commission rate.")
+    if not value.is_finite() or value < 0:
+        raise VendorError("The commission rate cannot be negative.")
+    if commission_type == CommissionType.PERCENT and value > 100:
+        raise VendorError("A commission percentage cannot exceed 100.")
+    if value >= Decimal("1000000"):
+        raise VendorError("The commission rate is too large.")
+    return commission_type, value.quantize(Decimal("0.0001"), ROUND_HALF_UP)
 
 
 def _initial_approval_mode() -> str:
@@ -127,9 +143,8 @@ def register_vendor(
     """
     Self-registration (PRD §5.1, three steps collapsed into one service call).
 
-    Creates the login, the vendor and its storefront. The vendor must verify its email; the
-    store is Pending Approval (or Active when Super Admin turned approvals off — activation
-    then happens at email verification).
+    Creates the login, the vendor and its storefront. The vendor must verify its email and is
+    Pending Approval until a Super Admin approves it and agrees its commission.
     """
     from core.services import get_site_settings
 
@@ -180,8 +195,15 @@ def create_vendor_by_staff(
     description: str = "",
     logo=None,
     banner=None,
+    commission_type: Optional[str] = None,
+    commission_rate=None,
 ) -> Vendor:
-    """Staff-created vendor: no password is set or shared — the vendor gets a secure invitation link."""
+    """
+    Staff-created vendor: no password is set or shared — the vendor gets a secure invitation link.
+
+    The Super Admin can set the commission here; otherwise it must be set before approval.
+    """
+    commission = validate_commission(commission_type, commission_rate) if commission_rate not in (None, "") else None
     email = email.strip().lower()
     if User.objects.filter(Q(username__iexact=email) | Q(email__iexact=email)).exists():
         raise VendorError("An account with this email already exists.")
@@ -197,7 +219,7 @@ def create_vendor_by_staff(
         business_name=business_name.strip(),
         contact_name=contact_name.strip(),
         phone=phone_norm,
-        status=_initial_status(),
+        status=VendorStatus.PENDING,
         approval_mode=_initial_approval_mode(),
         store_name=store_name.strip(),
         emirate=emirate,
@@ -209,8 +231,7 @@ def create_vendor_by_staff(
         email_verified=False,
         invitation_pending=True,
         created_by_staff=staff_user,
-        approved_at=timezone.now() if _initial_status() == VendorStatus.ACTIVE else None,
-        approved_by=staff_user if _initial_status() == VendorStatus.ACTIVE else None,
+        **({"commission_type": commission[0], "commission_rate": commission[1]} if commission else {}),
     )
     _send(vendor, "invite", link=invitation_link(vendor))
     audit.record(category="vendor", action="vendor.created_by_staff", obj=vendor, actor=staff_user,
@@ -220,18 +241,11 @@ def create_vendor_by_staff(
 
 @transaction.atomic
 def verify_email(*, token: str) -> Vendor:
-    from core.services import get_site_settings
-
     vendor = read_token(token, _VERIFY_SALT, settings.VENDOR_EMAIL_VERIFY_MAX_AGE)
     if vendor.email_verified:
         return vendor
     vendor.email_verified = True
-    fields = ["email_verified", "updated_at"]
-    if not get_site_settings().require_manual_vendor_approval and vendor.status == VendorStatus.PENDING:
-        vendor.status = VendorStatus.ACTIVE
-        vendor.approved_at = timezone.now()
-        fields += ["status", "approved_at"]
-    vendor.save(update_fields=fields)
+    vendor.save(update_fields=["email_verified", "updated_at"])
     audit.record(category="vendor", action="vendor.email_verified", obj=vendor, actor=vendor.user)
     return vendor
 
@@ -276,13 +290,28 @@ def _require_status(vendor: Vendor, allowed: set[str], action: str) -> None:
 
 
 @transaction.atomic
-def approve_vendor(*, vendor: Vendor, actor) -> Vendor:
+def set_commission(*, vendor: Vendor, commission_type, commission_rate, actor) -> Vendor:
+    """Set the vendor's commission (Super Admin). Applies to new orders only; the change is audited by the model hook."""
+    vendor.commission_type, vendor.commission_rate = validate_commission(commission_type, commission_rate)
+    vendor.save(update_fields=["commission_type", "commission_rate", "updated_at"])
+    return vendor
+
+
+@transaction.atomic
+def approve_vendor(*, vendor: Vendor, actor, commission_type=None, commission_rate=None) -> Vendor:
+    """Approve a vendor. Its commission must be agreed first: pass it here or have it already set."""
     _require_status(vendor, {VendorStatus.PENDING, VendorStatus.REJECTED}, "approve")
+    if commission_rate not in (None, ""):
+        vendor.commission_type, vendor.commission_rate = validate_commission(commission_type, commission_rate)
+    if vendor.commission_rate is None:
+        raise VendorError("Set the vendor's commission before approving.")
     vendor.status = VendorStatus.ACTIVE
     vendor.status_reason = ""
     vendor.approved_at = timezone.now()
     vendor.approved_by = actor
-    vendor.save(update_fields=["status", "status_reason", "approved_at", "approved_by", "updated_at"])
+    vendor.save(update_fields=[
+        "status", "status_reason", "approved_at", "approved_by", "commission_type", "commission_rate", "updated_at",
+    ])
     _send(vendor, "approved")
     audit.record(category="vendor", action="vendor.approved", obj=vendor, actor=actor)
     return vendor
@@ -361,6 +390,53 @@ def initial_approval_status(*, vendor: Vendor, actor) -> str:
     if is_vendor_actor and vendor.requires_manual_product_approval:
         return ApprovalStatus.PENDING
     return ApprovalStatus.APPROVED
+
+
+def _unique_product_slug(name: str) -> str:
+    from catalog.models import Product
+
+    base = slugify(name)[:240] or "product"
+    slug = base
+    while Product.objects.filter(slug=slug).exists():
+        slug = f"{base}-{secrets.token_hex(2)}"
+    return slug
+
+
+def _generate_sku(vendor: Vendor) -> str:
+    from catalog.models import Product
+
+    while True:
+        sku = f"V{vendor.pk}-{secrets.token_hex(3).upper()}"
+        if not Product.objects.filter(sku=sku).exists():
+            return sku
+
+
+def create_quick_product(*, vendor: Vendor, actor, name: str, price, stock_quantity: int, image,
+                         mrp=None, category=None, sku: str = ""):
+    """
+    One-step product creation for the vendor portal: photo, name, price and stock are all that is
+    needed. SKU, slug, original price and category are filled in when not given (a product with no
+    chosen category goes to 'Uncategorized' until the vendor or staff move it). The vendor's
+    approval policy applies exactly as for the full product form.
+    """
+    from catalog.models import ApprovalStatus, Category, Product, ProductImage
+
+    if category is None:
+        category, _ = Category.objects.get_or_create(slug="uncategorized", defaults={"name": "Uncategorized"})
+    with transaction.atomic():
+        product = Product.objects.create(
+            vendor=vendor, name=name, slug=_unique_product_slug(name), sku=sku or _generate_sku(vendor),
+            category=category, base_price=price, mrp=mrp or price, purchase_price=Decimal("0"),
+            stock_quantity=stock_quantity, created_by=actor, updated_by=actor,
+            approval_status=initial_approval_status(vendor=vendor, actor=actor),
+        )
+        ProductImage.objects.create(product=product, image=image, alt_text=name[:255], display_order=0, is_primary=True)
+    audit.record(category="product", action="product.created", obj=product, actor=actor,
+                 changes={"vendor": vendor.store_name, "price": product.base_price, "stock": product.stock_quantity,
+                          "approval": product.approval_status})
+    if product.approval_status == ApprovalStatus.PENDING:
+        notify_product_submitted(product)
+    return product
 
 
 @transaction.atomic

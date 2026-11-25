@@ -1,20 +1,23 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n storefront_tags %}
 
 {% block title %}{{ seo_title }}{% endblock %}
 
 {% block content %}
-<div class="container page-container py-5">
-  <div class="row justify-content-center">
-    <div class="col-12 col-lg-10 col-xl-8">
-      
-      <h1 class="section-title mb-4">{{ page.title|title }}</h1>
-      
-      <div class="page-content bg-white p-4 p-md-5 rounded shadow-sm">
-        {{ page.body|safe }}
-      </div>
-      
+<div class="container an-info">
+  <header class="an-info-hero an-info-hero--compact">
+    <div class="an-info-hero__copy">
+      <nav aria-label="{% trans 'Breadcrumb' %}">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{% url 'cms:homepage' %}">{% trans "Home" %}</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{ page.title|title }}</li>
+        </ol>
+      </nav>
+      <h1>{{ page.title|title }}</h1>
     </div>
-  </div>
+    <div class="an-info-hero__art" aria-hidden="true"><svg><use href="#i-list"/></svg></div>
+  </header>
+
+  <article class="an-prose">{{ page.body|clean_html }}</article>
 </div>
 {% endblock %}

@@ -36,12 +36,30 @@
       {% if vendor.status_reason %}<p class="small text-secondary">Reason: {{ vendor.status_reason }}</p>{% endif %}
       <form method="post" action="{% url 'dashboard:vendor-action' vendor.pk %}" class="d-grid gap-2">{% csrf_token %}
         <input name="reason" class="form-control form-control-sm" placeholder="Reason (for reject / suspend)">
-        {% if vendor.status == 'pending' or vendor.status == 'rejected' %}<button name="action" value="approve" class="btn btn-success btn-sm">Approve vendor</button>{% endif %}
+        {% if vendor.status == 'pending' or vendor.status == 'rejected' %}
+          {% if can_set_policy %}
+          <div class="input-group input-group-sm"><select name="commission_type" class="form-select" aria-label="Commission type">{% for v, l in commission_types %}<option value="{{ v }}" {% if v == vendor.commission_type %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+            <input name="commission_rate" type="number" step="0.01" min="0" class="form-control" placeholder="Rate" aria-label="Commission rate" value="{% if vendor.commission_rate is not None %}{{ vendor.commission_rate|stringformat:"g" }}{% endif %}"></div>
+          <div class="form-text mt-0">The agreed commission is required to approve.</div>
+          {% elif vendor.commission_rate is None %}<div class="form-text text-warning mt-0">A Super Admin must set this vendor's commission before it can be approved.</div>{% endif %}
+          <button name="action" value="approve" class="btn btn-success btn-sm">Approve vendor</button>
+        {% endif %}
         {% if vendor.status == 'pending' %}<button name="action" value="reject" class="btn btn-outline-danger btn-sm">Reject</button>{% endif %}
         {% if vendor.status == 'active' %}<button name="action" value="suspend" class="btn btn-outline-danger btn-sm" onclick="return confirm('Suspend this store? It stops taking new orders immediately.');">Suspend</button>{% endif %}
         {% if vendor.status == 'suspended' %}<button name="action" value="reactivate" class="btn btn-success btn-sm">Reactivate</button>{% endif %}
         {% if vendor.invitation_pending %}<button name="action" value="resend_invite" class="btn btn-outline-secondary btn-sm">Resend invitation</button>{% endif %}
       </form></div></div>
+    <div class="card mb-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Commission</h3></div><div class="card-body">
+      <p class="mb-1">{% if vendor.commission_rate is None %}<strong>Not set yet</strong>{% else %}<strong>{{ vendor.commission_rate|stringformat:"g" }}{% if vendor.commission_type == 'percent' %}%{% else %} AED per unit{% endif %}</strong>{% endif %}</p>
+      <p class="small text-secondary">Taken on every order once it is delivered. A change applies to new orders only.</p>
+      {% if can_set_policy %}
+      <form method="post" action="{% url 'dashboard:vendor-action' vendor.pk %}" class="d-grid gap-2">{% csrf_token %}<input type="hidden" name="action" value="set_commission">
+        <select name="commission_type" class="form-select form-select-sm" aria-label="Commission type">{% for v, l in commission_types %}<option value="{{ v }}" {% if v == vendor.commission_type %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        <input name="commission_rate" type="number" step="0.01" min="0" class="form-control form-control-sm" aria-label="Commission rate" required value="{% if vendor.commission_rate is not None %}{{ vendor.commission_rate|stringformat:"g" }}{% endif %}">
+        <button class="btn btn-primary btn-sm">Save commission</button>
+      </form>
+      {% else %}<p class="small text-secondary mb-0">Only the Super Admin can change the commission.</p>{% endif %}
+    </div></div>
     <div class="card mb-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Where this vendor appears</h3></div><div class="card-body">
       <p class="small text-secondary mb-3">Two independent admin switches. The vendor also chooses whether to list on the marketplace.</p>
       <div class="d-flex justify-content-between align-items-center mb-2">

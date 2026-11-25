@@ -167,7 +167,7 @@ def get_wishlist(
 
     if share_token:
         try:
-            data = signing.loads(share_token, salt=WISHLIST_SHARE_SALT)
+            data = signing.loads(share_token, salt=WISHLIST_SHARE_SALT, max_age=60 * 60 * 24 * 30)
             wishlist_id = data["wishlist_id"]
         except signing.BadSignature:
             return None

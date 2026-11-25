@@ -1,26 +1,20 @@
 {% load i18n %}
-<section class="jm-section jm-rail-section">
-  <div class="container">
-    <div class="section-header jm-section-header">
-      {% if rail_title %}<h2 class="section-title">{{ rail_title }}</h2>{% endif %}
-      <a href="{% url 'catalog:plp' %}{% if view_all_query %}?{{ view_all_query }}{% endif %}" class="section-cta">{% trans "View All" %}</a>
+{# Horizontal product rail with arrow buttons (PDP: related + recently viewed). Arrows are wired by pdp.js. #}
+<section class="an-section an-railsec"{% if rail_id %} id="{{ rail_id }}"{% endif %}>
+  <div class="an-section__head">
+    <h2>{{ rail_title }}</h2>
+    <div class="an-rail-arrows">
+      <button type="button" class="an-rail-arrow" data-rail-scroll="prev" aria-label="{% trans 'Previous products' %}"><svg class="an-rail-arrow__flip" aria-hidden="true"><use href="#i-chev-right"/></svg></button>
+      <button type="button" class="an-rail-arrow" data-rail-scroll="next" aria-label="{% trans 'Next products' %}"><svg aria-hidden="true"><use href="#i-chev-right"/></svg></button>
     </div>
-    <div class="jm-featured__rail">
-      <button type="button" class="jm-rail-arrow jm-rail-arrow--prev" data-rail-scroll="prev" aria-label="{% trans 'Previous products' %}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-      </button>
-      <div class="product-rail-scroll jm-product-rail__track" role="list" data-rail-track>
-        {% for product in products %}
-        <div class="product-rail-item" role="listitem">
-          {% include "catalog/partials/product_card.html" with product=product force_badge=force_badge show_free_delivery=True %}
-        </div>
-        {% empty %}
-        <p class="text-muted small px-2">{% trans "No products available." %}</p>
-        {% endfor %}
-      </div>
-      <button type="button" class="jm-rail-arrow jm-rail-arrow--next" data-rail-scroll="next" aria-label="{% trans 'Next products' %}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
+  </div>
+  <div class="an-rail" role="list" data-rail-track>
+    {% for product in products %}
+    <div class="an-rail__item" role="listitem">
+      {% include "catalog/partials/product_card.html" with product=product force_badge=force_badge show_free_delivery=True %}
     </div>
+    {% empty %}
+    <p class="text-muted">{% trans "No products available." %}</p>
+    {% endfor %}
   </div>
 </section>

@@ -12,9 +12,9 @@
 {% if orders %}
 <ul class="an-orders">
   {% for order in orders %}
-  <li class="an-card an-order">
+  <li class="an-panel an-order">
     <div class="an-order__top">
-      <a href="{% url 'orders:detail' order_id=order.pk %}" class="an-order__no text-decoration-none">#{{ order.order_number }}</a>
+      <a href="{% url 'orders:detail' order_id=order.pk %}" class="an-order__no text-decoration-none">{{ order.order_number }}</a>
       <span class="an-status an-status--{{ order.order_status }}">{{ order.get_order_status_display|default:order.order_status }}</span>
     </div>
     <div class="an-order__meta">
@@ -24,7 +24,7 @@
     <div class="an-order__vendors">{% trans "Sold by" %}: {% for vo in order.vendor_orders.all %}{{ vo.vendor.store_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
     <div class="an-order__actions">
       <a href="{% url 'orders:detail' order_id=order.pk %}" class="btn btn-annoor btn-sm">{% trans "View Details" %}</a>
-      <a href="{% url 'orders:tracking' order_id=order.pk %}" class="btn btn-light border btn-sm">{% trans "Track" %}</a>
+      <a href="{% url 'orders:tracking' order_id=order.pk %}" class="btn an-btn-line btn-sm">{% trans "Track" %}</a>
     </div>
   </li>
   {% endfor %}

@@ -6,7 +6,7 @@
 {% endcomment %}
 
 {% block content %}
-<div class="container page-container an-acct">
+<div class="container an-acct">
   <div class="an-acct__layout{% if user.is_authenticated %} has-nav{% endif %}">
     {% if user.is_authenticated %}
     {% unread_notification_count user as unread_count %}
@@ -39,9 +39,9 @@
         <li><a class="an-acct-nav__link{% if vn == 'accounts:settings' %} is-active{% endif %}" href="{% url 'accounts:settings' %}"{% if vn == 'accounts:settings' %} aria-current="page"{% endif %}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
           {% trans "Settings" %}</a></li>
-        <li class="an-acct-nav__link--out"><a class="an-acct-nav__link an-acct-nav__out" href="{% url 'accounts:logout' %}">
+        <li class="an-acct-nav__link--out"><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="an-acct-nav__link an-acct-nav__out w-100 bg-transparent border-0 text-start">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" class="an-flip"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-          {% trans "Logout" %}</a></li>
+          {% trans "Logout" %}</button></form></li>
       </ul>
     </nav>
     {% endwith %}

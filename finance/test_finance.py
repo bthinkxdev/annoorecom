@@ -1,15 +1,15 @@
-"""Commission rules (dynamic, overridable), settlements, and audit of configuration / financial changes."""
+"""Vendor-based commission, settlements, and audit of configuration / financial changes."""
 
 from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
 
-from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from core.models import AuditLog
-from finance.models import CommissionEntry, CommissionRule, LedgerEntry, Settlement
+from finance.models import CommissionEntry, LedgerEntry, Settlement
 from finance.services import (
     FinanceError,
     calculate_commission,
@@ -17,10 +17,11 @@ from finance.services import (
     get_vendor_earnings,
     post_adjustment,
     record_settlement,
-    resolve_commission_rule,
 )
 from orders.models import OrderStatus
 from orders.services import transition_vendor_order
+from vendors.models import Vendor
+from vendors.services import set_commission
 from vendors.testing import make_cart, make_category, make_product, make_vendor, place_cod_order
 
 FULL = (
@@ -37,75 +38,35 @@ def deliver(vendor_order):
         transition_vendor_order(vendor_order=vendor_order, new_status=status)
 
 
-class RulePrecedenceTests(TestCase):
-    def setUp(self):
-        self.v1 = make_vendor(slug="rule-v1")
-        self.v2 = make_vendor(slug="rule-v2")
-        self.cat_a = make_category("Cat A")
-        self.cat_b = make_category("Cat B")
-        self.global_rule = CommissionRule.objects.get(scope="global")  # seeded 10%
-
-    def mk(self, scope, rate, **kw):
-        rule = CommissionRule(scope=scope, commission_type=kw.pop("commission_type", "percent"), rate=Decimal(rate), **kw)
-        rule.full_clean()
-        rule.save()
-        return rule
-
-    def test_global_default_applies_when_nothing_else_matches(self):
-        self.assertEqual(resolve_commission_rule(vendor=self.v1, category=self.cat_a), self.global_rule)
-
-    def test_category_beats_global(self):
-        cat_rule = self.mk("category", "15", category=self.cat_a)
-        self.assertEqual(resolve_commission_rule(vendor=self.v1, category=self.cat_a), cat_rule)
-        self.assertEqual(resolve_commission_rule(vendor=self.v1, category=self.cat_b), self.global_rule)
-
-    def test_vendor_beats_category(self):
-        self.mk("category", "15", category=self.cat_a)
-        vendor_rule = self.mk("vendor", "8", vendor=self.v1)
-        self.assertEqual(resolve_commission_rule(vendor=self.v1, category=self.cat_a), vendor_rule)
-        self.assertEqual(resolve_commission_rule(vendor=self.v2, category=self.cat_a).scope, "category")
-
-    def test_vendor_and_category_is_most_specific(self):
-        self.mk("vendor", "8", vendor=self.v1)
-        both = self.mk("vendor_category", "5", vendor=self.v1, category=self.cat_a)
-        self.assertEqual(resolve_commission_rule(vendor=self.v1, category=self.cat_a), both)
-        self.assertEqual(resolve_commission_rule(vendor=self.v1, category=self.cat_b).scope, "vendor")
-
-    def test_child_category_inherits_parent_category_rule(self):
-        from catalog.models import Category
-
-        child = Category.objects.create(name="Child", slug="child", parent=self.cat_a)
-        rule = self.mk("category", "12", category=self.cat_a)
-        self.assertEqual(resolve_commission_rule(vendor=self.v1, category=child), rule)
-
-    def test_inactive_rules_are_ignored(self):
-        self.mk("vendor", "8", vendor=self.v1, is_active=False)
-        self.assertEqual(resolve_commission_rule(vendor=self.v1, category=self.cat_a), self.global_rule)
-
-    def test_validation_scope_target_and_duplicates(self):
-        with self.assertRaises(ValidationError):
-            CommissionRule(scope="vendor", commission_type="percent", rate=Decimal("5")).full_clean()
-        with self.assertRaises(ValidationError):
-            CommissionRule(scope="global", commission_type="percent", rate=Decimal("101")).full_clean()
-        with self.assertRaises(ValidationError):
-            CommissionRule(scope="global", commission_type="percent", rate=Decimal("5")).full_clean()  # one active global already
-
-
 class CalculationTests(TestCase):
     def test_percent_applies_to_net_amount(self):
-        rule = CommissionRule(commission_type="percent", rate=Decimal("12.5"))
-        self.assertEqual(calculate_commission(rule=rule, net_amount=Decimal("200.00"), quantity=3), Decimal("25.00"))
+        vendor = make_vendor(slug="calc-pct", commission_type="percent", commission_rate=Decimal("12.5"))
+        self.assertEqual(calculate_commission(vendor=vendor, net_amount=Decimal("200.00"), quantity=3), Decimal("25.00"))
 
     def test_fixed_per_unit_multiplies_by_quantity(self):
-        rule = CommissionRule(commission_type="fixed_per_unit", rate=Decimal("2.50"))
-        self.assertEqual(calculate_commission(rule=rule, net_amount=Decimal("999.00"), quantity=4), Decimal("10.00"))
+        vendor = make_vendor(slug="calc-fix", commission_type="fixed_per_unit", commission_rate=Decimal("2.50"))
+        self.assertEqual(calculate_commission(vendor=vendor, net_amount=Decimal("999.00"), quantity=4), Decimal("10.00"))
 
-    def test_no_rule_means_no_commission(self):
-        self.assertEqual(calculate_commission(rule=None, net_amount=Decimal("100"), quantity=1), Decimal("0.00"))
+    def test_vendor_without_a_rate_owes_nothing(self):
+        vendor = make_vendor(slug="calc-none", status="pending", commission_rate=None)
+        self.assertEqual(calculate_commission(vendor=vendor, net_amount=Decimal("100"), quantity=1), Decimal("0.00"))
 
     def test_rounding_is_half_up_to_the_fils(self):
-        rule = CommissionRule(commission_type="percent", rate=Decimal("7.5"))
-        self.assertEqual(calculate_commission(rule=rule, net_amount=Decimal("0.07"), quantity=1), Decimal("0.01"))
+        vendor = make_vendor(slug="calc-round", commission_rate=Decimal("7.5"))
+        self.assertEqual(calculate_commission(vendor=vendor, net_amount=Decimal("0.07"), quantity=1), Decimal("0.01"))
+
+
+class VendorCommissionDatabaseRulesTests(TestCase):
+    def test_database_rejects_negative_and_over_100_percent_rates(self):
+        vendor = make_vendor(slug="db-rules")
+        for kind, rate in (("percent", "101"), ("percent", "-1"), ("fixed_per_unit", "-0.5")):
+            with self.subTest(kind=kind, rate=rate), self.assertRaises(IntegrityError), transaction.atomic():
+                Vendor.objects.filter(pk=vendor.pk).update(commission_type=kind, commission_rate=Decimal(rate))
+
+    def test_an_approved_vendor_must_have_a_commission(self):
+        vendor = make_vendor(slug="db-active", status="pending", commission_rate=None)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Vendor.objects.filter(pk=vendor.pk).update(status="active")
 
 
 class HistoryIsNeverRewrittenTests(TestCase):
@@ -116,9 +77,8 @@ class HistoryIsNeverRewrittenTests(TestCase):
         old_entry = CommissionEntry.objects.get(vendor_order__order=old)
         self.assertEqual(old_entry.amount, Decimal("10.00"))
 
-        rule = CommissionRule.objects.get(scope="global")
-        rule.rate = Decimal("20.0000")
-        rule.save()
+        vendor.commission_rate = Decimal("20.0000")
+        vendor.save()
 
         new = place_cod_order(make_cart([(product, 1)]))
         new_entry = CommissionEntry.objects.get(vendor_order__order=new)
@@ -131,15 +91,20 @@ class HistoryIsNeverRewrittenTests(TestCase):
         old_entry.refresh_from_db()
         self.assertEqual((old_entry.status, old_entry.amount), ("earned", Decimal("10.00")))
 
-    def test_category_override_changes_what_a_vendor_pays(self):
-        vendor = make_vendor(slug="ovr-v", prices_include_vat=False)
-        cat = make_category("Premium")
-        product = make_product(vendor, price="100.00", stock=5, category=cat)
-        rule = CommissionRule(scope="category", category=cat, commission_type="fixed_per_unit", rate=Decimal("3.00"))
-        rule.full_clean()
-        rule.save()
+    def test_fixed_per_unit_vendor_pays_per_item_regardless_of_price(self):
+        vendor = make_vendor(slug="ovr-v", prices_include_vat=False, commission_type="fixed_per_unit", commission_rate=Decimal("3.00"))
+        product = make_product(vendor, price="100.00", stock=5)
         order = place_cod_order(make_cart([(product, 2)]))
         self.assertEqual(CommissionEntry.objects.get(vendor_order__order=order).amount, Decimal("6.00"))
+
+    def test_each_vendor_pays_its_own_rate_whatever_the_category(self):
+        cheap = make_vendor(slug="rate-5", prices_include_vat=False, commission_rate=Decimal("5"))
+        dear = make_vendor(slug="rate-15", prices_include_vat=False, commission_rate=Decimal("15"))
+        cat = make_category("Same Category")
+        a = place_cod_order(make_cart([(make_product(cheap, price="100.00", stock=5, category=cat), 1)]))
+        b = place_cod_order(make_cart([(make_product(dear, price="100.00", stock=5, category=cat), 1)]))
+        self.assertEqual(CommissionEntry.objects.get(vendor_order__order=a).amount, Decimal("5.00"))
+        self.assertEqual(CommissionEntry.objects.get(vendor_order__order=b).amount, Decimal("15.00"))
 
 
 class SettlementTests(TestCase):
@@ -199,12 +164,11 @@ class SettlementTests(TestCase):
 
 
 class ConfigurationAuditTests(TestCase):
-    def test_commission_rule_changes_are_logged_with_before_and_after(self):
-        rule = CommissionRule.objects.get(scope="global")
-        rule.rate = Decimal("12.0000")
-        rule.save()
-        entry = AuditLog.objects.filter(category="config", action="commission_rule.updated").latest("id")
-        self.assertEqual(entry.changes["rate"], {"from": "10.0000", "to": "12.0000"})
+    def test_vendor_commission_changes_are_logged_with_before_and_after(self):
+        vendor = make_vendor(slug="audit-comm", commission_rate=Decimal("10"))
+        set_commission(vendor=vendor, commission_type="percent", commission_rate="12", actor=None)
+        entry = AuditLog.objects.filter(action="vendor.updated", object_id=str(vendor.pk)).latest("id")
+        self.assertEqual(entry.changes["commission_rate"], {"from": "10.0000", "to": "12.0000"})
 
     def test_site_setting_changes_are_logged(self):
         from core.services import get_site_settings

@@ -107,6 +107,9 @@ class PageSmokeTests(TestCase):
         self.assertEqual(self.client.get("/sitemap.xml").status_code, 200)
 
     def test_checkout_page_renders_with_timer_for_guest(self):
+        from django.core.cache import cache
+
+        cache.clear()      #stock holds are throttled per client IP
         cart_resp = self.client.post(reverse("cart:add"), {"product_id": self.product.pk, "quantity": 1}, HTTP_HX_REQUEST="true")
         self.assertEqual(cart_resp.status_code, 200)
         response = self.client.get(reverse("checkout:checkout"))

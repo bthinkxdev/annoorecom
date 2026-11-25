@@ -1,0 +1,6 @@
+{# One store tile. Needs: s (a Vendor). #}
+{% load i18n %}<a href="{{ s.get_absolute_url }}" class="an-store">
+  <span class="an-store__logo">{% if s.logo %}<img src="{{ s.logo.url }}" alt="" loading="lazy">{% else %}{{ s.store_name|slice:":1"|upper }}{% endif %}</span>
+  <span class="an-store__name">{{ s.store_name }}</span>
+  {% if s.rating %}{% include "includes/vendor_rating.html" with vendor=s %}{% else %}<span class="an-store__place">{{ s.place|default:"UAE" }}</span>{% endif %}
+</a>

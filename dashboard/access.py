@@ -2,7 +2,7 @@
 
 Roles (PRD §8.5) are Django groups that bundle marketplace permissions; the Super Admin can
 also grant or revoke individual permissions per staff account. Staff never receive financial
-or Super-Admin rights implicitly: finance, commission-rule editing, settings, staff management
+or Super-Admin rights implicitly: finance, vendor commission terms, settings, staff management
 and the audit log each require their own permission (or Super Admin).
 """
 
@@ -26,7 +26,6 @@ PERMISSION_BY_URL_PREFIX: tuple[tuple[str, str], ...] = (
     ("settings", "super"),
     ("staff", "super"),
     ("audit", "super"),
-    ("commission-rule", "super"),
     ("vendor-order", "manage_orders"),
     ("vendor", "manage_vendors"),
     ("pending-product", "manage_products"),
@@ -92,6 +91,14 @@ def required_permission_for(url_name: str | None) -> str | None:
     return None
 
 
+def user_may_open_request(request) -> bool:
+    """Fail closed: a request without a resolved dashboard route (re-dispatched or synthetic) is Super Admin only."""
+    match = getattr(request, "resolver_match", None)
+    if match is None or not match.url_name:
+        return is_super_admin(request.user)
+    return user_may_open(request.user, match.url_name)
+
+
 def user_may_open(user, url_name: str | None) -> bool:
     perm = required_permission_for(url_name)
     if perm is None:
@@ -112,8 +119,7 @@ class DashboardAccessMixin(AccessMixin):
         if not user_can_access_dashboard(request.user):
             self.raise_exception = True
             return self.handle_no_permission()
-        match = getattr(request, "resolver_match", None)
-        if not user_may_open(request.user, match.url_name if match else None):
+        if not user_may_open_request(request):
             raise PermissionDenied("You do not have permission for this section.")
         return super().dispatch(request, *args, **kwargs)
 
@@ -127,9 +133,26 @@ def dashboard_required(view_func):
             return redirect_to_login(request.get_full_path(), login_url=str(reverse_lazy("dashboard:login")))
         if not user_can_access_dashboard(request.user):
             raise PermissionDenied("Insufficient permissions for the dashboard.")
-        match = getattr(request, "resolver_match", None)
-        if not user_may_open(request.user, match.url_name if match else None):
+        if not user_may_open_request(request):
             raise PermissionDenied("You do not have permission for this section.")
         return view_func(request, *args, **kwargs)
 
     return wrapper
+
+
+def platform_permission_required(codename: str):
+    """Gate a JSON endpoint behind one platform permission (Super Admin always passes): 401 anonymous, 403 otherwise."""
+    from django.http import JsonResponse
+
+    def decorator(view_func):
+        @functools.wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            if not request.user.is_authenticated:
+                return JsonResponse({"success": False, "code": "auth_required", "message": "Login required."}, status=401)
+            if not has_platform_permission(request.user, codename):
+                return JsonResponse({"success": False, "code": "forbidden", "message": "Insufficient permissions."}, status=403)
+            return view_func(request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator

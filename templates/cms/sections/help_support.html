@@ -1,0 +1,21 @@
+{% load i18n %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  {% trans "All FAQs" as faq_label %}{% url 'core:faq' as faq_url %}
+  {% include "cms/partials/section_head.html" with sid=block.section.id title=block.title subtitle=block.subtitle url=faq_url link_label=faq_label %}
+  <div class="an-help">
+    {% if block.faqs %}
+    <div class="an-faq">
+      {% for faq in block.faqs %}
+      <details class="an-faq__item">
+        <summary>{{ faq.question }}</summary>
+        <p>{{ faq.answer|truncatewords:60 }}</p>
+      </details>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="an-help__links">
+      <a class="btn btn-outline-annoor btn-sm" href="{% url 'core:help' %}">{% trans "Help Center" %}</a>
+      <a class="btn btn-annoor btn-sm" href="{% url 'core:contact-us' %}">{% trans "Contact Us" %}</a>
+    </div>
+  </div>
+</section>

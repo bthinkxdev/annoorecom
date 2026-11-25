@@ -1,1 +1,14 @@
 -r requirements.txt
+
+# Test, lint and load-test tooling (never installed in production)
+pytest>=8.0.0,<10
+pytest-django>=4.8.0,<5
+pytest-cov>=4.1.0,<8
+black>=24.2.0
+isort>=5.13.2
+flake8>=7.0.0
+flake8-bugbear>=24.2.6
+django-debug-toolbar>=4.4.0
+locust>=2.29.0
+bandit>=1.7
+pip-audit>=2.7

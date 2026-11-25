@@ -1,24 +1,17 @@
-{% load i18n %}
-{% if section_context.reviews %}
-<section class="jm-section jm-reviews">
-  <div class="container">
-    <div class="jm-reviews__intro">
-      <h2 class="section-title">{% if section_context.title %}{{ section_context.title }}{% else %}{% trans "What customers say" %}{% endif %}</h2>
-      <p class="section-subtitle">{% trans "Genuine reviews from verified Annoor shoppers." %}</p>
-    </div>
-    <div class="jm-reviews__grid">
-      {% for review in section_context.reviews|slice:":6" %}
-      <article class="jm-review-card d-flex flex-column h-100">
-        <div class="jm-review-card__stars mb-2" aria-label="{% trans 'Rating' %} {{ review.rating }}">{% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</div>
-        <h3 class="jm-review-card__title">{{ review.title }}</h3>
-        <p class="jm-review-card__body flex-grow-1">{{ review.body|truncatewords:28 }}</p>
-        <div class="mt-3 pt-3 border-top small">
-          <div class="fw-bold text-dark">{{ review.customer }}</div>
-          {% if review.product %}<div class="text-muted">{{ review.product.name }}</div>{% endif %}
-        </div>
-      </article>
-      {% endfor %}
-    </div>
+{% load i18n storefront_tags %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  {% include "cms/partials/section_head.html" with sid=block.section.id title=block.title subtitle=block.subtitle %}
+  <div class="an-reviews">
+    {% for review in block.reviews %}
+    <article class="an-review">
+      <div class="an-review__stars" role="img" aria-label="{% trans 'Rating' %} {{ review.rating }}">{% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</div>
+      <h3>{{ review.title }}</h3>
+      <p>{{ review.body|truncatewords:28 }}</p>
+      <footer>
+        <strong>{{ review.customer|reviewer_label }}</strong>
+        {% if review.product %}{{ review.product.name }}{% endif %}
+      </footer>
+    </article>
+    {% endfor %}
   </div>
 </section>
-{% endif %}

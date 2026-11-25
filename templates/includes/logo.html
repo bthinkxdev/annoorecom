@@ -1,0 +1,5 @@
+{% load i18n static %}
+<a class="an-logo" href="{% url 'cms:homepage' %}" aria-label="AnNoor">
+  <img src="{% if site_settings.logo %}{{ site_settings.logo.url }}{% else %}{% static 'img/annoor-logo.png' %}{% endif %}" alt="" width="34" height="34">
+  <span class="an-logo__text"><span class="an-logo__name">AnNoor</span><span class="an-logo__sub">MARKETPLACE</span></span>
+</a>

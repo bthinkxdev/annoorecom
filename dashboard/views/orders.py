@@ -15,6 +15,7 @@ from orders.exceptions import InvalidOrderStatusTransitionError, OrderNotEditabl
 from orders.forms import OrderAddressForm
 from orders.models import Order, OrderSource, OrderStatus, VendorOrder
 from orders.services import (
+    self_dealing_reasons,
     ADDRESS_EDITABLE_STATUSES,
     next_statuses,
     transition_order_status,
@@ -125,6 +126,7 @@ def order_detail(request: HttpRequest, pk: int) -> HttpResponse:
     vendor_orders = []
     for vo in order.vendor_orders.select_related("vendor").prefetch_related("items__product"):
         vo.allowed_choices = [(s, _STATUS_LABELS[s]) for s in next_statuses(vo.status)]
+        vo.self_dealing = self_dealing_reasons(vo)
         vendor_orders.append(vo)
 
     snapshot = order.delivery_address_snapshot or {}

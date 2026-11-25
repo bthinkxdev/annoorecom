@@ -9,6 +9,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from core.models import TimeStampedModel
+from core.sanitize import clean_html
 
 
 class Category(TimeStampedModel):
@@ -38,6 +39,12 @@ class Category(TimeStampedModel):
         blank=True,
         verbose_name="Description",
         help_text="Short intro shown under the category title on its listing page.",
+    )
+    icon_image = models.ImageField(
+        upload_to="categories/icons/",
+        blank=True,
+        verbose_name="Tile image",
+        help_text="Small transparent image shown on the homepage category tile (optional; a letter is shown without it).",
     )
     banner_image = models.ImageField(
         upload_to="categories/banners/",
@@ -144,6 +151,10 @@ class SizeChart(TimeStampedModel):
         verbose_name = "Size Chart"
         verbose_name_plural = "Size Charts"
         ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        self.content_html = clean_html(self.content_html)
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return self.name
@@ -741,6 +752,14 @@ class Review(TimeStampedModel):
             models.Index(
                 fields=["product", "moderation_status"],
                 name="cat_review_product_mod_idx",
+            ),
+        ]
+        constraints = [
+            #one live (pending or approved) review per customer and product; a rejected one may be replaced
+            models.UniqueConstraint(
+                fields=["customer", "product"],
+                condition=~models.Q(moderation_status="rejected"),
+                name="cat_review_one_live_per_customer_product",
             ),
         ]
 

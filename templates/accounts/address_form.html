@@ -8,9 +8,9 @@
   <h1>{% if address %}{% trans "Edit address" %}{% else %}{% trans "Add address" %}{% endif %}</h1>
 </div>
 
-<form method="post" class="an-card an-form" novalidate>
+<form method="post" class="an-panel an-form" novalidate>
   {% csrf_token %}
-  <div class="an-card__body">
+  <div class="an-panel__body">
     {% if form.non_field_errors %}<div class="an-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 
     <div class="mb-3">
@@ -51,7 +51,7 @@
     </div>
 
     <div class="an-form__actions">
-      <a href="{% url 'accounts:addresses' %}" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
+      <a href="{% url 'accounts:addresses' %}" class="btn an-btn-line">{% trans "Cancel" %}</a>
       <button type="submit" class="btn btn-annoor">{% trans "Save address" %}</button>
     </div>
   </div>

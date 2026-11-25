@@ -335,7 +335,7 @@ class StorefrontEventTests(MetaPixelTestBase):
 class FreeDeliveryBadgeTests(MetaPixelTestBase):
     """The Free Delivery badge sits beside the price on the home page, listing and product page."""
 
-    MARKER = 'class="jm-free-delivery"'
+    MARKER = 'class="an-card__free"'
 
     def setUp(self) -> None:
         super().setUp()
@@ -362,19 +362,41 @@ class FreeDeliveryBadgeTests(MetaPixelTestBase):
         #once beside the product's own price, and once on the related product's card
         self.assertContains(response, self.MARKER, count=2)
 
-    def test_shown_on_every_homepage_product_section(self):
-        from django.template.loader import render_to_string
+    def test_shown_on_the_homepage_product_grids(self):
+        #the homepage renders its product cards natively (discover grid and its HTMX tab partial)
+        self.assertContains(self.client.get(reverse("cms:homepage")), self.MARKER)
+        self.assertContains(self.client.get(reverse("cms:discover")), self.MARKER)
 
-        products = [self.product]
-        sections = {
-            "cms/sections/best_sellers.html": {"section_context": {"products": products}},
-            "cms/sections/featured_products.html": {"section_context": {"products": products}},
-            "cms/sections/new_arrivals.html": {"section_context": {"title": "New", "products": products}},
-            "cms/sections/category_products.html": {
-                "section_context": {"category_sections": [{"category": self.product.category, "products": products}]}
-            },
-        }
-        request = self.client.get(reverse("cms:homepage")).wsgi_request
-        for template, context in sections.items():
-            html = render_to_string(template, {**context, "display_currency": self.currency}, request=request)
-            self.assertIn(self.MARKER, html, template)
+
+class ServiceWorkerTests(TestCase):
+    def test_precache_only_lists_files_that_exist_and_css_js_are_network_first(self):
+        """A missing precache file makes the whole worker install fail and strands users on stale CSS."""
+        import re
+        from pathlib import Path
+
+        from django.conf import settings
+
+        body = self.client.get("/sw.js").content.decode()
+        precache = re.search(r"const PRECACHE = \[(.*?)\];", body).group(1)
+        for static_path in re.findall(r'"(/static/[^"]+)"', precache):
+            self.assertTrue((Path(settings.BASE_DIR) / static_path.lstrip("/")).exists(), static_path)
+        self.assertIn("css|js", body)  # stylesheets and scripts are fetched network-first
+
+
+class SecurityHeadersTests(TestCase):
+    def test_csp_and_permissions_policy_are_on_every_kind_of_page(self):
+        for url in ("/", "/shop/", "/about-us/", "/dashboard/login/", "/vendor/login/"):
+            response = self.client.get(url, follow=True)
+            policy = response["Content-Security-Policy"]
+            for required in ("object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors"):
+                self.assertIn(required, policy, url)
+            self.assertNotIn("*", policy.replace("*.", ""), url)           # no wildcard sources
+            self.assertIn("camera=()", response["Permissions-Policy"])
+
+    def test_third_party_tags_carry_subresource_integrity(self):
+        import re
+
+        html = self.client.get("/").content.decode()
+        for tag in re.findall(r"<(?:script|link)\b[^>]*(?:src|href)=\"https://(?:cdn\.jsdelivr\.net|unpkg\.com)[^>]*>", html):
+            self.assertIn("integrity=", tag)
+            self.assertIn('crossorigin="anonymous"', tag)

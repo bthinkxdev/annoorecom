@@ -12,7 +12,6 @@ Every posting is audited and ledger rows are append-only.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Optional
 
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
@@ -22,8 +21,6 @@ from core import audit
 from core.money import ZERO, percent_of, quantize_aed, to_decimal
 from finance.models import (
     CommissionEntry,
-    CommissionRule,
-    CommissionScope,
     CommissionStatus,
     CommissionType,
     LedgerEntry,
@@ -36,36 +33,22 @@ class FinanceError(Exception):
     """A finance operation was rejected (invalid amount, nothing outstanding, ...)."""
 
 
-# --------------------------------------------------------------------------- rules
+# ------------------------------------------------------------------------ commission
 
 
-def resolve_commission_rule(*, vendor, category) -> Optional[CommissionRule]:
-    """Most specific active rule: vendor+category → vendor → category (walking up parents) → global."""
-    rules = CommissionRule.objects.filter(is_active=True)
+def calculate_commission(*, vendor, net_amount: Decimal, quantity: int) -> Decimal:
+    """
+    Commission for one line, from the vendor's own commission terms (set by the Super Admin).
 
-    if category is not None:
-        hit = rules.filter(scope=CommissionScope.VENDOR_CATEGORY, vendor=vendor, category=category).first()
-        if hit:
-            return hit
-    hit = rules.filter(scope=CommissionScope.VENDOR, vendor=vendor).first()
-    if hit:
-        return hit
-    node, hops = category, 0
-    while node is not None and hops < 6:
-        hit = rules.filter(scope=CommissionScope.CATEGORY, category=node).first()
-        if hit:
-            return hit
-        node, hops = getattr(node, "parent", None), hops + 1
-    return rules.filter(scope=CommissionScope.GLOBAL).first()
-
-
-def calculate_commission(*, rule: Optional[CommissionRule], net_amount: Decimal, quantity: int) -> Decimal:
-    """Commission for one line. No rule → 0. Percent applies to net (VAT-exclusive) sales."""
-    if rule is None:
+    Percent applies to net (VAT-exclusive) sales; fixed-per-unit is rate x quantity. A vendor
+    without a rate (only possible before approval) owes nothing.
+    """
+    rate = vendor.commission_rate
+    if rate is None:
         return ZERO
-    if rule.commission_type == CommissionType.PERCENT:
-        return percent_of(net_amount, rule.rate)
-    return quantize_aed(to_decimal(rule.rate) * int(quantity))
+    if vendor.commission_type == CommissionType.PERCENT:
+        return percent_of(net_amount, rate)
+    return quantize_aed(to_decimal(rate) * int(quantity))
 
 
 # --------------------------------------------------------------------- order hooks
@@ -75,15 +58,14 @@ def calculate_commission(*, rule: Optional[CommissionRule], net_amount: Decimal,
 def create_commission_entries(*, vendor_order) -> list[CommissionEntry]:
     """Snapshot commission on every item of a freshly placed vendor order (status PENDING)."""
     entries = []
-    for item in vendor_order.items.select_related("product__category"):
-        rule = resolve_commission_rule(vendor=vendor_order.vendor, category=item.product.category)
-        amount = calculate_commission(rule=rule, net_amount=item.line_net, quantity=item.quantity)
+    vendor = vendor_order.vendor
+    for item in vendor_order.items.all():
+        amount = calculate_commission(vendor=vendor, net_amount=item.line_net, quantity=item.quantity)
         entry = CommissionEntry.objects.create(
             order_item=item,
             vendor_order=vendor_order,
-            rule=rule,
-            commission_type=rule.commission_type if rule else CommissionType.PERCENT,
-            rate=rule.rate if rule else ZERO,
+            commission_type=vendor.commission_type,
+            rate=vendor.commission_rate or ZERO,
             amount=amount,
             status=CommissionStatus.PENDING,
         )

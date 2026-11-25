@@ -1,0 +1,6 @@
+{% load i18n %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  {% include "cms/partials/section_head.html" with sid=block.section.id title=block.title subtitle=block.subtitle url=block.view_all_url %}
+  {% include "cms/partials/section_banner.html" with href=block.view_all_url %}
+  {% include "cms/partials/product_list.html" with products=block.products layout=block.layout %}
+</section>

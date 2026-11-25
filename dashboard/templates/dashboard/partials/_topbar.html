@@ -57,7 +57,7 @@
           <div class="p-2 small">
             <a href="{% url 'dashboard:settings' %}" class="dropdown-item rounded"><i class="ti ti-settings me-2"></i>Settings</a>
             <a href="/admin/" class="dropdown-item rounded"><i class="ti ti-shield-lock me-2"></i>Django Admin</a>
-            <a href="{% url 'dashboard:logout' %}" class="dropdown-item rounded text-danger"><i class="ti ti-logout me-2"></i>Log out</a>
+            <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}<button type="submit" class="dropdown-item rounded text-danger"><i class="ti ti-logout me-2"></i>Log out</button></form>
           </div>
         </div>
       </li>

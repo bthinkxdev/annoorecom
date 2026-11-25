@@ -113,3 +113,15 @@ def get_order_by_reference(*, reference: str) -> Optional[Order]:
         .filter(public_reference=reference)
         .first()
     )
+
+
+def masked_delivery(order: Order) -> dict[str, str]:
+    """Delivery details safe to show to someone who only holds the tracking reference."""
+    snap = order.delivery_address_snapshot or {}
+    phone = str(snap.get("phone") or "")
+    return {
+        "first_name": (snap.get("name") or "").split(" ")[0],
+        "city": snap.get("city", ""),
+        "state": snap.get("state", ""),
+        "phone": f"{'•' * max(len(phone) - 3, 0)}{phone[-3:]}" if phone else "",
+    }

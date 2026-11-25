@@ -122,6 +122,9 @@ class GuestCheckoutEndToEndTests(TestCase):
     """Full HTTP guest checkout: cart -> checkout page (timer) -> place order -> confirmation -> tracking."""
 
     def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()      #stock holds are throttled per client IP
         self.a = make_vendor(slug="e2e-a", delivery_charge=Decimal("10.00"))
         self.b = make_vendor(slug="e2e-b", delivery_charge=Decimal("0.00"), prices_include_vat=False)
         self.pa = make_product(self.a, price="105.00", stock=5)
@@ -156,7 +159,8 @@ class GuestCheckoutEndToEndTests(TestCase):
         from orders.models import Order
 
         order = Order.objects.get()
-        self.assertEqual(response["HX-Redirect"], reverse("checkout:confirmation", kwargs={"reference": order.public_reference}))
+        #the reference stays out of the URL (it would reach Meta's pixel); the placing session sees its own order
+        self.assertEqual(response["HX-Redirect"], reverse("checkout:confirmation-latest"))
         self.assertEqual(order.vendor_orders.count(), 2)
         self.assertEqual(order.delivery_address_snapshot["name"], "Layla Hassan")
         self.assertEqual(order.delivery_address_snapshot["phone"], "+971507654321")
@@ -274,7 +278,9 @@ class SeparatePortalsTests(TestCase):
     def test_vendor_cannot_sign_in_to_admin_and_admin_login_redirect_is_safe(self):
         vendor = make_vendor(slug="portal-v")
         r = self.client.post(reverse("dashboard:login"), {"email": vendor.email, "password": "Pass-12345-xyz"})
-        self.assertContains(r, "does not have dashboard access")
+        # the same generic message as a wrong password: a vendor's correct password must not be confirmed here
+        self.assertContains(r, "Invalid credentials")
+        self.assertNotIn("_auth_user_id", self.client.session)
         admin = User.objects.create_superuser("root", "root@example.com", PW)
         r = self.client.post(reverse("dashboard:login"), {"email": "root@example.com", "password": PW, "next": "https://evil.example/"})
         self.assertEqual(r["Location"], reverse("dashboard:home"))
@@ -397,11 +403,13 @@ class TermsAndMarketplaceArchitectureTests(TestCase):
             "guest_address_line1": "Villa 7", "guest_address_line2": "", "guest_city": "Jumeirah", "guest_state": "Dubai",
             "guest_pincode": "", "gateway_key": "cod", "idempotency_key": "terms-key-1",
         }
-        refused = self.client.post(reverse("checkout:place-order"), data, HTTP_HX_REQUEST="true")
-        self.assertContains(refused, "accept the terms")
         from orders.models import Order
 
-        self.assertFalse(Order.objects.filter(idempotency_key="terms-key-1").exists())
+        orders_before = Order.objects.count()
+        refused = self.client.post(reverse("checkout:place-order"), data, HTTP_HX_REQUEST="true")
+        self.assertContains(refused, "accept the terms")
+        self.assertEqual(Order.objects.count(), orders_before)
         accepted = self.client.post(reverse("checkout:place-order"), {**data, "accept_terms": "on"}, HTTP_HX_REQUEST="true")
         self.assertIn("HX-Redirect", accepted)
-        self.assertIsNotNone(Order.objects.get(idempotency_key="terms-key-1").terms_accepted_at)
+        self.assertEqual(Order.objects.count(), orders_before + 1)
+        self.assertIsNotNone(Order.objects.latest("pk").terms_accepted_at)

@@ -8,9 +8,9 @@
   <h1>{% trans "Edit Profile" %}</h1>
 </div>
 
-<form method="post" action="{% url 'accounts:edit-profile' %}" class="an-card an-form" novalidate>
+<form method="post" action="{% url 'accounts:edit-profile' %}" class="an-panel an-form" novalidate>
   {% csrf_token %}
-  <div class="an-card__body">
+  <div class="an-panel__body">
     <h2 class="an-form__section">{% trans "Personal Details" %}</h2>
 
     <div class="mb-3">
@@ -65,7 +65,7 @@
     </div>
 
     <div class="an-form__actions">
-      <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
+      <a href="{% url 'accounts:dashboard' %}" class="btn an-btn-line">{% trans "Cancel" %}</a>
       <button type="submit" class="btn btn-annoor">{% trans "Save Changes" %}</button>
     </div>
   </div>

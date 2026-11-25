@@ -19,13 +19,12 @@ def get_cart_for_request(*, request: HttpRequest) -> Optional[Cart]:
     """
     Resolve the persistent cart for the current request (guest or authenticated).
 
-    Query guarantee: at most 1 SELECT on cart_cart per request (request-scoped cache).
+    Query guarantee: at most 1 SELECT on cart_cart per request (request-scoped cache). Creates nothing.
     """
     if hasattr(request, _CART_CACHE_ATTR):
         return getattr(request, _CART_CACHE_ATTR)
 
-    if not request.session.session_key:
-        request.session.create()
+    #read-only: never create a session here (bots, cookie-less clients and badge polls must not cost a row)
     session_key = request.session.session_key
 
     cart = None

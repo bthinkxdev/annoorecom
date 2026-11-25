@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from urllib.parse import urlparse
 
 from django import forms
 from django.db.models import Q
@@ -19,10 +20,22 @@ from catalog.models import (
     Review,
     SizeChart,
 )
-from cms.models import BlogPost, FAQItem, HeroSlide, HomepageSection, Page, PolicyDocument
+from cms.homepage_registry import PRODUCT_RULES
+from cms.models import (
+    BlogPost,
+    FAQItem,
+    HeroSlide,
+    HomepageSection,
+    HomepageSectionType,
+    Page,
+    PolicyDocument,
+    SectionLayout,
+)
 from core.models import SiteSettings, Currency
 
 from marketing.models import NewsletterSubscriber
+from vendors.models import Vendor
+from vendors.selectors import listed_vendors
 
 _DATE = forms.DateInput(attrs={"type": "date"})
 _DATETIME = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
@@ -139,6 +152,7 @@ class CategoryForm(SlugAutoMixin):
             "slug",
             "parent",
             "description",
+            "icon_image",
             "banner_image",
             "display_order",
             "is_active",
@@ -361,10 +375,189 @@ class NewsletterSubscriberForm(forms.ModelForm):
         fields = ["email", "is_active"]
 
 
+_BANNER_MAX_BYTES = 3 * 1024 * 1024
+_BANNER_TYPES = {"image/jpeg", "image/png", "image/webp"}
+_MAX_FEATURE_CARDS = 12
+
+
+def clean_site_link(value: str, label: str = "Link") -> str:
+    """A site path ('/shop/?deals=1') or an https:// URL; anything else (javascript:, data:, //host, http:) is rejected."""
+    value = (value or "").strip()
+    if not value:
+        return ""
+    if any(ch.isspace() for ch in value) or "\\" in value:
+        raise forms.ValidationError(f"{label} must not contain spaces or backslashes.")
+    if value.startswith("/") and not value.startswith("//"):
+        return value
+    if value.startswith("https://") and urlparse(value).netloc:
+        return value
+    raise forms.ValidationError(f"{label} must be a site path starting with '/' (for example /shop/) or a full https:// address.")
+
+
 class HomepageSectionForm(forms.ModelForm):
+    """
+    Create/edit one homepage section. Only the controls the section type supports (see
+    ``cms.homepage_registry``) are present; everything else keeps the instance's stored value.
+    """
+
+    layout = forms.ChoiceField(choices=SectionLayout.choices, label="Layout", initial=SectionLayout.GRID)
+    item_limit = forms.IntegerField(
+        min_value=1, max_value=24, required=False, label="Items to show", help_text="1 to 24. Blank uses the section default.",
+    )
+    rule = forms.ChoiceField(
+        required=False, label="Automatic selection rule",
+        help_text="Used to pick products automatically. Hand-picked products below override this rule.",
+    )
+    categories = forms.ModelMultipleChoiceField(queryset=Category.objects.none(), required=False, label="Categories")
+    vendors = forms.ModelMultipleChoiceField(queryset=Vendor.objects.none(), required=False, label="Stores")
+    products = forms.ModelMultipleChoiceField(
+        queryset=Product.objects.none(), required=False, widget=forms.MultipleHiddenInput, label="Hand-picked products",
+        help_text="When any product is chosen it replaces the automatic rule.",
+    )
+    cards_text = forms.CharField(
+        required=False, widget=forms.Textarea(attrs={"rows": 6}), label="Feature cards",
+        help_text="One card per line: Title | Text | Link (the text and link are optional). Up to 12 cards.",
+    )
+
     class Meta:
         model = HomepageSection
-        fields = ["section_type", "title", "display_order", "is_active", "config"]
+        fields = [
+            "title", "subtitle", "is_active", "starts_at", "ends_at", "view_all_url", "dedupe",
+            "categories", "vendors", "products", "desktop_banner", "mobile_banner", "layout", "item_limit", "rule",
+        ]
+        widgets = {
+            "starts_at": _DATETIME,
+            "ends_at": _DATETIME,
+            "desktop_banner": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+            "mobile_banner": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        }
+
+    def __init__(self, *args, spec, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.spec = spec
+        supports = spec.supports
+        self.fields["title"].widget.attrs["placeholder"] = spec.default_title
+        self.fields["view_all_url"].widget.attrs["placeholder"] = spec.default_view_all
+        self.fields["starts_at"].input_formats = self.fields["ends_at"].input_formats = ["%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"]
+
+        if "categories" in supports:
+            self.fields["categories"].queryset = Category.objects.filter(is_active=True).order_by("name")
+        if "vendors" in supports:
+            self.fields["vendors"].queryset = listed_vendors().order_by("store_name")
+        if "products" in supports:
+            current = list(self.instance.products.values_list("pk", flat=True)) if self.instance.pk else []
+            self.fields["products"].queryset = Product.objects.filter(
+                Q(pk__in=Product.objects.marketplace().values("pk")) | Q(pk__in=current)
+            )
+        if "rule" in supports:
+            default = PRODUCT_RULES.get(spec.default_rule, spec.default_rule)
+            self.fields["rule"].choices = [("", f"Section default: {default}")] + [(r, PRODUCT_RULES[r]) for r in spec.rules]
+        if "limit" in supports and spec.default_limit:
+            self.fields["item_limit"].widget.attrs["placeholder"] = str(spec.default_limit)
+        if spec.type == HomepageSectionType.MARKETING_FEATURES:
+            lines = [
+                " | ".join(c.get(k, "") for k in ("title", "text", "url"))
+                for c in (self.instance.config or {}).get("cards", [])
+                if isinstance(c, dict)
+            ]
+            self.initial.setdefault("cards_text", "\n".join(lines))
+
+        keep = {"title", "subtitle", "is_active", "starts_at", "ends_at", "view_all_url", "dedupe"}
+        for key, names in (
+            ("categories", {"categories"}), ("vendors", {"vendors"}), ("products", {"products"}),
+            ("banners", {"desktop_banner", "mobile_banner"}), ("layout", {"layout"}), ("limit", {"item_limit"}), ("rule", {"rule"}),
+        ):
+            if key in supports:
+                keep |= names
+        if spec.type == HomepageSectionType.MARKETING_FEATURES:
+            keep.add("cards_text")
+        for name in [n for n in self.fields if n not in keep]:
+            del self.fields[name]
+
+        for name, field in self.fields.items():
+            widget = field.widget
+            if widget.is_hidden:
+                continue
+            kind = widget.__class__.__name__.lower()
+            css = "form-check-input" if "checkbox" in kind else "form-select" if "select" in kind else "form-control"
+            widget.attrs["class"] = f"{widget.attrs.get('class', '')} {css}".strip()
+        if "categories" in self.fields:
+            self.fields["categories"].widget.attrs["size"] = 8
+        if "vendors" in self.fields:
+            self.fields["vendors"].widget.attrs["size"] = 8
+
+    # ---- validation
+    def clean_view_all_url(self):
+        return clean_site_link(self.cleaned_data.get("view_all_url"), "The view-all link")
+
+    def clean_rule(self):
+        rule = self.cleaned_data.get("rule") or ""
+        if rule and rule not in self.spec.rules:
+            raise forms.ValidationError("This rule is not available for this section type.")
+        return rule
+
+    def _clean_banner(self, name):
+        image = self.cleaned_data.get(name)
+        if image and hasattr(image, "content_type"):  # a fresh upload (not the stored file or a clear)
+            if image.size > _BANNER_MAX_BYTES:
+                raise forms.ValidationError("The banner must be 3 MB or smaller.")
+            if image.content_type not in _BANNER_TYPES:
+                raise forms.ValidationError("Upload a JPEG, PNG or WebP image.")
+        return image
+
+    def clean_desktop_banner(self):
+        return self._clean_banner("desktop_banner")
+
+    def clean_mobile_banner(self):
+        return self._clean_banner("mobile_banner")
+
+    def clean_cards_text(self):
+        cards = []
+        for raw in (self.cleaned_data.get("cards_text") or "").splitlines():
+            if not raw.strip():
+                continue
+            parts = [p.strip() for p in raw.split("|")]
+            if len(parts) > 3 or not parts[0]:
+                raise forms.ValidationError(f"Use the format Title | Text | Link on every line (check: {raw.strip()[:60]}).")
+            title, text, url = (parts + ["", ""])[:3]
+            cards.append({"title": title[:120], "text": text[:300], "url": clean_site_link(url, f"The link for '{title[:30]}'")})
+        if len(cards) > _MAX_FEATURE_CARDS:
+            raise forms.ValidationError(f"At most {_MAX_FEATURE_CARDS} cards.")
+        self.cards = cards
+        return self.cleaned_data.get("cards_text")
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get("starts_at"), cleaned.get("ends_at")
+        if start and end and end <= start:
+            self.add_error("ends_at", "The end date must be after the start date.")
+        return cleaned
+
+    # ---- helpers
+    def selected_products(self):
+        """Chosen products for the chips: posted order when bound, otherwise the stored ones."""
+        if "products" not in self.fields:
+            return []
+        if self.is_bound:
+            ids = [int(v) for v in self.data.getlist("products") if str(v).isdigit()]
+        else:
+            ids = list(self.instance.products.values_list("pk", flat=True)) if self.instance.pk else []
+        found = {p.pk: p for p in Product.objects.filter(pk__in=ids).only("pk", "name", "sku")}
+        return [found[i] for i in dict.fromkeys(ids) if i in found]
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        if "cards_text" in self.fields:
+            config = dict(instance.config or {})
+            if self.cards:
+                config["cards"] = self.cards
+            else:
+                config.pop("cards", None)
+            instance.config = config
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance
 
 
 class HeroSlideForm(forms.ModelForm):
@@ -528,7 +721,6 @@ class SiteSettingsForm(forms.ModelForm):
         "cod_enabled",
         "reservation_minutes",
         "vendor_registration_open",
-        "require_manual_vendor_approval",
         "meta_pixel_id",
         "meta_capi_access_token",
         "clear_meta_capi_access_token",
@@ -562,8 +754,7 @@ class SiteSettingsForm(forms.ModelForm):
             "cod_enabled",
             "reservation_minutes",
             "vendor_registration_open",
-            "require_manual_vendor_approval",
-            "meta_pixel_id",
+                "meta_pixel_id",
             "meta_capi_access_token",
         ]
         labels = {
@@ -665,25 +856,6 @@ class OrderStatusForm(forms.Form):
 
 
 # ===================================================================== marketplace
-
-
-class CommissionRuleForm(forms.ModelForm):
-    """Super Admin commission rule (global / category / vendor / vendor+category). Validation lives on the model."""
-
-    class Meta:
-        from finance.models import CommissionRule as _Rule
-
-        model = _Rule
-        fields = ["scope", "vendor", "category", "commission_type", "rate", "is_active", "notes"]
-        help_texts = {
-            "rate": "Percent (e.g. 10 = 10%) or AED per unit, depending on the type. Changes apply to new orders only.",
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["vendor"].required = False
-        self.fields["category"].required = False
-        self.fields["vendor"].queryset = self.fields["vendor"].queryset.order_by("store_name")
 
 
 class SettlementForm(forms.Form):

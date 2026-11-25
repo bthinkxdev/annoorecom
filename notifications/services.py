@@ -13,8 +13,8 @@ logger = logging.getLogger(__name__)
 
 
 def send_sms(*, phone: str, message: str) -> None:
-    """Dispatch an SMS — provider-agnostic stub that logs the payload."""
-    logger.info("SMS to %s: %s", phone, message)
+    """Dispatch an SMS — provider-agnostic stub. Never log the body: it may carry codes or secret links."""
+    logger.info("SMS to %s (%d chars)", phone, len(message))
 
 
 def send_email(*, email: str, subject: str, message: str) -> None:
@@ -23,8 +23,9 @@ def send_email(*, email: str, subject: str, message: str) -> None:
     from django.conf import settings
     from core.services import get_site_settings
     
-    logger.info("Email to %s [%s]: %s", email, subject, message)
-    
+    # recipient + subject only: bodies carry one-time codes, verification/invite tokens and password links
+    logger.info("Email to %s [%s]", email, subject)
+
     site_settings = get_site_settings()
     if site_settings.site_name:
         from_email = f'"{site_settings.site_name}" <{settings.DEFAULT_FROM_EMAIL}>'
@@ -41,8 +42,8 @@ def send_email(*, email: str, subject: str, message: str) -> None:
 
 
 def send_whatsapp(*, phone: str, message: str) -> None:
-    """Dispatch a WhatsApp message — provider-agnostic stub that logs the payload."""
-    logger.info("WhatsApp to %s: %s", phone, message)
+    """Dispatch a WhatsApp message — provider-agnostic stub. Never log the body."""
+    logger.info("WhatsApp to %s (%d chars)", phone, len(message))
 
 
 def create_notification(*, user: User, title: str, body: str = "") -> Notification:

@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
 from cart.exceptions import CartItemNotFoundError, InsufficientStockError
-from cart.forms import CartQuantityForm
+from cart.forms import MAX_LINE_QUANTITY, CartAddForm, CartLineForm, CartQuantityForm, WishlistToggleForm
 from cart.selectors import get_cart_count, get_cart_for_request, get_cart_summary, get_wishlist_count, get_cart_product_ids
 from cart.services import (
     add_to_cart,
@@ -22,6 +22,7 @@ from cart.services import (
 from cart.models import CartItem
 from catalog.selectors import get_product_for_cart_add
 from core import meta_pixel
+from core.net import safe_back
 
 
 def _line_event(name: str, *, product, variant, quantity: int, price, custom: bool = False) -> dict:
@@ -88,14 +89,14 @@ def _cart_page_response(
 @require_GET
 def cart_page_view(request: HttpRequest) -> HttpResponse:
     """Standalone cart page — full item list, coupon box, and order summary."""
-    cart = get_or_create_cart(request=request)
-    summary = get_cart_summary(cart=cart)
+    cart = get_cart_for_request(request=request)    #read-only: viewing the cart never creates a session or a cart
+    summary = get_cart_summary(cart=cart) if cart else None
     response = render(
         request,
         "cart/cart_page.html",
         {
             "summary": summary,
-            "cart_count": summary.item_count,
+            "cart_count": summary.item_count if summary else 0,
             "mpx_events": (
                 [
                     meta_pixel.event(
@@ -104,7 +105,7 @@ def cart_page_view(request: HttpRequest) -> HttpResponse:
                         custom=True,
                     )
                 ]
-                if summary.lines
+                if summary and summary.lines
                 else []
             ),
         },
@@ -151,13 +152,24 @@ def wishlist_count_view(request: HttpRequest) -> HttpResponse:
     )
 
 
+def _bad_input(request: HttpRequest, message: str) -> HttpResponse:
+    """400 with a friendly message (rendered into the drawer for HTMX clients)."""
+    if request.headers.get("HX-Request"):
+        response = _cart_drawer_response(request, error=message)
+        response.status_code = 400
+        return response
+    return HttpResponse(message, status=400, content_type="text/plain; charset=utf-8")
+
+
 @require_POST
 def cart_add_view(request: HttpRequest) -> HttpResponse:
     """Add product to persistent cart and return drawer partial or redirect to checkout."""
-    product_id = int(request.POST.get("product_id", 0))
-    quantity = int(request.POST.get("quantity", 1))
-    variant_id_raw = request.POST.get("variant_id")
-    variant_id = int(variant_id_raw) if variant_id_raw else None
+    form = CartAddForm(request.POST)
+    if not form.is_valid():
+        return _bad_input(request, _("Please choose a quantity between 1 and %(max)s.") % {"max": MAX_LINE_QUANTITY})
+    product_id = form.cleaned_data["product_id"]
+    quantity = form.cleaned_data["quantity"]
+    variant_id = form.cleaned_data["variant_id"]
 
     product, variant = get_product_for_cart_add(product_id=product_id, variant_id=variant_id)
     if product is None:
@@ -198,7 +210,7 @@ def cart_add_view(request: HttpRequest) -> HttpResponse:
         if request.headers.get("HX-Request") and not buy_now:
             return _cart_drawer_response(request, error=str(exc))
         # If buy_now or not htmx, redirect back to referer
-        return redirect(request.META.get("HTTP_REFERER", "/"))
+        return redirect(safe_back(request))
 
     add_event = _line_event(
         "AddToCart", product=product, variant=variant, quantity=quantity, price=new_item.unit_price_at_add
@@ -232,8 +244,9 @@ def _remove_line(request: HttpRequest) -> dict:
     cart = get_cart_for_request(request=request)
     removed_product_id = None
     removed_event = None
-    if cart:
-        cart_item_id = int(request.POST.get("cart_item_id", 0))
+    line_form = CartLineForm(request.POST)
+    if cart and line_form.is_valid():
+        cart_item_id = line_form.cleaned_data["cart_item_id"]
         item = CartItem.objects.select_related("product__category", "variant").filter(
             cart=cart, pk=cart_item_id
         ).first()
@@ -328,7 +341,10 @@ def cart_quantity_view(request: HttpRequest) -> HttpResponse:
 @require_POST
 def wishlist_toggle_view(request: HttpRequest) -> HttpResponse:
     """Toggle wishlist item; return JSON for HTMX or redirect back."""
-    product_id = int(request.POST.get("product_id", 0))
+    form = WishlistToggleForm(request.POST)
+    if not form.is_valid():
+        return HttpResponse("Invalid product.", status=400, content_type="text/plain; charset=utf-8")
+    product_id = form.cleaned_data["product_id"]
     added = toggle_wishlist(request=request, product_id=product_id)
     count = get_wishlist_count(request=request)
     wishlist_product, _variant = get_product_for_cart_add(product_id=product_id, variant_id=None)
@@ -371,4 +387,4 @@ def wishlist_toggle_view(request: HttpRequest) -> HttpResponse:
         meta_pixel.queue_event(
             request, wishlist_event["name"], wishlist_event["params"], custom=wishlist_event["custom"]
         )
-    return redirect(request.META.get("HTTP_REFERER", "/"))
+    return redirect(safe_back(request))

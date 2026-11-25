@@ -11,6 +11,7 @@ from django.urls import reverse
 
 from vendors.testing import house_vendor, make_category, make_product, make_vendor
 
+from django.conf import settings
 from accounts.services import register_customer_email
 from catalog.models import Brand, Category, ModerationStatus, Product, ProductVariant, ProductVideo, Review
 from catalog.selectors import get_plp_facets, get_plp_products
@@ -26,8 +27,8 @@ class ProductDisplayVariantTests(TestCase):
     def setUp(self) -> None:
         category = Category.objects.create(name="Variant Category", slug="variant-category")
         self.product = Product.objects.create(vendor=house_vendor(), 
-            name="Variant Yarn",
-            slug="variant-yarn",
+            name="Variant Item",
+            slug="variant-item",
             sku="SKU-VARIANT-1",
             category=category,
             base_price="100.00",
@@ -70,8 +71,8 @@ class ProductVariantDeleteProtectionTests(TestCase):
     def setUp(self) -> None:
         category = Category.objects.create(name="Protect Category", slug="protect-category")
         self.product = Product.objects.create(vendor=house_vendor(), 
-            name="Protect Yarn",
-            slug="protect-yarn",
+            name="Protect Item",
+            slug="protect-item",
             sku="SKU-PROTECT-1",
             category=category,
             base_price="100.00",
@@ -121,7 +122,14 @@ class ProductVariantDeleteProtectionTests(TestCase):
 # ---------------------------------------------------------------------------
 
 
+_REVIEWER_SEQ = [0]
+
+
 def _review(product, profile, rating, *, status=ModerationStatus.APPROVED, verified=False):
+    """One live review per customer and product is enforced, so repeat reviews get a fresh reviewer."""
+    if Review.objects.filter(product=product, customer=profile).exclude(moderation_status=ModerationStatus.REJECTED).exists():
+        _REVIEWER_SEQ[0] += 1
+        profile = register_customer_email(email=f"extra-reviewer-{_REVIEWER_SEQ[0]}@example.com", password="testpass12345", name="Extra")
     return Review.objects.create(
         product=product, customer=profile, rating=rating, title=f"{rating} stars", body="Body text",
         moderation_status=status, is_verified_purchase=verified,
@@ -300,8 +308,10 @@ class PlpViewTests(PlpBase):
         self.assertNotContains(response, "<html")
 
     def test_list_view_class_and_empty_state(self) -> None:
+        make_product(self.vendor, name="Listed", category=self.category)
+        listed = self.client.get(reverse("catalog:plp"), {"view": "list"})
+        self.assertContains(listed, "an-plp-grid--list")
         response = self.client.get(reverse("catalog:plp"), {"view": "list", "min_price": "5000"})
-        self.assertContains(response, "an-plp-grid--list")
         self.assertContains(response, "No products match your filters.")
 
     def test_store_mode_only_lists_that_vendors_store_products(self) -> None:
@@ -358,12 +368,16 @@ class PdpTests(PlpBase):
         self.assertEqual(breakdown["count"], 2)
         self.assertEqual(breakdown["average"], 4)
         self.assertEqual({r["stars"]: r["count"] for r in breakdown["rows"]}, {5: 1, 4: 0, 3: 1, 2: 0, 1: 0})
-        self.assertContains(response, "an-reviews__bars")
+        self.assertContains(response, "an-pdp-reviews__bars")
 
     def test_recently_viewed_records_and_shows_other_products_only(self) -> None:
         first = make_product(self.vendor, name="First viewed", category=self.category)
         second = make_product(self.vendor, name="Second viewed", category=self.category)
         client = Client()
+        session = client.session            #browsing alone never creates a session: this visitor already has one (cart, language...)
+        session["seen"] = True
+        session.save()
+        client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
         page = client.get(reverse("catalog:pdp", kwargs={"slug": first.slug}))
         self.assertEqual(page.context["recently_viewed"], [])  # the page never lists itself
         page = client.get(reverse("catalog:pdp", kwargs={"slug": second.slug}))

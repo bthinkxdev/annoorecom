@@ -1,0 +1,25 @@
+{% load i18n %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  <div class="an-discover-head">
+    <h2 id="an-sec-{{ block.section.id }}-title">{% trans block.title %}</h2>
+    <div class="an-tabs" role="tablist" aria-label="{% trans 'Product categories' %}">
+      <button type="button" class="an-tab is-active" role="tab" aria-selected="true" hx-get="{% url 'cms:discover' %}" hx-target="#an-discover-{{ block.section.id }}" hx-swap="innerHTML" hx-indicator="#an-discover-{{ block.section.id }}">{% trans "All" %}</button>
+      {% for cat in block.tabs %}<button type="button" class="an-tab" role="tab" aria-selected="false" hx-get="{% url 'cms:discover' %}?category={{ cat.slug }}" hx-target="#an-discover-{{ block.section.id }}" hx-swap="innerHTML" hx-indicator="#an-discover-{{ block.section.id }}">{{ cat.name }}</button>{% endfor %}
+    </div>
+    {% if block.view_all_url %}<a class="an-link-all" href="{{ block.view_all_url }}">{% trans "View All Products" %} <svg width="13" height="13" class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>{% endif %}
+  </div>
+  <div id="an-discover-{{ block.section.id }}" class="an-discover" aria-live="polite">{% include "cms/partials/discover_grid.html" with products=block.products %}</div>
+</section>
+<script>
+  /* Discover Products tabs: highlight the active tab (the grid itself is swapped by HTMX). Bound once, also for HTMX-loaded sections. */
+  if (!window.anDiscoverTabs) {
+    window.anDiscoverTabs = true;
+    document.addEventListener('click', function (event) {
+      var tab = event.target.closest('.an-tab');
+      if (!tab) { return; }
+      tab.parentNode.querySelectorAll('.an-tab').forEach(function (t) { t.classList.remove('is-active'); t.setAttribute('aria-selected', 'false'); });
+      tab.classList.add('is-active');
+      tab.setAttribute('aria-selected', 'true');
+    });
+  }
+</script>

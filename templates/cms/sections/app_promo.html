@@ -1,0 +1,12 @@
+{% load i18n %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  <div class="an-band an-band--app">
+    <div>
+      <h2 id="an-sec-{{ block.section.id }}-title">{% trans block.title %}</h2>
+      <p>{% if block.subtitle %}{{ block.subtitle }}{% else %}{% trans "Shop anytime, anywhere with a faster and smoother experience." %}{% endif %}</p>
+      <button type="button" class="btn btn-annoor btn-sm an-btn-pill" data-pwa-install hidden>{% trans "Install app" %}</button>
+      <span class="small text-muted" data-pwa-fallback>{% trans "Open your browser menu and choose Add to Home Screen." %}</span>
+    </div>
+    <svg class="an-band__icon" width="64" height="64" aria-hidden="true"><use href="#i-phone"/></svg>
+  </div>
+</section>

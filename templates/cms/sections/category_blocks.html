@@ -1,0 +1,16 @@
+{% load i18n %}
+{% if block.desktop_banner or block.mobile_banner %}
+<div class="container an-section">{% include "cms/partials/section_banner.html" with href=block.view_all_url %}</div>
+{% endif %}
+{% for entry in block.blocks %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}-{{ entry.category.pk }}" aria-labelledby="an-sec-{{ block.section.id }}-{{ entry.category.pk }}-title">
+  <div class="an-section__head">
+    <div class="an-section__titles">
+      <h2 id="an-sec-{{ block.section.id }}-{{ entry.category.pk }}-title">{{ entry.category.name }}</h2>
+      {% if forloop.first and block.subtitle %}<p class="an-section__sub">{{ block.subtitle }}</p>{% endif %}
+    </div>
+    <a class="an-link-all" href="{% url 'catalog:plp-category' category_slug=entry.category.slug %}">{% trans "View All" %} <svg width="13" height="13" class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+  </div>
+  {% include "cms/partials/product_list.html" with products=entry.products layout=block.layout %}
+</section>
+{% endfor %}

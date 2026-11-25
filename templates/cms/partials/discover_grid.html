@@ -1,10 +1,8 @@
 {% load i18n %}
-<div class="row g-2 g-md-3 an-grid">
+<div class="an-grid">
   {% for product in products %}
-  <div class="col-6 col-md-4 col-xl-3">
-    {% include "catalog/partials/product_card.html" with product=product %}
-  </div>
+  <div>{% include "catalog/partials/product_card.html" with product=product show_free_delivery=True %}</div>
   {% empty %}
-  <p class="col-12 text-center text-muted py-4 mb-0">{% trans "No products here yet. Check back soon." %}</p>
+  <p class="text-muted text-center py-4 mb-0" style="grid-column: 1 / -1">{% trans "No products here yet. Check back soon." %}</p>
   {% endfor %}
 </div>

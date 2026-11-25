@@ -144,7 +144,7 @@ class CustomerOrderPageTests(TestCase):
             self.assertContains(response, vendor.store_name)
             self.assertContains(response, product)
         self.assertContains(response, "tel:+971501234567")
-        self.assertEqual(response.content.decode().count('class="an-card an-vendor"'), 2)
+        self.assertEqual(response.content.decode().count('class="an-panel an-vendor"'), 2)
 
     def test_cannot_open_another_customers_order(self):
         for name in ("orders:detail", "orders:tracking"):
@@ -159,7 +159,7 @@ class CustomerOrderPageTests(TestCase):
     def test_tracking_has_a_timeline_per_vendor_order(self):
         response = self.client.get(reverse("orders:tracking", kwargs={"order_id": self.alice_order.pk}))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.content.decode().count('class="an-card an-vendor"'), 2)
+        self.assertEqual(response.content.decode().count('class="an-panel an-vendor"'), 2)
 
     def test_empty_states(self):
         carol = make_customer("carol@example.com")

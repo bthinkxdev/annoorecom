@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
+from catalog.models import Category, Product
 from core.models import Emirate
 from core.validators import normalize_uae_mobile
+from finance.models import CommissionType
 from vendors.models import Vendor
 
 IMAGE_MAX_BYTES = 3 * 1024 * 1024
@@ -89,6 +93,52 @@ class VendorRegistrationForm(_Styled):
         return 1
 
 
+class QuickProductForm(_Styled):
+    """Vendor 'add product' in four fields (photo, name, price, stock); everything else is optional."""
+
+    image = forms.ImageField(
+        label="Photo", widget=forms.FileInput(attrs={"accept": "image/*"}),
+        error_messages={"required": "Add a photo of the product."},
+    )
+    name = forms.CharField(label="Product name", max_length=255)
+    price = forms.DecimalField(label="Price (AED)", min_value=Decimal("0.01"), max_digits=12, decimal_places=2)
+    stock_quantity = forms.IntegerField(label="Stock", min_value=0, max_value=1_000_000)
+    # optional extras
+    mrp = forms.DecimalField(
+        label="Original price (AED)", required=False, min_value=Decimal("0.01"), max_digits=12, decimal_places=2,
+        help_text="Shown struck through when higher than the price.",
+    )
+    category = forms.ModelChoiceField(
+        queryset=Category.objects.none(), required=False, empty_label="Choose later", label="Category",
+    )
+    sku = forms.CharField(label="SKU", required=False, max_length=64, help_text="Left blank, one is generated.")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].queryset = Category.objects.filter(is_active=True).order_by("name")
+        self.fields["category"].widget.attrs["class"] = "form-select"
+        self.fields["name"].widget.attrs.update(autocomplete="off", enterkeyhint="next")
+        self.fields["price"].widget.attrs.update(inputmode="decimal", enterkeyhint="next")
+        self.fields["stock_quantity"].widget.attrs.update(inputmode="numeric", enterkeyhint="done")
+        self.fields["mrp"].widget.attrs["inputmode"] = "decimal"
+
+    def clean_image(self):
+        return _validate_image(self.cleaned_data["image"])
+
+    def clean_sku(self):
+        sku = self.cleaned_data["sku"].strip()
+        if sku and Product.objects.filter(sku__iexact=sku).exists():
+            raise forms.ValidationError("This SKU is already used.")
+        return sku
+
+    def clean(self):
+        cleaned = super().clean()
+        price, mrp = cleaned.get("price"), cleaned.get("mrp")
+        if price is not None and mrp is not None and mrp < price:
+            self.add_error("mrp", "Original price can't be lower than the price.")
+        return cleaned
+
+
 class VendorLoginForm(_Styled):
     identifier = forms.CharField(label="Email or mobile number")
     password = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
@@ -168,6 +218,16 @@ class StaffVendorForm(_Styled):
     description = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False)
     logo = forms.ImageField(required=False)
     banner = forms.ImageField(required=False)
+    commission_type = forms.ChoiceField(choices=CommissionType.choices, initial=CommissionType.PERCENT, required=False)
+    commission_rate = forms.DecimalField(
+        required=False, min_value=0, max_digits=10, decimal_places=4, label="Commission rate",
+        help_text="Percent (e.g. 10 = 10%) or AED per unit. Optional here, but must be set before the vendor can be approved.",
+    )
+
+    def __init__(self, *args, can_set_commission: bool = False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not can_set_commission:  # commission is a Super Admin decision
+            del self.fields["commission_type"], self.fields["commission_rate"]
 
     def clean_phone(self):
         phone = self.cleaned_data["phone"]

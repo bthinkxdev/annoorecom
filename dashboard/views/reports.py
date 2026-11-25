@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import csv
 from datetime import date, datetime, timedelta
 
 from django.contrib import messages
@@ -11,6 +10,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.csv_safe import SafeWriter
 from dashboard.access import dashboard_required
 from reports.selectors import (
     get_admin_dashboard_summary,
@@ -189,7 +189,7 @@ def reports_export_csv(request: HttpRequest) -> HttpResponse:
 
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = f'attachment; filename="sales_details_{start}_{end}.csv"'
-    writer = csv.writer(response)
+    writer = SafeWriter(response)
     writer.writerow([
         "Date", "Order ID", "SKU", "HSN Code", "Quantity", 
         "Unit Price", "Total Price", "Customer Name", "Phone", 

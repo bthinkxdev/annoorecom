@@ -1,58 +1,63 @@
 {% load i18n static storefront_tags %}
-<footer class="site-footer jm-footer an-footer">
+<footer class="an-footer">
   <div class="container">
     <div class="an-footer__grid">
       <div class="an-footer__brand">
-        <a href="{% url 'cms:homepage' %}" class="an-footer__logo">
-          <img src="{% if site_settings.logo %}{{ site_settings.logo.url }}{% else %}{% static 'img/annoor-logo.png' %}{% endif %}" alt="" width="36" height="36">
-          <span>{{ site_settings.site_name|default:"AnNoor" }}</span>
-        </a>
-        <p class="an-footer__tagline">{% trans "The UAE marketplace for many trusted stores, one cart." %}</p>
-        <ul class="an-footer__badges" role="list">
-          <li>{% trans "Cash on Delivery" %}</li>
-          <li>{% trans "Verified UAE sellers" %}</li>
-        </ul>
+        {% include "includes/logo.html" %}
+        <p class="an-footer__tagline">{% trans "A unified multi-vendor marketplace in the UAE for fashion, electronics, home, beauty, groceries and more." %}</p>
         <div class="an-footer__social">
-          {% if site_settings.facebook_url %}<a href="{{ site_settings.facebook_url }}" rel="noopener">Facebook</a>{% endif %}
-          {% if site_settings.instagram_url %}<a href="{{ site_settings.instagram_url }}" rel="noopener">Instagram</a>{% endif %}
-          {% if site_settings.twitter_url %}<a href="{{ site_settings.twitter_url }}" rel="noopener">Twitter</a>{% endif %}
+          {% if site_settings.instagram_url %}<a href="{{ site_settings.instagram_url }}" rel="noopener" aria-label="Instagram"><svg aria-hidden="true"><use href="#i-instagram"/></svg></a>{% endif %}
+          {% if site_settings.facebook_url %}<a href="{{ site_settings.facebook_url }}" rel="noopener" aria-label="Facebook"><svg aria-hidden="true"><use href="#i-facebook"/></svg></a>{% endif %}
+          {% if site_settings.twitter_url %}<a href="{{ site_settings.twitter_url }}" rel="noopener" aria-label="X"><svg aria-hidden="true"><use href="#i-x-social"/></svg></a>{% endif %}
         </div>
       </div>
 
       <nav aria-label="{% trans 'Shop' %}">
         <h6>{% trans "Shop" %}</h6>
-        <a href="{% url 'catalog:plp' %}">{% trans "All Products" %}</a>
+        <a href="{% url 'catalog:plp' %}">{% trans "All Categories" %}</a>
         <a href="{% url 'vendors:stores' %}">{% trans "All Stores" %}</a>
-        <a href="{% url 'catalog:plp' %}?deals=1">{% trans "Deals" %}</a>
+        <a href="{% url 'catalog:plp' %}?deals=1">{% trans "Deals & Offers" %}</a>
         <a href="{% url 'catalog:plp' %}?new_arrival=1">{% trans "New Arrivals" %}</a>
         <a href="{% url 'catalog:plp' %}?bestseller=1">{% trans "Best Sellers" %}</a>
       </nav>
 
-      <nav aria-label="{% trans 'Sell on AnNoor' %}">
-        <h6>{% trans "Sellers" %}</h6>
-        <a href="{% url 'vendors:register' %}">{% trans "Become a seller" %}</a>
-        <a href="{% url 'vendors:login' %}">{% trans "Seller login" %}</a>
+      <nav aria-label="{% trans 'For sellers' %}">
+        <h6>{% trans "For Sellers" %}</h6>
+        <a href="{% url 'vendors:register' %}">{% trans "Become a Seller" %}</a>
+        {% policy_url 'vendor-policy' as vendor_policy_url %}{% if vendor_policy_url %}<a href="{{ vendor_policy_url }}">{% trans "Seller Guidelines" %}</a>{% endif %}
+        <a href="{% url 'vendors:login' %}">{% trans "Seller Login" %}</a>
       </nav>
 
-      <nav aria-label="{% trans 'Customer care' %}">
-        <h6>{% trans "Customer Care" %}</h6>
-        <a href="{% url 'orders:track' %}">{% trans "Track an order" %}</a>
-        <a href="{% url 'core:help' %}">{% trans "Help & Support" %}</a>
-        <a href="{% url 'core:faq' %}">{% trans "FAQ" %}</a>
+      <nav aria-label="{% trans 'Help and support' %}">
+        <h6>{% trans "Help & Support" %}</h6>
         <a href="{% url 'core:contact-us' %}">{% trans "Contact Us" %}</a>
+        <a href="{% url 'core:faq' %}">{% trans "FAQs" %}</a>
+        <a href="{% url 'core:privacy-policy' %}">{% trans "Privacy Policy" %}</a>
+        <a href="{% url 'core:shipping-policy' %}">{% trans "Shipping & Delivery" %}</a>
+        {% policy_url 'cancellation-policy' as cancel_url %}{% if cancel_url %}<a href="{{ cancel_url }}">{% trans "Cancellations" %}</a>{% endif %}
+        <a href="{% url 'orders:track' %}">{% trans "Order Tracking" %}</a>
       </nav>
 
-      <nav aria-label="{% trans 'Company' %}">
-        <h6>{% trans "Company" %}</h6>
+      <nav aria-label="{% trans 'About AnNoor' %}">
+        <h6>{% trans "About AnNoor" %}</h6>
         <a href="{% url 'core:about-us' %}">{% trans "About Us" %}</a>
         <a href="{% url 'core:blog' %}">{% trans "Blog" %}</a>
+        <a href="{% url 'core:terms-of-service' %}">{% trans "Terms & Conditions" %}</a>
         {% for p in cms_pages %}<a href="{% url 'core:page' p.slug %}">{{ p.title|title }}</a>{% endfor %}
       </nav>
 
-      <div class="jm-footer__contact">
-        <h6>{% trans "Contact" %}</h6>
-        {% include "includes/jm_locations.html" with compact=1 %}
-        {% if site_settings.contact_email %}<p class="mb-0"><a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a></p>{% endif %}
+      <div class="an-footer__sub">
+        <h6>{% trans "Subscribe for Offers" %}</h6>
+        <form class="an-footer__subform" method="post" action="{% url 'marketing:newsletter-subscribe' %}">
+          {% csrf_token %}
+          <label class="visually-hidden" for="footer-email">{% trans "Email" %}</label>
+          <input id="footer-email" type="email" name="email" placeholder="{% trans 'Enter your email' %}" autocomplete="email" required>
+          <button type="submit" aria-label="{% trans 'Subscribe' %}"><svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+        </form>
+        <div class="an-footer__contact">
+          {% if site_settings.primary_phone %}<a href="tel:{{ site_settings.primary_phone_tel }}">{{ site_settings.primary_phone }}</a><br>{% endif %}
+          {% if site_settings.contact_email %}<a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a>{% endif %}
+        </div>
       </div>
     </div>
 
@@ -64,12 +69,15 @@
     {% endif %}
 
     <div class="an-footer__legal">
-      <p class="mb-1">&copy; {% now "Y" %} {{ site_settings.site_name|default:"AnNoor" }}. {% trans "All rights reserved." %}</p>
-      <p class="mb-0">
-        {% trans "Platform owned, developed and managed by" %} <strong>{{ site_settings.legal_name }}</strong>
-        {% if site_settings.trade_license_no %}&middot; {% trans "Trade licence" %} {{ site_settings.trade_license_no }}{% endif %}
-        {% if site_settings.business_address %}&middot; {{ site_settings.business_address }}{% endif %}
-      </p>
+      <div>
+        <p>&copy; {% now "Y" %} {{ site_settings.site_name|default:"AnNoor" }}. {% trans "All rights reserved." %}</p>
+        <p>{% trans "Platform owned, developed and managed by" %} <strong>{{ site_settings.legal_name }}</strong>{% if site_settings.trade_license_no %} &middot; {% trans "Trade licence" %} {{ site_settings.trade_license_no }}{% endif %}{% if site_settings.business_address %} &middot; {{ site_settings.business_address }}{% endif %}</p>
+      </div>
+      <div class="an-footer__trust">
+        <span><svg aria-hidden="true"><use href="#i-cash"/></svg>{% trans "Cash on Delivery" %}</span>
+        <span><svg aria-hidden="true"><use href="#i-lock"/></svg>{% trans "Secure Shopping" %}</span>
+        <span><svg aria-hidden="true"><use href="#i-pin"/></svg>{% trans "UAE Based Platform" %}</span>
+      </div>
     </div>
   </div>
 </footer>

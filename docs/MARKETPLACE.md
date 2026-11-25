@@ -27,7 +27,7 @@ Category vs collection: a vendor **must pick an admin category** for every produ
 | No overselling / double processing: row locks in a fixed order, `adjust_stock` refuses negatives, idempotent `place_order` | `catalog.services`, `checkout.services` |
 | Per-vendor delivery charge (0 = free) and per-vendor VAT mode (prices include / exclude VAT, or not VAT-registered) | `checkout.pricing.build_quote` |
 | Decimal money, AED 2-dp half-up rounding, `net + VAT == gross` always | `core.money` |
-| Commission: percent or fixed-per-unit; global → category → vendor → vendor+category precedence; snapshot per item so edits never touch history | `finance.models.CommissionRule`, `finance.services` |
+| Commission is **per vendor**: percent or fixed-per-unit, set by the Super Admin when creating or approving the vendor (an approved vendor always has one; the DB enforces it). No category or global rules. Snapshotted per item so edits never touch history | `vendors.models.Vendor.commission_*`, `vendors.services.approve_vendor` / `set_commission`, `finance.services` |
 | COD commission pending until the vendor order is **Delivered**, then earned; cancelled orders void it | `orders.services.transition_vendor_order`, `finance.services` |
 | Cancellation allowed until Dispatched; returns the stock; no refunds/returns workflow (out of scope) | `orders.services` |
 | Guest tracking by reference alone: random 10-char reference (~50 bits), masked page, rate-limited, `noindex` | `orders.views`, `orders.services.generate_public_reference` |
@@ -35,7 +35,7 @@ Category vs collection: a vendor **must pick an admin category** for every produ
 
 ## 3. Roles and permissions
 
-Roles are Django groups bundling marketplace permissions (`core.PlatformPermission`); the Super Admin can add or remove individual permissions per account at **Dashboard → Staff & permissions**. Settings, staff management, the audit log and commission-rule editing are Super Admin only. Finance, commission and settlement views need their own permission, so no staff member sees money implicitly.
+Roles are Django groups bundling marketplace permissions (`core.PlatformPermission`); the Super Admin can add or remove individual permissions per account at **Dashboard → Staff & permissions**. Settings, staff management, the audit log and setting a vendor's commission are Super Admin only. Finance, commission and settlement views need their own permission, so no staff member sees money implicitly.
 
 | Role | Permissions |
 | --- | --- |
@@ -48,8 +48,8 @@ Roles are Django groups bundling marketplace permissions (`core.PlatformPermissi
 
 ## 4. Configuration (Super Admin dashboard, no code or DB access needed)
 
-* **Settings** — VAT rate and TRN, reservation minutes, COD on/off, vendor registration open/closed, "vendors need approval", contact details, currency.
-* **Commission rules** — global default (seeded at 10 %), plus overrides per category, vendor or vendor+category.
+* **Settings** — VAT rate and TRN, reservation minutes, COD on/off, vendor registration open/closed, contact details, currency.
+* **Vendor commission** — percent of net sales or fixed AED per unit, entered with the vendor (Add vendor, or the Approve step) and changeable on the vendor page (Commission card). Changes apply to new orders only and are audit-logged. Vendors always need approval: there is no auto-approve switch, because approval is where the commission is agreed.
 * **Vendors** — approval mode, storefront visibility, status.
 
 Vendors control their own delivery charge, VAT registration and whether their prices include VAT (**Vendor portal → Store settings**).
@@ -67,14 +67,14 @@ Vendors control their own delivery charge, VAT registration and whether their pr
 
 ## 6a. Database design
 
-* One fresh `0001_initial` per app (accounts, cart and catalog also have a `0002_initial` that Django generates to break circular foreign keys between apps). Baseline data (AED currency, site-settings row, staff role groups, the default global commission rule) is created idempotently after `migrate` — there are no data migrations.
+* One fresh `0001_initial` per app (accounts, cart and catalog also have a `0002_initial` that Django generates to break circular foreign keys between apps). Baseline data (AED currency, site-settings row, staff role groups) is created idempotently after `migrate`. The only data migration is `vendors/0003`, which copied each approved vendor's previous commission (its own rule, else the global rule, else 10 %) onto the vendor before commission rules were removed.
 * **Normalised to 3NF** wherever a value has one home:
   * a vendor's email lives only on its login user (`Vendor.email` is a read-only property);
   * an order item belongs to a vendor *through* its vendor order (no second vendor column);
-  * commission entries hold only the snapshotted rule and result — quantity and net amount come from the order item;
+  * commission entries hold only the snapshotted type, rate and result — quantity and net amount come from the order item;
   * delivery contact and address are real columns shared by checkout session and order (`core.DeliveryContact`), not JSON.
 * **Deliberate, documented denormalisation** (historical records or hot read paths): the order keeps its own copy of the delivery address, item name / SKU / unit price / VAT and the commission rate (they must not change when the catalogue changes); order, vendor-order and item totals are stored aggregates guarded by `CHECK` constraints so they can never disagree with their parts; `Product.stock_quantity` caches the sum of variant stock.
-* **Integrity in the database, not just the app:** non-negative money, positive quantities, `total = net + VAT + delivery`, one active commission rule per target, scope/target consistency, one SALE and one COMMISSION ledger entry per vendor order, unique SKU suffix and options per product, unique collection slug per vendor.
+* **Integrity in the database, not just the app:** non-negative money, positive quantities, `total = net + VAT + delivery`, commission rate within range and always set on an approved vendor, one SALE and one COMMISSION ledger entry per vendor order, unique SKU suffix and options per product, unique collection slug per vendor.
 * Indexes follow the access paths (vendor + status + date, source + date, status + expiry, customer + date, visibility flags). Ledger, settlements, audit log and status history are append-only.
 
 ## 6b. Storefront theme and localisation
@@ -100,10 +100,30 @@ Vendors control their own delivery charge, VAT registration and whether their pr
 - The Super Admin sets or clears the starting rating on the vendor page (Store rating card); the displayed rating updates immediately and the change is audit-logged. "Recalculate now" runs the same calculation for one vendor. Other staff cannot change it.
 - The rating shows on store cards, the homepage's featured stores, the product page's seller card, the cart and the storefront header. Beat must be running (`celery -A annoor beat`) for the nightly refresh.
 
+## 6e. Homepage Builder
+
+- The home page is assembled from `cms.HomepageSection` rows in the admin's order (dashboard: **Content > Homepage**). Each row is one of 30 section types (`cms/homepage_registry.py`: intro, offers, product discovery, vendors, engagement, conversion). A fresh install seeds one section of every type; 18 are on by default and the rest can be switched on.
+- Per section the admin controls: enable/disable, position (up/down), heading, subtitle, desktop and mobile banners, categories, vendors, hand-picked products (which override the rule), automatic selection rule, item count, grid or carousel, "View all" link, start and end dates, and "skip products already shown above". "Preview homepage" (`/?preview=1`, Super Admin only) also shows disabled and scheduled-out sections, flagged. Every change is audit-logged.
+- **Automatic rules** (`catalog/home_selectors.py`, rankings cached about 2 minutes): best sellers (units ordered in the last 90 days, falling back to the best-seller flag), new arrivals, featured, deals, biggest discounts (at least 10% off the MRP), under AED 50 / 100, top rated (at least 3 approved reviews and 4.0 average, relaxed to 1 review while the catalogue is young), customer favourites (wishlist counts), recently viewed (the visitor's own history). Store rules live in `vendors/selectors.py` (featured, top rated, newest, local = the visitor's emirate).
+- **Behaviour rules:** a section with nothing to show is not rendered; the same product never appears in two sections unless de-duplication is off for one of them; only the first six sections are rendered in the first response, the rest are placeholders loaded as the visitor scrolls (`cms:homepage-section`, HTMX `revealed`), which keeps phone first-paint small.
+- **Adding a section type:** an enum value in `cms/models.py`, a `SectionSpec` in `cms/homepage_registry.py`, a resolver branch in `cms/homepage_engine.py` if it needs new data, and a template in `templates/cms/sections/` (templates read the variable `block`).
+- Not built yet (need new tracking or content): flash sale, trending, most viewed, recommended for you, frequently bought together, trending searches, seasonal and gift collections, clearance, official/brand stores, coupon zone, shopping guides, social showcase.
+
+## 6f. Security
+
+* **Client IP.** Always `core.net.client_ip(request)`; never read `X-Forwarded-For` directly (its first entry is client-controlled). `TRUSTED_PROXY_COUNT` is the number of proxies we operate in front of Django (0 in development: use `REMOTE_ADDR`; 1 for nginx alone; 2 for Cloudflare + nginx). `CLIENT_IP_HEADER` (for example `CF-Connecting-IP`) is used only when a proxy is trusted AND the origin accepts traffic only from that edge. Wrong values either let attackers spoof their IP or make every visitor share one throttle bucket.
+* **Content-Security-Policy and headers.** Set in `core/security_headers.py` on every response (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors`, Permissions-Policy). Third-party scripts carry SRI hashes. nginx adds `nosniff`, `default-src 'none'`, `X-Frame-Options` and `Content-Disposition: attachment` (non-raster types) on `/media/`.
+* **Throttles.** `core/throttle.py` (`throttle(...)`, `hit`, `blocked`): contact form, review submission (per user and IP), checkout stock holds (`CHECKOUT_RESERVATIONS_PER_IP`, default 6 per 15 minutes), guest coupon use (`COUPON_GUEST_ORDERS_PER_IP`, default 3 per day per coupon), coupon guessing, order tracking. A hold is capped at `RESERVATION_MAX_UNITS_PER_LINE` (10) per product and `RESERVATION_MAX_UNITS_PER_SESSION` (30); the remainder is verified when the order is placed. The cache backend must be shared (Redis) in production for throttles to span workers.
+* **HTML sanitiser.** Staff-authored HTML (pages, policies, FAQ answers, blog posts, size charts) is cleaned with `nh3` through `core/sanitize.py` on save and again at render (`|clean_html`, never `|safe`). Scripts, styles, event handlers, `style`/`class`/`id` and `javascript:`/`data:` URLs are removed; links get `rel="noopener noreferrer"`.
+* **CSV exports** go through `core/csv_safe.SafeWriter`, which prefixes cells beginning with `= + - @ TAB CR` with a quote. Use it for every new export.
+* **Dashboard gate.** `dashboard_required` and `DashboardAccessMixin` fail closed: a request without a resolved dashboard route is Super Admin only. The HTMX shell re-render (`core/page_rerender.py`) only re-dispatches public `core`/`catalog`/`cms` pages, otherwise it asks the browser to refresh.
+* **Checkout.** The placement key is generated server-side (`CheckoutSession.idempotency_key`) and a replay only finds an order of the requester's own cart. Guests never get an account created or reused from a typed email. The confirmation page shows the full address only to the browser session that placed the order or the signed-in owner; everyone else sees the masked tracking view. The reference is kept out of URLs sent to Meta.
+* **Vendor self-dealing (known residual risk).** An order whose buyer account, email or phone matches the vendor's own is flagged in the dashboard and cannot be marked delivered by the vendor. Not solved: there is still no proof of delivery (OTP/signature) and no settlement hold, so a vendor colluding with a different person's identity can still self-confirm delivery. A settlement holding period and delivery OTP should be designed with finance before go-live.
+
 ## 7. Known limitations and follow-ups
 
 * Concurrency (simultaneous checkouts, double submits) is covered by row-lock design and sequential race tests on SQLite; run a load test against PostgreSQL before go-live (`loadtests/`).
-* Opening checkout reserves stock, so a bot could hold stock for the reservation window; add a Cloudflare rate-limit rule on `/checkout/`.
+* Opening checkout reserves stock (capped and throttled per client, see Security); keep a Cloudflare rate-limit rule on `/checkout/` as a second layer.
 * Partial cancellations lower the pending COD amount, but the parent order's `total_amount` keeps the originally ordered total.
 * Coupons, flash sales, referrals, rentals, subscriptions, delivery zones and phone-OTP login from the previous single-vendor store were removed (not in the PRD).
 * Customer registration uses the existing passwordless email-OTP login (the PRD's "password" registration was not rebuilt).

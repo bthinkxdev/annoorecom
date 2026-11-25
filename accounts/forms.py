@@ -2,182 +2,78 @@
 
 from __future__ import annotations
 
+import hashlib
+import socket
+from concurrent.futures import ThreadPoolExecutor
+
 from django import forms
 from django.conf import settings
-import socket
+from django.core.cache import cache
+from django.utils.translation import gettext as _
+
 from accounts.models import Address
 from core.models import Emirate
 from core.validators import validate_uae_mobile, validate_postal_code
 
 
+DNS_CACHE_SECONDS = 3600
+DNS_TIMEOUT_SECONDS = 1.0
+_INVALID_EMAIL_DOMAINS = {
+    "123.com", "000.com", "test.com", "example.com", "example.org",
+    "sample.com", "dummy.com", "fake.com", "mailinator.com",
+    "tempmail.com", "yopmail.com", "10minutemail.com", "guerrillamail.com", "disposable.com"
+}
+
+
+def _domain_resolves(domain: str) -> bool:
+    """
+    One DNS lookup, bounded by ``DNS_TIMEOUT_SECONDS`` and cached per domain for an hour.
+
+    Fails OPEN (True) when the resolver is slow or unreachable: the check is a typo filter, not a security
+    control, and a request must never hang on a hostname an attacker chose. Only a definite "no such
+    host" answer rejects the address.
+    """
+    key = "accounts:email_domain_ok:" + hashlib.sha256(domain.encode("utf-8")).hexdigest()[:32]
+    cached = cache.get(key)
+    if cached is not None:
+        return bool(cached)
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        future = pool.submit(socket.getaddrinfo, domain, None)
+        try:
+            future.result(timeout=DNS_TIMEOUT_SECONDS)
+            resolved = True
+        except socket.gaierror:
+            resolved = False
+        except Exception:       # timeout / resolver trouble: do not reject; remember briefly so retries do not pile up threads
+            cache.set(key, True, timeout=300)
+            return True
+    finally:
+        pool.shutdown(wait=False)
+    cache.set(key, resolved, timeout=DNS_CACHE_SECONDS)
+    return resolved
+
+
 def validate_real_email_domain(email: str) -> str:
-    """Validate email formatting, reject purely numeric/dummy domains, and check DNS resolvability."""
+    """Validate email shape, reject dummy domains and domains that definitely do not exist."""
     email_clean = (email or "").strip().lower()
     if "@" not in email_clean:
-        raise forms.ValidationError("Please enter a valid email address.")
-    
-    local_part, domain = email_clean.rsplit("@", 1)
+        raise forms.ValidationError(_("Please enter a valid email address."))
+
+    _local, domain = email_clean.rsplit("@", 1)
     if "." not in domain or len(domain.split(".")[-1]) < 2:
-        raise forms.ValidationError("Please enter a valid email address with a complete domain.")
-        
-    domain_parts = domain.split(".")
-    domain_prefix = domain_parts[0]
-    
-    if domain_prefix.isdigit():
-        raise forms.ValidationError("Please enter a valid, active email address.")
-        
-    invalid_domains = {
-        "123.com", "000.com", "test.com", "example.com", "example.org", 
-        "sample.com", "dummy.com", "fake.com", "mailinator.com", 
-        "tempmail.com", "yopmail.com", "10minutemail.com", "guerrillamail.com", "disposable.com"
-    }
-    if domain in invalid_domains:
-        raise forms.ValidationError("Please enter a valid, active email address.")
-
-    resolved = False
-    old_timeout = socket.getdefaulttimeout()
-    try:
-        socket.setdefaulttimeout(2.5)
-        for host in (domain, f"mail.{domain}", f"mx.{domain}"):
-            try:
-                socket.getaddrinfo(host, None)
-                resolved = True
-                break
-            except (socket.gaierror, socket.timeout, Exception):
-                continue
-    finally:
-        socket.setdefaulttimeout(old_timeout)
-            
-    if not resolved:
-        raise forms.ValidationError("Please enter a valid, active email address.")
-        
+        raise forms.ValidationError(_("Please enter a valid email address with a complete domain."))
+    if domain.split(".")[0].isdigit() or domain in _INVALID_EMAIL_DOMAINS:
+        raise forms.ValidationError(_("Please enter a valid, active email address."))
+    if not _domain_resolves(domain):
+        raise forms.ValidationError(_("Please enter a valid, active email address."))
     return email_clean
-
-
-class OTPRequestForm(forms.Form):
-    """Form to request an OTP for phone-based authentication."""
-
-    phone = forms.CharField(
-        max_length=20,
-        label="Phone number",
-        widget=forms.TextInput(attrs={"autocomplete": "tel"}),
-    )
-    purpose = forms.ChoiceField(
-        choices=[
-            ("login", "Login"),
-            ("signup", "Sign Up"),
-            ("password_reset", "Password Reset"),
-        ],
-        label="Purpose",
-    )
-
-
-class OTPVerifyForm(forms.Form):
-    """Form to verify a submitted OTP code."""
-
-    phone = forms.CharField(max_length=20, label="Phone number")
-    otp_code = forms.CharField(max_length=6, min_length=6, label="OTP code")
-    purpose = forms.ChoiceField(
-        choices=[
-            ("login", "Login"),
-            ("signup", "Sign Up"),
-            ("password_reset", "Password Reset"),
-        ],
-        label="Purpose",
-    )
-
-
-class EmailRegistrationForm(forms.Form):
-    """Form for email-based customer registration."""
-
-    email = forms.EmailField(label="Email")
-    password = forms.CharField(
-        widget=forms.PasswordInput,
-        min_length=8,
-        label="Password",
-    )
-    name = forms.CharField(max_length=150, label="Full name")
-
-    def clean_email(self):
-        return validate_real_email_domain(self.cleaned_data["email"])
 
 
 class GoogleLoginForm(forms.Form):
     """Form accepting a Google ID token from the client."""
 
     id_token = forms.CharField(widget=forms.HiddenInput)
-
-
-class GuestCheckoutForm(forms.Form):
-    """Form to issue a guest checkout token for a cart session."""
-
-    cart_id = forms.CharField(max_length=64, label="Cart ID")
-
-
-class ForgotPasswordForm(forms.Form):
-    """Form to initiate password reset via OTP."""
-
-    phone = forms.CharField(max_length=20, label="Phone number")
-
-
-class ResetPasswordForm(forms.Form):
-    """Form to set a new password after OTP verification."""
-
-    phone = forms.CharField(max_length=20, label="Phone number")
-    otp_code = forms.CharField(max_length=6, min_length=6, label="OTP code")
-    new_password = forms.CharField(widget=forms.PasswordInput, min_length=8, label="New password")
-
-
-class ForgotPasswordEmailForm(forms.Form):
-    """Form to initiate password reset via email OTP."""
-
-    email = forms.EmailField(
-        label="Email address",
-        widget=forms.EmailInput(attrs={"class": "form-control"}),
-    )
-
-    def clean_email(self):
-        email = validate_real_email_domain(self.cleaned_data["email"])
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-        if not User.objects.filter(email=email).exists():
-            raise forms.ValidationError("No account is registered with this email address.")
-        return email
-
-
-class ResetPasswordEmailForm(forms.Form):
-    """Form to reset password after email OTP verification."""
-
-    email = forms.EmailField(widget=forms.HiddenInput())
-    otp_code = forms.CharField(
-        max_length=4,
-        min_length=4,
-        label="4-Digit OTP Code",
-        widget=forms.TextInput(attrs={
-            "class": "form-control text-center fs-2 letter-spacing-lg",
-            "placeholder": "• • • •",
-            "autocomplete": "one-time-code",
-            "maxlength": "4",
-        }),
-    )
-    new_password = forms.CharField(
-        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "New Password"}),
-        min_length=8,
-        label="New Password",
-    )
-    confirm_password = forms.CharField(
-        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "Confirm Password"}),
-        min_length=8,
-        label="Confirm Password",
-    )
-
-    def clean(self):
-        cleaned_data = super().clean()
-        new_password = cleaned_data.get("new_password")
-        confirm_password = cleaned_data.get("confirm_password")
-        if new_password and confirm_password and new_password != confirm_password:
-            self.add_error("confirm_password", "Passwords do not match.")
-        return cleaned_data
 
 
 class AddressForm(forms.ModelForm):
@@ -229,7 +125,7 @@ class AccountSettingsForm(forms.Form):
 
 
 class EmailOTPRequestForm(forms.Form):
-    """Form to request an OTP for email-based login/signup."""
+    """Form to request an OTP for email-based login/signup (also the password-reset request)."""
 
     email = forms.EmailField(
         label="Email address",
@@ -240,21 +136,65 @@ class EmailOTPRequestForm(forms.Form):
         return validate_real_email_domain(self.cleaned_data["email"])
 
 
+class _OTPCodeField(forms.CharField):
+    """Exactly ``OTP_LENGTH`` digits."""
+
+    def __init__(self, **kwargs):
+        from accounts.services import OTP_LENGTH
+
+        kwargs.setdefault("min_length", OTP_LENGTH)
+        kwargs.setdefault("max_length", OTP_LENGTH)
+        kwargs.setdefault("label", f"{OTP_LENGTH}-Digit OTP Code")
+        kwargs.setdefault(
+            "widget",
+            forms.TextInput(attrs={
+                "class": "form-control text-center fs-2 letter-spacing-lg",
+                "placeholder": "• " * OTP_LENGTH,
+                "autocomplete": "one-time-code",
+                "inputmode": "numeric",
+                "maxlength": str(OTP_LENGTH),
+            }),
+        )
+        super().__init__(**kwargs)
+
+    def clean(self, value):
+        value = super().clean(value)
+        if value and not value.isdigit():
+            raise forms.ValidationError(_("Enter the digits from the email."))
+        return value
+
+
 class EmailOTPVerifyForm(forms.Form):
     """Form to verify an email OTP code."""
 
     email = forms.EmailField(widget=forms.HiddenInput())
-    otp_code = forms.CharField(
-        max_length=4,
-        min_length=4,
-        label="4-Digit OTP Code",
-        widget=forms.TextInput(attrs={
-            "class": "form-control text-center fs-2 letter-spacing-lg",
-            "placeholder": "• • • •",
-            "autocomplete": "one-time-code",
-            "maxlength": "4",
-        }),
+    otp_code = _OTPCodeField()
+
+
+class ResetPasswordEmailForm(forms.Form):
+    """Form to reset password after email OTP verification."""
+
+    email = forms.EmailField(widget=forms.HiddenInput())
+    otp_code = _OTPCodeField()
+    new_password = forms.CharField(
+        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "New Password", "autocomplete": "new-password"}),
+        min_length=8,
+        label="New Password",
     )
+    confirm_password = forms.CharField(
+        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "Confirm Password", "autocomplete": "new-password"}),
+        min_length=8,
+        label="Confirm Password",
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        new_password = cleaned_data.get("new_password")
+        confirm_password = cleaned_data.get("confirm_password")
+        if new_password and confirm_password and new_password != confirm_password:
+            self.add_error("confirm_password", _("Passwords do not match."))
+        return cleaned_data
+
 
 class CustomerProfileEditForm(forms.Form):
     """Form to edit retail customer profile and default address."""

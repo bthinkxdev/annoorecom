@@ -13,15 +13,16 @@ from django.core.validators import validate_email
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.selectors import get_address_by_id, get_saved_addresses
 from cart.selectors import get_cart_for_request, get_cart_summary
-from cart.services import get_or_create_cart
 from catalog.exceptions import InsufficientStockError
 from checkout.exceptions import CheckoutError
+from checkout.models import CheckoutSession
 from checkout.forms import CheckoutAddressForm, CheckoutDeliveryForm, CheckoutPaymentForm
 from checkout.services import (
     create_checkout_session,
@@ -29,7 +30,8 @@ from checkout.services import (
     start_checkout_reservation,
     update_checkout_session,
 )
-from core import meta_pixel
+from core import meta_pixel, throttle
+from core.net import client_ip
 from core.validators import EMIRATES, MOBILE_ERROR, PINCODE_ERROR, format_uae_mobile, normalize_postal_code
 from orders.models import OrderSource
 from payments.registry import get_enabled_gateways
@@ -37,7 +39,7 @@ from payments.registry import get_enabled_gateways
 logger = logging.getLogger(__name__)
 
 
-def _get_checkout_cart(request: HttpRequest, create: bool = False):
+def _get_checkout_cart(request: HttpRequest):
     if request.GET.get("mode") == "cart":
         request.session["checkout_mode"] = "cart"
     if request.session.get("checkout_mode") == "buy_now":
@@ -48,8 +50,6 @@ def _get_checkout_cart(request: HttpRequest, create: bool = False):
             cart = Cart.objects.filter(pk=buy_now_cart_id).first()
             if cart:
                 return cart
-    if create:
-        return get_or_create_cart(request=request)
     return get_cart_for_request(request=request)
 
 
@@ -68,7 +68,7 @@ def _source(request: HttpRequest):
 @require_POST
 def checkout_fix_stock_view(request: HttpRequest) -> HttpResponse:
     """Reduce cart lines that exceed available stock down to what is available."""
-    cart = _get_checkout_cart(request=request, create=False)
+    cart = _get_checkout_cart(request=request)
     if not cart:
         return HttpResponse("")
     from cart.models import CartItem
@@ -95,7 +95,9 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
     Checkout page. Opening it reserves the cart's stock for N minutes (default 15) and renders
     a countdown; when the timer ends the hold is released automatically.
     """
-    cart = _get_checkout_cart(request=request, create=True)
+    cart = _get_checkout_cart(request=request)
+    if cart is None:                                    #nothing was ever added: opening checkout creates no rows
+        return redirect("cart:page")
     summary = get_cart_summary(cart=cart)
 
     profile = None
@@ -125,7 +127,14 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
 
     reservation = None
     shortages = []
-    if summary.lines and not summary.has_stock_issues:
+    #A live hold is simply kept; creating a NEW hold is limited per client so stock cannot be locked from fresh sessions.
+    #Over the limit the page still opens (stock is re-checked when the order is placed), it just carries no timer.
+    holding = session.reservation_expires_at is not None and session.reservation_expires_at > timezone.now()
+    over_hold_limit = bool(summary.lines) and not summary.has_stock_issues and not holding and throttle.hit(
+        "checkout-reserve", client_ip(request),
+        limit=getattr(settings, "CHECKOUT_RESERVATIONS_PER_IP", 6), window=900,
+    )
+    if summary.lines and not summary.has_stock_issues and not over_hold_limit:
         reservation = start_checkout_reservation(session=session, summary=summary)
         if not reservation.ok:
             shortages = reservation.shortages
@@ -209,9 +218,18 @@ def checkout_place_order_view(request: HttpRequest) -> HttpResponse:
     if not form.is_valid():
         return render(request, "checkout/partials/errors.html", {"errors": form.errors})
 
-    cart = _get_checkout_cart(request=request, create=False)
+    cart = _get_checkout_cart(request=request)
     if cart is None:
         raise Http404("Cart not found.")
+
+    #Double-submit: the key only ever finds a COMPLETED session of THIS requester's own cart; it can never
+    #return someone else's order, and a key we did not generate matches nothing.
+    replayed = (
+        CheckoutSession.objects.filter(cart=cart, idempotency_key=form.cleaned_data["idempotency_key"], order__isnull=False)
+        .select_related("order").first()
+    )
+    if replayed is not None:
+        return _confirmation_response(request, replayed.order)
 
     profile = None
     if request.user.is_authenticated:
@@ -245,29 +263,16 @@ def checkout_place_order_view(request: HttpRequest) -> HttpResponse:
     if errors:
         return render(request, "checkout/partials/errors.html", {"errors": errors})
 
-    #A guest typing the email of an existing account must not be able to rewrite that account's
-    #name, phone or address book: the order uses exactly what was typed here (stored on the session),
-    #and the account itself is only touched for signed-in customers or brand-new accounts.
-    from accounts.models import CustomerProfile
-
-    owns_account = profile is not None
-    if profile is None:
-        existing = CustomerProfile.objects.filter(user__email__iexact=contact["email"]).first()
-        if existing is None:
-            from accounts.services import login_or_create_customer_by_email
-
-            profile = login_or_create_customer_by_email(email=contact["email"], name=contact["name"])
-            owns_account = True
-        else:
-            profile = existing
-
+    #An unauthenticated checkout never reuses or creates an account from a typed email: that would let anyone
+    #file orders into a stranger's history. Guests get a pure guest order (tracked by its reference); the
+    #account itself is only touched for the signed-in customer.
     if address is not None:
         address_data = {"label": address.label, "line1": address.line1, "line2": address.line2, "city": address.city,
                         "state": address.state, "pincode": address.pincode}
     else:
         address_data = {"label": "Delivery Address", **new_address}
 
-    if owns_account:
+    if profile is not None:
         changed = False
         if contact["phone"] and profile.phone != contact["phone"]:
             profile.phone = contact["phone"]
@@ -288,14 +293,14 @@ def checkout_place_order_view(request: HttpRequest) -> HttpResponse:
             set_default_address(customer_profile=profile, address_id=address.pk)
     update_checkout_session(
         checkout_session=session,
-        address=address if owns_account else None,
+        address=address if profile is not None else None,
         contact={
             "name": contact["name"], "email": contact["email"], "phone": contact["phone"],
             "label": address_data.get("label", ""), "line1": address_data["line1"], "line2": address_data["line2"],
             "city": address_data["city"], "state": address_data["state"], "pincode": address_data["pincode"],
         },
     )
-    if session.customer_profile_id != profile.pk:
+    if profile is not None and session.customer_profile_id != profile.pk:
         session.customer_profile = profile
         session.save(update_fields=["customer_profile", "updated_at"])
 
@@ -311,13 +316,21 @@ def checkout_place_order_view(request: HttpRequest) -> HttpResponse:
         response["HX-Trigger"] = "stockChanged"
         return response
 
+    #typed emails are free to invent, so a guest's coupon use is also capped per client IP
+    guest_coupon_subject = f"{client_ip(request)}:{cart.coupon_code}" if (profile is None and cart.coupon_code) else ""
+    guest_coupon_limit = getattr(settings, "COUPON_GUEST_ORDERS_PER_IP", 3)
+    if guest_coupon_subject and throttle.blocked("coupon-guest-redeem", guest_coupon_subject, limit=guest_coupon_limit, window=86400):
+        return render(request, "checkout/partials/errors.html", {"errors": {"__all__": [
+            _("This coupon has been used too many times from your connection. Remove it or sign in to continue.")
+        ]}})
+
     try:
         order = place_order(
             checkout_session_id=session.pk,
-            idempotency_key=form.cleaned_data["idempotency_key"],
+            idempotency_key=session.idempotency_key,
             gateway_key=gateway_key,
             customer_profile=profile,
-            is_guest_checkout=not request.user.is_authenticated,
+            is_guest_checkout=profile is None,
             terms_accepted=form.cleaned_data["accept_terms"],
         )
     except InsufficientStockError as exc:
@@ -327,18 +340,25 @@ def checkout_place_order_view(request: HttpRequest) -> HttpResponse:
     except CheckoutError as exc:
         return render(request, "checkout/partials/errors.html", {"errors": {"__all__": [str(exc)]}})
 
+    if guest_coupon_subject and order.coupon_code:
+        throttle.hit("coupon-guest-redeem", guest_coupon_subject, limit=guest_coupon_limit, window=86400)
+
     if meta_pixel.is_enabled():
         tracking = meta_pixel.capture_tracking_context(
             request, checkout_type="buy_now" if request.session.get("checkout_mode") == "buy_now" else "cart"
         )
-        tracking["source_url"] = request.build_absolute_uri(
-            reverse("checkout:confirmation", kwargs={"reference": order.public_reference})
-        )
+        #never the confirmation URL: it would hand the order's tracking reference to Meta
+        tracking["source_url"] = request.build_absolute_uri(reverse("checkout:checkout"))
         order.meta_tracking = tracking
         order.save(update_fields=["meta_tracking", "updated_at"])
 
+    return _confirmation_response(request, order)
+
+
+def _confirmation_response(request: HttpRequest, order) -> HttpResponse:
+    """Remember the order for this browser session and send it to the reference-free confirmation URL."""
     request.session["last_order_reference"] = order.public_reference
-    confirmation_url = reverse("checkout:confirmation", kwargs={"reference": order.public_reference})
+    confirmation_url = reverse("checkout:confirmation-latest")
     if request.headers.get("HX-Request"):
         response = HttpResponse()
         response["HX-Redirect"] = confirmation_url
@@ -348,9 +368,7 @@ def checkout_place_order_view(request: HttpRequest) -> HttpResponse:
 
 def _coupon_attempts_exceeded(request: HttpRequest) -> bool:
     """Throttle coupon guesses (default 10 per 10 minutes per client) so codes can't be brute-forced."""
-    #behind a proxy the LAST X-Forwarded-For hop is the one the proxy itself appended; earlier hops are client-supplied
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    ip = (forwarded.split(",")[-1].strip() if forwarded else request.META.get("REMOTE_ADDR", "")) or "unknown"
+    ip = client_ip(request)
     key = f"coupon-try:{ip}"
     limit = getattr(settings, "COUPON_ATTEMPT_LIMIT", 10)
     if cache.add(key, 1, timeout=600):
@@ -403,19 +421,52 @@ def coupon_remove_view(request: HttpRequest) -> HttpResponse:
     return redirect(back)
 
 
+def _may_see_full_order(request: HttpRequest, order) -> bool:
+    """Full delivery details only for the browser that placed the order or its logged-in owner."""
+    if order.public_reference and request.session.get("last_order_reference") == order.public_reference:
+        return True
+    profile = order.customer_profile
+    return bool(request.user.is_authenticated and profile is not None and profile.user_id == request.user.pk)
+
+
+def _render_confirmation(request: HttpRequest, order) -> HttpResponse:
+    from orders.selectors import masked_delivery
+
+    request.session["checkout_mode"] = "cart"
+    full = _may_see_full_order(request, order)
+    purchase_event = meta_pixel.purchase_page_event(order)
+    response = render(request, "checkout/confirmation_page.html", {
+        "order": order,
+        "vendor_orders": order.vendor_orders.all(),
+        "show_full_details": full,
+        "masked": None if full else masked_delivery(order),
+        "mpx_events": [purchase_event] if purchase_event else [],
+    })
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    response["Referrer-Policy"] = "same-origin"
+    return response
+
+
+def _confirmation_queryset():
+    from orders.models import Order
+
+    return Order.objects.select_related("customer_profile__user").prefetch_related("vendor_orders__vendor", "vendor_orders__items")
+
+
+@never_cache
+@require_GET
+def checkout_confirmation_latest_view(request: HttpRequest) -> HttpResponse:
+    """Confirmation for the order this browser session just placed (no reference in the URL)."""
+    reference = request.session.get("last_order_reference")
+    order = _confirmation_queryset().filter(public_reference=reference).first() if reference else None
+    if order is None:
+        return redirect("orders:track")
+    return _render_confirmation(request, order)
+
+
 @never_cache
 @require_GET
 def checkout_confirmation_view(request: HttpRequest, reference: str) -> HttpResponse:
-    """Order confirmation page, addressed by the unguessable tracking reference."""
-    from orders.models import Order
-
-    request.session["checkout_mode"] = "cart"
-    order = get_object_or_404(
-        Order.objects.prefetch_related("vendor_orders__vendor", "vendor_orders__items"), public_reference=reference.upper()
-    )
-    purchase_event = meta_pixel.purchase_page_event(order)
-    return render(request, "checkout/confirmation_page.html", {
-        "order": order,
-        "vendor_orders": order.vendor_orders.all(),
-        "mpx_events": [purchase_event] if purchase_event else [],
-    })
+    """Order confirmation addressed by the unguessable tracking reference; masked unless the viewer owns the order."""
+    order = get_object_or_404(_confirmation_queryset(), public_reference=reference.upper())
+    return _render_confirmation(request, order)

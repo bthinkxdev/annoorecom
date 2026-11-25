@@ -6,7 +6,7 @@ from typing import Any
 
 from django.core.cache import cache
 
-HOMEPAGE_SECTIONS_CACHE_KEY = "cms:homepage_sections:active:v1"
+HOMEPAGE_SECTIONS_CACHE_KEY = "cms:homepage_sections:active:v2"
 HOMEPAGE_SECTIONS_CACHE_TTL = 300
 
 

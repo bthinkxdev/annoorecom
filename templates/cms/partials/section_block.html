@@ -1,0 +1,13 @@
+{% load i18n %}{% if block.lazy %}
+<div class="an-lazy" hx-get="{% url 'cms:homepage-section' block.section.id %}{% if block.seen_param %}?seen={{ block.seen_param }}{% endif %}" hx-trigger="revealed" hx-swap="outerHTML" aria-hidden="true">
+  <div class="container">
+    <div class="an-skel an-lazy__title"></div>
+    <div class="an-lazy__row">
+      <div class="an-skel"></div><div class="an-skel"></div><div class="an-skel"></div><div class="an-skel"></div><div class="an-skel"></div>
+    </div>
+  </div>
+</div>
+{% else %}
+{% if block.inactive_preview %}<div class="container"><span class="an-preview-flag">{% trans "Hidden on the live site" %}</span></div>{% endif %}
+{% include block.spec.template %}
+{% endif %}

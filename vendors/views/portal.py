@@ -22,8 +22,9 @@ from finance.models import LedgerEntry, Settlement
 from finance.services import get_vendor_earnings
 from orders.exceptions import InvalidOrderStatusTransitionError
 from orders.models import OrderStatus, VendorOrder
-from orders.services import next_statuses, transition_vendor_order
-from vendors.forms import CollectionForm, StoreSettingsForm
+from orders.services import next_statuses, self_dealing_reasons, transition_vendor_order
+from vendors import services
+from vendors.forms import CollectionForm, QuickProductForm, StoreSettingsForm
 from vendors.models import Vendor, VendorStatus
 
 _STATUS_LABELS = dict(OrderStatus.choices)
@@ -43,7 +44,8 @@ def vendor_required(view=None, *, full_access_only: bool = False):
     Gate a portal view behind a verified vendor login.
 
     Pending / rejected vendors only see the status page (``full_access_only`` views redirect there).
-    Suspended vendors keep read access and can fulfil orders already placed.
+    Suspended vendors keep read access and can fulfil orders already placed; every write on a
+    ``full_access_only`` view (products, stock, coupons, store settings) is refused for them.
     """
 
     def decorator(fn):
@@ -58,6 +60,10 @@ def vendor_required(view=None, *, full_access_only: bool = False):
                 messages.error(request, "Please verify your email address first.")
                 return redirect("vendors:login")
             if full_access_only and vendor.status in (VendorStatus.PENDING, VendorStatus.REJECTED):
+                return redirect("vendors:portal-home")
+            if full_access_only and vendor.status == VendorStatus.SUSPENDED and request.method not in ("GET", "HEAD", "OPTIONS"):
+                #suspended: read-only, apart from fulfilling orders already placed (those views are not full_access_only)
+                messages.error(request, "Your store is suspended: you can view your data and fulfil existing orders only.")
                 return redirect("vendors:portal-home")
             request.vendor = vendor
             return fn(request, *args, **kwargs)
@@ -115,12 +121,28 @@ def product_list(request: HttpRequest) -> HttpResponse:
 @vendor_required(full_access_only=True)
 @require_http_methods(["GET", "POST"])
 def product_create(request: HttpRequest) -> HttpResponse:
-    from dashboard.views.catalog import _render_product_form
-
     if request.vendor.status != VendorStatus.ACTIVE:
         messages.error(request, "Your store must be active before you can publish products.")
         return redirect("vendors:portal-home")
-    return _render_product_form(request, None, "create", portal_vendor=request.vendor)
+    form = QuickProductForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        product = services.create_quick_product(
+            vendor=request.vendor, actor=request.user, name=data["name"], price=data["price"],
+            stock_quantity=data["stock_quantity"], image=data["image"], mrp=data["mrp"],
+            category=data["category"], sku=data["sku"],
+        )
+        if product.approval_status == ApprovalStatus.PENDING:
+            messages.success(request, f"'{product.name}' added and sent for approval.")
+        else:
+            messages.success(request, f"'{product.name}' added.")
+        if "save_add_another" in request.POST:
+            return redirect("vendors:portal-product-create")
+        return redirect("vendors:portal-products")
+    return render(request, "vendors/portal/product_quick_form.html", _ctx(
+        request, "products", "Add product", form=form,
+        optional_fields=[form["category"], form["mrp"], form["sku"]],
+    ))
 
 
 @vendor_required(full_access_only=True)
@@ -204,9 +226,13 @@ def order_detail(request: HttpRequest, pk: int) -> HttpResponse:
         VendorOrder.objects.select_related("order", "vendor").prefetch_related("items__product"), pk=pk, vendor=request.vendor
     )
     snap = vo.order.delivery_address_snapshot or {}
-    actions = [(s, VENDOR_ACTIONS[s]) for s in next_statuses(vo.status) if s in VENDOR_ACTIONS]
+    flagged = bool(self_dealing_reasons(vo))
+    actions = [
+        (s, VENDOR_ACTIONS[s]) for s in next_statuses(vo.status)
+        if s in VENDOR_ACTIONS and not (flagged and s == OrderStatus.DELIVERED)
+    ]
     return render(request, "vendors/portal/order_detail.html", _ctx(
-        request, "orders", f"Order {vo.reference}", vo=vo, address=snap, actions=actions,
+        request, "orders", f"Order {vo.reference}", vo=vo, address=snap, actions=actions, flagged_for_review=flagged,
         history=vo.status_history.select_related("changed_by"),
     ))
 

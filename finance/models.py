@@ -1,4 +1,4 @@
-"""Data layer for finance: commission rules, commission records, the vendor ledger and settlements.
+"""Data layer for finance: commission records, the vendor ledger and settlements.
 
 Everything here is Decimal / AED. The ledger and settlements are append-only.
 """
@@ -8,7 +8,6 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
 from django.db import models
 
 from core.models import TimeStampedModel
@@ -19,114 +18,6 @@ class CommissionType(models.TextChoices):
     FIXED_PER_UNIT = "fixed_per_unit", "Fixed amount per unit"
 
 
-class CommissionScope(models.TextChoices):
-    GLOBAL = "global", "Global default"
-    CATEGORY = "category", "Product category"
-    VENDOR = "vendor", "Vendor"
-    VENDOR_CATEGORY = "vendor_category", "Vendor + category"
-
-
-class CommissionRule(TimeStampedModel):
-    """
-    Super-Admin-configured commission rule.
-
-    Resolution precedence (most specific wins):
-    vendor+category → vendor → category → global.
-    Rule edits only affect *new* orders: every order item snapshots the rate used.
-    """
-
-    scope = models.CharField(max_length=20, choices=CommissionScope.choices, db_index=True)
-    vendor = models.ForeignKey(
-        "vendors.Vendor",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="commission_rules",
-    )
-    category = models.ForeignKey(
-        "catalog.Category",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="commission_rules",
-    )
-    commission_type = models.CharField(
-        max_length=20, choices=CommissionType.choices, default=CommissionType.PERCENT
-    )
-    rate = models.DecimalField(
-        max_digits=10,
-        decimal_places=4,
-        help_text="Percent (e.g. 10 = 10%) or AED per unit, depending on the type.",
-    )
-    is_active = models.BooleanField(default=True, db_index=True)
-    notes = models.CharField(max_length=255, blank=True)
-
-    class Meta:
-        verbose_name = "Commission rule"
-        verbose_name_plural = "Commission rules"
-        ordering = ["scope", "vendor__store_name", "category__name"]
-        constraints = [
-            models.CheckConstraint(condition=models.Q(rate__gte=0), name="commission_rule_rate_non_negative"),
-            models.CheckConstraint(
-                condition=~models.Q(commission_type="percent") | models.Q(rate__lte=100),
-                name="commission_rule_percent_max_100",
-            ),
-            # a rule targets exactly what its scope says
-            models.CheckConstraint(
-                condition=(
-                    models.Q(scope="global", vendor__isnull=True, category__isnull=True)
-                    | models.Q(scope="category", vendor__isnull=True, category__isnull=False)
-                    | models.Q(scope="vendor", vendor__isnull=False, category__isnull=True)
-                    | models.Q(scope="vendor_category", vendor__isnull=False, category__isnull=False)
-                ),
-                name="commission_rule_scope_matches_target",
-            ),
-            # only one active rule per target (portable partial unique indexes)
-            models.UniqueConstraint(fields=["scope"], condition=models.Q(scope="global", is_active=True), name="commission_rule_one_active_global"),
-            models.UniqueConstraint(fields=["category"], condition=models.Q(scope="category", is_active=True), name="commission_rule_one_active_category"),
-            models.UniqueConstraint(fields=["vendor"], condition=models.Q(scope="vendor", is_active=True), name="commission_rule_one_active_vendor"),
-            models.UniqueConstraint(fields=["vendor", "category"], condition=models.Q(scope="vendor_category", is_active=True), name="commission_rule_one_active_vendor_category"),
-        ]
-
-    def __str__(self) -> str:
-        target = {
-            CommissionScope.GLOBAL: "Global",
-            CommissionScope.CATEGORY: f"Category {self.category}",
-            CommissionScope.VENDOR: f"Vendor {self.vendor}",
-            CommissionScope.VENDOR_CATEGORY: f"{self.vendor} / {self.category}",
-        }.get(self.scope, self.scope)
-        unit = "%" if self.commission_type == CommissionType.PERCENT else " AED/unit"
-        return f"{target}: {self.rate.normalize()}{unit}"
-
-    def clean(self) -> None:
-        errors = {}
-        needs_vendor = self.scope in (CommissionScope.VENDOR, CommissionScope.VENDOR_CATEGORY)
-        needs_category = self.scope in (CommissionScope.CATEGORY, CommissionScope.VENDOR_CATEGORY)
-        if needs_vendor and not self.vendor_id:
-            errors["vendor"] = "A vendor is required for this scope."
-        if not needs_vendor and self.vendor_id:
-            errors["vendor"] = "Leave vendor empty for this scope."
-        if needs_category and not self.category_id:
-            errors["category"] = "A category is required for this scope."
-        if not needs_category and self.category_id:
-            errors["category"] = "Leave category empty for this scope."
-        if self.rate is not None and self.rate < 0:
-            errors["rate"] = "Rate cannot be negative."
-        if self.commission_type == CommissionType.PERCENT and self.rate is not None and self.rate > 100:
-            errors["rate"] = "A percentage cannot exceed 100."
-        if self.is_active and not errors:
-            clash = CommissionRule.objects.filter(
-                scope=self.scope,
-                vendor_id=self.vendor_id,
-                category_id=self.category_id,
-                is_active=True,
-            ).exclude(pk=self.pk)
-            if clash.exists():
-                errors["scope"] = "An active rule already exists for this target. Edit or deactivate it first."
-        if errors:
-            raise ValidationError(errors)
-
-
 class CommissionStatus(models.TextChoices):
     PENDING = "pending", "Pending (awaiting delivery)"
     EARNED = "earned", "Earned"
@@ -134,7 +25,7 @@ class CommissionStatus(models.TextChoices):
 
 
 class CommissionEntry(TimeStampedModel):
-    """Commission on one order item, snapshotting the rule that applied at order time."""
+    """Commission on one order item, snapshotting the vendor's commission type and rate at order time."""
 
     order_item = models.OneToOneField(
         "orders.OrderItem",
@@ -145,13 +36,6 @@ class CommissionEntry(TimeStampedModel):
         "orders.VendorOrder",
         on_delete=models.PROTECT,
         related_name="commission_entries",
-    )
-    rule = models.ForeignKey(
-        CommissionRule,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="entries",
     )
     commission_type = models.CharField(max_length=20, choices=CommissionType.choices)
     rate = models.DecimalField(max_digits=10, decimal_places=4)

@@ -8,9 +8,9 @@
   <h1>{% trans "Settings" %}</h1>
 </div>
 
-<form method="post" action="{% url 'accounts:settings' %}" class="an-card an-form">
+<form method="post" action="{% url 'accounts:settings' %}" class="an-panel an-form">
   {% csrf_token %}
-  <div class="an-card__body">
+  <div class="an-panel__body">
     <h2 class="an-form__section">{% trans "Language" %}</h2>
     <div class="mb-4">
       <label for="{{ form.preferred_language.id_for_label }}" class="form-label">{% trans "Preferred language" %}</label>
@@ -32,9 +32,9 @@
   </div>
 </form>
 
-<section class="an-card" aria-labelledby="security-h">
-  <div class="an-card__head"><h2 id="security-h">{% trans "Security" %}</h2></div>
-  <div class="an-card__body d-flex flex-wrap justify-content-between align-items-center gap-2">
+<section class="an-panel" aria-labelledby="security-h">
+  <div class="an-panel__head"><h2 id="security-h">{% trans "Security" %}</h2></div>
+  <div class="an-panel__body d-flex flex-wrap justify-content-between align-items-center gap-2">
     <span class="small text-muted">{% trans "Forgot your password or want to change it? Reset it with a one-time code sent to your email." %}</span>
     <a href="{% url 'accounts:forgot-password' %}" class="btn btn-outline-annoor btn-sm">{% trans "Reset password" %}</a>
   </div>

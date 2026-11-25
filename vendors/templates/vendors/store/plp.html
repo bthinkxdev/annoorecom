@@ -4,19 +4,33 @@
 {% block title %}{% if collection %}{{ collection.name }} · {% endif %}{{ store.store_name }}{% endblock %}
 
 {% block content %}
-<div class="container page-container an-plp-page py-3">
+<div class="container an-plp-page">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'vendors:store-home' slug=store.slug %}">{{ store.store_name }}</a></li>
+      {% if collection %}<li class="breadcrumb-item active" aria-current="page">{{ collection.name }}</li>
+      {% elif request.GET.q %}<li class="breadcrumb-item active" aria-current="page">{% trans "Search" %}</li>
+      {% else %}<li class="breadcrumb-item active" aria-current="page">{% trans "All products" %}</li>{% endif %}
+    </ol>
+  </nav>
+
   {% if not collection and not request.GET.q %}
-  <section class="an-plp-head an-store-hero">
+  <section class="an-plp-head">
+    <div class="an-plp-head__text">
+      <h1 class="an-plp-head__title">{{ store.store_name }}</h1>
+      <p class="an-sf-meta">
+        <span class="an-verified"><svg aria-hidden="true"><use href="#i-check-circle"/></svg>{% trans "Verified store" %}</span>
+        {% include "includes/vendor_rating.html" with vendor=store %}
+        {% if store.place %}<span>{{ store.place }}</span>{% endif %}
+      </p>
+      {% if store.description %}<p class="an-plp-head__desc">{{ store.description|truncatechars:200 }}</p>{% endif %}
+    </div>
     {% if store.banner %}
     <div class="an-plp-head__banner"><img src="{{ store.banner.url }}" alt="" width="1200" height="280" fetchpriority="high"></div>
     {% endif %}
-    <div class="an-plp-head__text">
-      <h1 class="an-plp-head__title">{{ store.store_name }}</h1>
-      {% if store.description %}<p class="an-plp-head__desc">{{ store.description|truncatechars:200 }}</p>{% endif %}
-    </div>
   </section>
   {% else %}
-  <header class="an-plp-head an-plp-head--compact">
+  <header class="an-plp-head">
     <div class="an-plp-head__text">
       <h1 class="an-plp-head__title">{% if collection %}{{ collection.name }}{% else %}{% trans "Results for" %} &ldquo;{{ request.GET.q }}&rdquo;{% endif %}</h1>
       {% if collection.description %}<p class="an-plp-head__desc">{{ collection.description }}</p>{% endif %}
@@ -29,5 +43,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/plp.js' %}?v=1" defer></script>
+<script src="{% static 'js/plp.js' %}?v=2" defer></script>
 {% endblock %}

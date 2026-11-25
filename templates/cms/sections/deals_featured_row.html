@@ -1,0 +1,19 @@
+{% load i18n %}
+<section class="container an-section an-deals-row{% if not block.deals_max_discount or not block.stores %} an-deals-row--solo{% endif %}" id="an-sec-{{ block.section.id }}">
+  {% if block.deals_max_discount %}
+  <div class="an-deals" role="group" aria-labelledby="an-sec-{{ block.section.id }}-title">
+    <h2 id="an-sec-{{ block.section.id }}-title"><svg aria-hidden="true"><use href="#i-bolt"/></svg>{% trans block.title %}</h2>
+    <p>{% if block.subtitle %}{{ block.subtitle }}{% else %}{% trans "Limited-time offers from top stores" %}{% endif %}</p>
+    <a class="an-deals__cta" href="{{ block.view_all_url|default:'/shop/?deals=1' }}">{% trans "Shop Now" %} <svg width="13" height="13" class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+    <div class="an-deals__badge"><small>{% trans "Up to" %}</small><strong>{{ block.deals_max_discount }}%</strong><b>{% trans "Off" %}</b></div>
+  </div>
+  {% endif %}
+  {% if block.stores %}
+  <div class="an-stores-block" role="group" aria-labelledby="an-sec-{{ block.section.id }}-stores">
+    <div class="an-section__head"><h2 id="an-sec-{{ block.section.id }}-stores">{% trans "Featured Stores" %}</h2><a class="an-link-all" href="{% url 'vendors:stores' %}">{% trans "View All Stores" %} <svg width="13" height="13" class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></div>
+    <div class="an-stores">
+      {% for s in block.stores %}{% include "cms/partials/store_card.html" %}{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>

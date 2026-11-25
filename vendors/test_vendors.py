@@ -30,9 +30,9 @@ GOOD_PW = "Str0ng-Passw0rd-2026"
 
 def reg_data(**over):
     data = {
-        "business_name": "Acme Yarns LLC", "contact_name": "Amal Khan", "email": "amal@acme.example",
+        "business_name": "Acme Trading LLC", "contact_name": "Amal Khan", "email": "amal@acme.example",
         "phone": "50 123 4567", "password1": GOOD_PW, "password2": GOOD_PW,
-        "store_name": "Acme Yarns", "emirate": "Dubai", "city": "Deira", "description": "Wool and cotton",
+        "store_name": "Acme Goods", "emirate": "Dubai", "city": "Deira", "description": "Home goods",
     }
     data.update(over)
     return data
@@ -53,7 +53,7 @@ class RegistrationTests(TestCase):
         self.assertRedirects(response, reverse("vendors:register-done"))
         v = Vendor.objects.get(user__email="amal@acme.example")
         self.assertEqual((v.status, v.email_verified), (VendorStatus.PENDING, False))
-        self.assertEqual(v.slug, "acme-yarns")                      # storefront URL generated
+        self.assertEqual(v.slug, "acme-goods")                      # storefront URL generated
         self.assertEqual(v.phone, "+971501234567")                 # normalised
         self.assertTrue(v.user.check_password(GOOD_PW))
         self.assertTrue(any("verify" in m.subject.lower() for m in mail.outbox))
@@ -128,13 +128,10 @@ class EmailVerificationAndLoginTests(TestCase):
         with self.assertRaises(VendorError):
             services.verify_email(token=self.link.rsplit("/", 2)[-2])
 
-    def test_with_approvals_switched_off_verification_activates_the_store(self):
-        site = get_site_settings()
-        site.require_manual_vendor_approval = False
-        site.save()
+    def test_verification_never_activates_a_store_only_an_approval_with_commission_does(self):
         services.verify_email(token=self.link.rsplit("/", 2)[-2])
         self.vendor.refresh_from_db()
-        self.assertEqual(self.vendor.status, VendorStatus.ACTIVE)
+        self.assertEqual((self.vendor.status, self.vendor.commission_rate), (VendorStatus.PENDING, None))
 
     def test_pending_vendor_sees_status_message_not_product_tools(self):
         services.verify_email(token=self.link.rsplit("/", 2)[-2])
@@ -162,6 +159,18 @@ class StaffCreatedVendorTests(TestCase):
 
     def test_follows_the_same_approval_rule_as_self_registered(self):
         self.assertEqual(self.vendor.status, VendorStatus.PENDING)
+        self.assertIsNone(self.vendor.commission_rate)       # nobody agreed one yet: cannot be approved
+        with self.assertRaises(VendorError):
+            services.approve_vendor(vendor=self.vendor, actor=self.staff)
+
+    def test_commission_can_be_agreed_when_the_vendor_is_created(self):
+        v = services.create_vendor_by_staff(
+            staff_user=self.staff, business_name="Priced", contact_name="Pat", email="pat@x.example",
+            phone="+971521234568", store_name="Priced Store", commission_type="percent", commission_rate="8",
+        )
+        self.assertEqual((v.commission_type, v.commission_rate, v.status), ("percent", Decimal("8.0000"), VendorStatus.PENDING))
+        services.approve_vendor(vendor=v, actor=self.staff)       # already agreed: approval needs nothing more
+        self.assertEqual(v.status, VendorStatus.ACTIVE)
 
     def test_vendor_sets_password_from_invitation_then_can_login(self):
         token = re.search(r"/vendor/invite/(\S+)/", self.mail.body).group(1)
@@ -179,7 +188,7 @@ class StaffCreatedVendorTests(TestCase):
         self.assertContains(r, "already been used")
 
     def test_staff_can_pre_upload_products_for_a_vendor_who_has_not_logged_in_yet(self):
-        services.approve_vendor(vendor=self.vendor, actor=self.staff)
+        services.approve_vendor(vendor=self.vendor, actor=self.staff, commission_type="percent", commission_rate="10")
         product = make_product(self.vendor, created_by=self.staff)
         self.assertEqual(product.vendor, self.vendor)               # ownership stays with the vendor
         self.assertEqual(product.created_by, self.staff)
@@ -203,6 +212,31 @@ class VendorStatusTests(TestCase):
         self.assertEqual(self.vendor.status, VendorStatus.ACTIVE)
         actions = set(AuditLog.objects.filter(category="vendor", object_id=str(self.vendor.pk)).values_list("action", flat=True))
         self.assertTrue({"vendor.approved", "vendor.suspended", "vendor.reactivated"} <= actions)
+
+    def test_approval_needs_a_commission(self):
+        applicant = make_vendor(slug="no-comm", status=VendorStatus.PENDING, commission_rate=None)
+        with self.assertRaisesMessage(VendorError, "commission"):
+            services.approve_vendor(vendor=applicant, actor=self.admin)
+        applicant.refresh_from_db()
+        self.assertEqual(applicant.status, VendorStatus.PENDING)
+        services.approve_vendor(vendor=applicant, actor=self.admin, commission_type="fixed_per_unit", commission_rate="2.5")
+        applicant.refresh_from_db()
+        self.assertEqual((applicant.status, applicant.commission_type, applicant.commission_rate), (VendorStatus.ACTIVE, "fixed_per_unit", Decimal("2.5")))
+
+    def test_invalid_commission_is_refused_and_leaves_the_vendor_pending(self):
+        applicant = make_vendor(slug="bad-comm", status=VendorStatus.PENDING, commission_rate=None)
+        for kind, rate in (("percent", "101"), ("percent", "-1"), ("percent", "abc"), ("weird", "5")):
+            with self.subTest(kind=kind, rate=rate), self.assertRaises(VendorError):
+                services.approve_vendor(vendor=applicant, actor=self.admin, commission_type=kind, commission_rate=rate)
+        applicant.refresh_from_db()
+        self.assertEqual((applicant.status, applicant.commission_rate), (VendorStatus.PENDING, None))
+
+    def test_commission_change_is_saved_and_audited(self):
+        services.set_commission(vendor=self.vendor, commission_type="percent", commission_rate="7.5", actor=self.admin)
+        self.vendor.refresh_from_db()
+        self.assertEqual(self.vendor.commission_rate, Decimal("7.5"))
+        entry = AuditLog.objects.filter(action="vendor.updated", object_id=str(self.vendor.pk)).latest("id")
+        self.assertEqual(entry.changes["commission_rate"], {"from": "10.0000", "to": "7.5000"})
 
     def test_reject_pending_vendor(self):
         with self.captureOnCommitCallbacks(execute=True):
@@ -228,16 +262,58 @@ class ProductApprovalPolicyTests(TestCase):
 
     def post_product(self, vendor, **over):
         self.client.force_login(vendor.user)
-        data = {
-            "name": "Soft Merino", "sku": f"M-{vendor.pk}", "category": make_category().pk,
-            "base_price": "45.00", "mrp": "50.00", "purchase_price": "20.00", "stock_quantity": "12",
-            "is_active": "on", "is_store_visible": "on", "is_marketplace_visible": "on",
-            "variants-TOTAL_FORMS": "0", "variants-INITIAL_FORMS": "0", "variants-MIN_NUM_FORMS": "0", "variants-MAX_NUM_FORMS": "1000",
-            "images-TOTAL_FORMS": "0", "images-INITIAL_FORMS": "0", "images-MIN_NUM_FORMS": "0", "images-MAX_NUM_FORMS": "1000",
-            "specifications-TOTAL_FORMS": "0", "specifications-INITIAL_FORMS": "0", "specifications-MIN_NUM_FORMS": "0", "specifications-MAX_NUM_FORMS": "1000",
-        }
+        data = {"image": png(), "name": "Soft Merino", "sku": f"M-{vendor.pk}", "price": "45.00", "stock_quantity": "12"}
         data.update(over)
         return self.client.post(reverse("vendors:portal-product-create"), data)
+
+    def test_four_fields_are_enough_and_the_rest_is_filled_in(self):
+        r = self.post_product(self.auto, sku="")
+        self.assertRedirects(r, reverse("vendors:portal-products"))
+        p = Product.objects.get(vendor=self.auto)
+        self.assertEqual((p.name, p.base_price, p.mrp, p.stock_quantity), ("Soft Merino", Decimal("45.00"), Decimal("45.00"), 12))
+        self.assertTrue(p.sku.startswith(f"V{self.auto.pk}-"))
+        self.assertEqual((p.category.slug, p.slug), ("uncategorized", "soft-merino"))
+        self.assertEqual(list(p.images.values_list("is_primary", "alt_text")), [(True, "Soft Merino")])
+        self.assertEqual(p.created_by, self.auto.user)
+
+    def test_same_name_twice_gets_distinct_slug_and_sku(self):
+        self.post_product(self.auto, sku="")
+        self.post_product(self.auto, sku="")
+        a, b = Product.objects.filter(vendor=self.auto)
+        self.assertNotEqual((a.slug, a.sku), (b.slug, b.sku))
+
+    def test_optional_details_are_used_when_given(self):
+        cat = make_category()
+        self.post_product(self.auto, mrp="60", category=cat.pk)
+        p = Product.objects.get(vendor=self.auto)
+        self.assertEqual((p.mrp, p.category), (Decimal("60.00"), cat))
+
+    def test_save_and_add_another_returns_to_the_form(self):
+        r = self.post_product(self.auto, save_add_another="1")
+        self.assertRedirects(r, reverse("vendors:portal-product-create"))
+
+    def test_invalid_input_creates_nothing(self):
+        r = self.post_product(self.auto, name="", price="0", stock_quantity="-1")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(set(r.context["form"].errors), {"name", "price", "stock_quantity"})
+        no_photo = self.client.post(reverse("vendors:portal-product-create"), {"name": "X", "price": "5", "stock_quantity": "1"})
+        self.assertIn("image", no_photo.context["form"].errors)
+        fake = self.post_product(self.auto, image=SimpleUploadedFile("x.jpg", b"not an image", content_type="image/jpeg"))
+        self.assertIn("image", fake.context["form"].errors)
+        self.assertFalse(Product.objects.filter(vendor=self.auto).exists())
+
+    def test_sku_must_be_unique_and_price_not_below_original(self):
+        self.post_product(self.auto, sku="DUP-1")
+        r = self.post_product(self.manual, sku="dup-1", mrp="10")
+        self.assertEqual(set(r.context["form"].errors), {"sku", "mrp"})
+
+    def test_a_vendor_cannot_create_products_for_another_vendor(self):
+        self.client.force_login(self.auto.user)
+        self.client.post(reverse("vendors:portal-product-create"), {
+            "image": png(), "name": "Mine", "price": "5", "stock_quantity": "1", "vendor": self.manual.pk,
+        })
+        self.assertEqual(Product.objects.get(name="Mine").vendor, self.auto)
+        self.assertFalse(Product.objects.filter(vendor=self.manual).exists())
 
     def test_automatic_mode_publishes_immediately(self):
         r = self.post_product(self.auto)
@@ -255,8 +331,9 @@ class ProductApprovalPolicyTests(TestCase):
         self.assertNotIn(p, Product.objects.for_store(self.manual))
 
     def test_super_admin_approves_then_product_publishes_per_visibility(self):
-        self.post_product(self.manual, is_marketplace_visible="")
+        self.post_product(self.manual)
         p = Product.objects.get(sku=f"M-{self.manual.pk}")
+        Product.objects.filter(pk=p.pk).update(is_marketplace_visible=False)
         services.approve_product(product=p, actor=self.admin)
         p.refresh_from_db()
         self.assertIn(p, Product.objects.for_store(self.manual))
@@ -353,7 +430,7 @@ class VisibilityTests(TestCase):
         r = self.client.get(reverse("vendors:store-pdp", kwargs={"slug": self.v.slug, "product_slug": self.both.slug}))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Annoor Marketplace")
-        self.assertContains(r, "sf-head")           # the vendor's own storefront layout, not the marketplace header
+        self.assertContains(r, "an-sf__main")          # the vendor's own storefront layout, not the marketplace header
 
     def test_unpublished_product_page_is_404(self):
         self.assertEqual(self.client.get(reverse("catalog:pdp", kwargs={"slug": self.none.slug})).status_code, 404)
@@ -532,16 +609,34 @@ class StaffPermissionTests(TestCase):
         self.assertEqual(self.status(u, "commission-list"), 403)
         self.assertEqual(self.status(u, "order-list"), 403)
 
-    def test_commission_rules_are_super_admin_only_even_for_finance(self):
-        u = self.staff("Finance Staff")
-        self.assertEqual(self.status(u, "commission-rule-list"), 403)
-        self.client.force_login(u)
-        r = self.client.post(reverse("dashboard:commission-rule-create"), {"scope": "global", "commission_type": "percent", "rate": "50", "is_active": "on"})
-        self.assertEqual(r.status_code, 403)
+    def test_only_super_admin_can_set_a_vendors_commission(self):
+        applicant = make_vendor(slug="perm-comm", status=VendorStatus.PENDING, commission_rate=None)
+        url = reverse("dashboard:vendor-action", kwargs={"pk": applicant.pk})
+        ops = self.staff("Operations Manager")
+        self.client.force_login(ops)
+        self.client.post(url, {"action": "set_commission", "commission_type": "percent", "commission_rate": "1"})
+        self.client.post(url, {"action": "approve", "commission_type": "percent", "commission_rate": "1"})
+        self.client.post(url, {"action": "approve"})                      # no commission anywhere: refused too
+        applicant.refresh_from_db()
+        self.assertEqual((applicant.status, applicant.commission_rate), (VendorStatus.PENDING, None))
+        admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        self.client.force_login(admin)
+        self.client.post(url, {"action": "approve", "commission_type": "percent", "commission_rate": "9.5"})
+        applicant.refresh_from_db()
+        self.assertEqual((applicant.status, applicant.commission_rate), (VendorStatus.ACTIVE, Decimal("9.5")))
+        self.client.post(url, {"action": "set_commission", "commission_type": "fixed_per_unit", "commission_rate": "3"})
+        applicant.refresh_from_db()
+        self.assertEqual((applicant.commission_type, applicant.commission_rate), ("fixed_per_unit", Decimal("3")))
+
+    def test_the_commission_rules_screens_no_longer_exist(self):
+        from django.urls import NoReverseMatch
+
+        with self.assertRaises(NoReverseMatch):
+            reverse("dashboard:commission-rule-list")
 
     def test_super_admin_can_do_everything(self):
         admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
-        for name in ("vendor-list", "finance-list", "commission-rule-list", "staff-list", "audit-list", "settings", "order-list", "pending-product-list"):
+        for name in ("vendor-list", "finance-list", "commission-list", "staff-list", "audit-list", "settings", "order-list", "pending-product-list"):
             self.assertEqual(self.status(admin, name), 200, name)
 
     def test_individual_permission_on_top_of_a_role(self):
@@ -593,7 +688,28 @@ class StaffPermissionTests(TestCase):
         v = Vendor.objects.get(user__email="dee@x.example")
         self.assertRedirects(r, reverse("dashboard:vendor-detail", kwargs={"pk": v.pk}))
         self.assertEqual(v.created_by_staff, u)
+        self.assertIsNone(v.commission_rate)                 # onboarding staff cannot set commission
         self.assertTrue(any("invite" in m.body for m in mail.outbox))
+
+    def test_super_admin_sets_commission_while_creating_a_vendor(self):
+        admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        self.client.force_login(admin)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("dashboard:vendor-create"), {
+                "business_name": "Priced Biz", "contact_name": "Pia", "phone": "55 123 4568", "email": "pia@x.example",
+                "store_name": "Priced Biz Store", "emirate": "Dubai", "commission_type": "percent", "commission_rate": "6.5",
+            })
+        v = Vendor.objects.get(user__email="pia@x.example")
+        self.assertEqual((v.commission_type, v.commission_rate), ("percent", Decimal("6.5")))
+
+    def test_staff_without_super_admin_cannot_smuggle_a_commission_into_vendor_creation(self):
+        u = self.staff("Vendor Onboarding Staff")
+        self.client.force_login(u)
+        self.client.post(reverse("dashboard:vendor-create"), {
+            "business_name": "Sneaky", "contact_name": "Sam", "phone": "55 123 4569", "email": "sneak@x.example",
+            "store_name": "Sneaky Store", "emirate": "Dubai", "commission_type": "percent", "commission_rate": "0",
+        })
+        self.assertIsNone(Vendor.objects.get(user__email="sneak@x.example").commission_rate)
 
 
 class PwaTests(TestCase):

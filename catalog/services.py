@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import TYPE_CHECKING, Optional, Union
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Sum
@@ -64,6 +65,18 @@ def adjust_stock(
     return locked
 
 
+class ReviewNotAllowed(Exception):
+    """The customer may not review this product; the message is safe to show to them."""
+
+
+def has_delivered_purchase(*, product: Product, customer: CustomerProfile) -> bool:
+    from orders.models import OrderItem, OrderStatus
+
+    return OrderItem.objects.filter(
+        product=product, order__customer_profile=customer, vendor_order__status=OrderStatus.DELIVERED
+    ).exists()
+
+
 @transaction.atomic
 def submit_review(
     *,
@@ -72,22 +85,24 @@ def submit_review(
     rating: int,
     title: str,
     body: str,
-    is_verified_purchase: bool = False,
 ) -> Review:
     """
     Create a review in PENDING moderation state and notify admins via Celery.
 
-    Params:
-        product: Reviewed product.
-        customer: Author customer profile.
-        rating: Star rating 1–5.
-        title: Review headline.
-        body: Review body text.
-        is_verified_purchase: Whether the customer bought this product.
-    Returns:
-        Created Review in PENDING status.
+    Server-side rules: the product must be publicly visible, the customer must have a DELIVERED order
+    containing it (that is what makes the review a verified purchase), a vendor cannot review its own
+    products, and a customer has at most one live review per product.
     """
     from catalog.tasks import notify_review_moderation
+
+    if not Product.objects.publicly_visible().filter(pk=product.pk).exists():
+        raise ReviewNotAllowed("This product cannot be reviewed.")
+    if product.vendor.user_id == customer.user_id:
+        raise ReviewNotAllowed("You cannot review your own products.")
+    if not has_delivered_purchase(product=product, customer=customer):
+        raise ReviewNotAllowed("You can review a product once your order containing it has been delivered.")
+    if Review.objects.filter(product=product, customer=customer).exclude(moderation_status=ModerationStatus.REJECTED).exists():
+        raise ReviewNotAllowed("You have already reviewed this product.")
 
     review = Review.objects.create(
         product=product,
@@ -95,7 +110,7 @@ def submit_review(
         rating=rating,
         title=title,
         body=body,
-        is_verified_purchase=is_verified_purchase,
+        is_verified_purchase=True,
         moderation_status=ModerationStatus.PENDING,
     )
     notify_review_moderation.delay(review_id=review.pk)
@@ -187,6 +202,19 @@ def _lock_targets(lines):
     return locked
 
 
+def _cap_hold(wanted: dict) -> dict:
+    """Limit a hold to ``RESERVATION_MAX_UNITS_PER_LINE`` per product and ``RESERVATION_MAX_UNITS_PER_SESSION`` overall."""
+    per_line = int(getattr(settings, "RESERVATION_MAX_UNITS_PER_LINE", 10))
+    budget = int(getattr(settings, "RESERVATION_MAX_UNITS_PER_SESSION", 30))
+    capped: dict = {}
+    for key, qty in wanted.items():
+        take = max(0, min(qty, per_line, budget))
+        if take:
+            capped[key] = take
+            budget -= take
+    return capped
+
+
 def _target_label(target) -> str:
     if hasattr(target, "product"):
         return f"{target.product.name} ({target.name})"
@@ -214,6 +242,8 @@ def reserve_for_checkout(*, session: "CheckoutSession", lines, minutes: Optional
     wanted: dict = {}
     for line in lines:
         wanted[_line_key(line)] = wanted.get(_line_key(line), 0) + line.quantity
+    #Holds are capped so an anonymous client cannot lock the whole stock: the rest is checked at placement.
+    wanted = _cap_hold(wanted)
 
     existing = list(
         StockReservation.objects.select_for_update().filter(
@@ -244,7 +274,7 @@ def reserve_for_checkout(*, session: "CheckoutSession", lines, minutes: Optional
     seen = set()
     for line in lines:
         key = _line_key(line)
-        if key in seen:
+        if key in seen or key not in wanted:
             continue
         seen.add(key)
         StockReservation.objects.create(

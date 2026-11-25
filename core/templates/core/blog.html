@@ -4,34 +4,35 @@
 {% block title %}{{ seo_title }}{% endblock %}
 
 {% block content %}
-<div class="container page-container py-4">
-  <h1 class="section-title mb-4">{% trans "Blog" %}</h1>
+<div class="container an-info">
+  <header class="an-info-hero an-info-hero--compact">
+    <div class="an-info-hero__copy">
+      <nav aria-label="{% trans 'Breadcrumb' %}">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{% url 'cms:homepage' %}">{% trans "Home" %}</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{% trans "Blog" %}</li>
+        </ol>
+      </nav>
+      <h1>{% trans "Blog" %}</h1>
+    </div>
+    <div class="an-info-hero__art" aria-hidden="true"><svg><use href="#i-list"/></svg></div>
+  </header>
 
-  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+  {% if blogs %}
+  <div class="an-blog">
     {% for blog in blogs %}
-    <div class="col">
-      <div class="card h-100 shadow-sm border-0">
-        {% if blog.og_image %}
-          <img src="{{ blog.og_image.url }}" class="card-img-top" alt="{{ blog.title }}" style="height: 200px; object-fit: cover;">
-        {% endif %}
-        <div class="card-body">
-          <h5 class="card-title fw-bold">{{ blog.title }}</h5>
-          <p class="text-muted small mb-3">Published: {{ blog.publish_at|date:"F j, Y" }}</p>
-          <div class="card-text">
-            {% if blog.excerpt %}
-              {{ blog.excerpt }}
-            {% else %}
-              {{ blog.body|striptags|truncatewords:20 }}
-            {% endif %}
-          </div>
-        </div>
+    <article class="an-post">
+      {% if blog.og_image %}<div class="an-post__media"><img src="{{ blog.og_image.url }}" alt="{{ blog.title }}" loading="lazy"></div>{% endif %}
+      <div class="an-post__body">
+        <h2>{{ blog.title }}</h2>
+        <p class="an-post__date">{{ blog.publish_at|date:"j F Y" }}</p>
+        <p class="an-post__excerpt">{% if blog.excerpt %}{{ blog.excerpt }}{% else %}{{ blog.body|striptags|truncatewords:20 }}{% endif %}</p>
       </div>
-    </div>
-    {% empty %}
-    <div class="col-12">
-      <p class="text-muted">{% trans "No blog posts available at this time." %}</p>
-    </div>
+    </article>
     {% endfor %}
   </div>
+  {% else %}
+  <p class="an-empty">{% trans "No blog posts available at this time." %}</p>
+  {% endif %}
 </div>
 {% endblock %}

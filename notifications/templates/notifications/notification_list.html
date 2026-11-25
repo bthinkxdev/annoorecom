@@ -15,7 +15,7 @@
 </div>
 
 {% if notifications %}
-<div class="an-card">
+<div class="an-panel">
   <ul class="an-notes">
     {% for note in notifications %}
     <li class="an-note{% if not note.is_read %} is-unread{% endif %}">
@@ -28,7 +28,7 @@
       {% if not note.is_read %}
       <form method="post" action="{% url 'notifications:mark-read' notification_id=note.pk %}">
         {% csrf_token %}
-        <button type="submit" class="btn btn-sm btn-light border">{% trans "Mark as read" %}</button>
+        <button type="submit" class="btn btn-sm an-btn-line">{% trans "Mark as read" %}</button>
       </form>
       {% endif %}
     </li>

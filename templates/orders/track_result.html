@@ -4,8 +4,8 @@
 {% block title %}{% trans "Order" %} {{ order.public_reference }} | Annoor{% endblock %}
 
 {% block content %}
-<div class="container page-container an-track">
-  <a href="{% url 'orders:track' %}" class="btn btn-outline-secondary btn-sm mb-3"><span class="an-flip">&larr;</span> {% trans "Track another order" %}</a>
+<div class="container an-track">
+  <a href="{% url 'orders:track' %}" class="btn an-btn-line btn-sm mb-3"><span class="an-flip">&larr;</span> {% trans "Track another order" %}</a>
   <div class="an-acct-head">
     <div>
       <h1>{% trans "Order" %} <span class="an-track__code">{{ order.public_reference }}</span></h1>
@@ -15,7 +15,7 @@
   </div>
 
   {% for vo in vendor_orders %}
-  <section class="an-card an-vendor" aria-labelledby="gv-{{ vo.pk }}">
+  <section class="an-panel an-vendor" aria-labelledby="gv-{{ vo.pk }}">
     <div class="an-vendor__head">
       <div>
         <span id="gv-{{ vo.pk }}" class="an-vendor__name">{{ vo.vendor.store_name }}</span>
@@ -37,7 +37,7 @@
     {% if vo.tracking_reference %}
     <div class="an-courier">{% trans "Courier" %}: {{ vo.courier_name }} &middot; {% trans "Tracking no." %} {{ vo.tracking_reference }}</div>
     {% endif %}
-    <div class="an-card__body">
+    <div class="an-panel__body">
       <ol class="an-timeline">
         {% for entry in vo.status_history.all %}
         <li class="an-timeline__step{% if forloop.last %} is-current{% endif %}">
@@ -52,8 +52,8 @@
   </section>
   {% endfor %}
 
-  <section class="an-card">
-    <div class="an-card__body">
+  <section class="an-panel">
+    <div class="an-panel__body">
       <h2 class="an-form__section">{% trans "Delivering to" %}</h2>
       <p class="mb-0">{{ masked.first_name }} &middot; {{ masked.city }}{% if masked.state %}, {{ masked.state }}{% endif %}
         {% if masked.phone %}<br><span class="text-muted small">{{ masked.phone }}</span>{% endif %}</p>

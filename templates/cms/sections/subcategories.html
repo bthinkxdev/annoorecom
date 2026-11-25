@@ -1,0 +1,9 @@
+{% load i18n %}
+<section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
+  {% include "cms/partials/section_head.html" with sid=block.section.id title=block.title subtitle=block.subtitle url=block.view_all_url %}
+  <ul class="an-hsubs">
+    {% for sub in block.subcategories %}
+    <li><a class="an-hsub" href="{% url 'catalog:plp-category' category_slug=sub.slug %}"><strong>{{ sub.name }}</strong><small>{{ sub.parent.name }}</small></a></li>
+    {% endfor %}
+  </ul>
+</section>
