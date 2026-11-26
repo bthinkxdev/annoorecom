@@ -71,6 +71,13 @@
           {% endfor %}
         </div>
       </div>
+      {% elif product.size_chart and product.size_chart.is_active %}
+      <div class="an-pdp-field">
+        <div class="an-pdp-field__head">
+          <span></span>
+          <a href="#" data-bs-toggle="modal" data-bs-target="#sizeGuideModal" class="an-pdp-sizeguide">{% trans "Size Guide" %}</a>
+        </div>
+      </div>
       {% endif %}
 
       <div id="purchase-actions-wrap">
@@ -313,11 +320,10 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
       </div>
       <div class="modal-body">
-        {% if product.size_chart.image %}
-        <img src="{{ product.size_chart.image.url }}" alt="{% trans 'Size Guide' %}" class="an-sizechart__img">
-        {% endif %}
         {% if product.size_chart.content_html %}
         <div class="an-sizechart table-responsive">{{ product.size_chart.content_html|clean_html }}</div>
+        {% elif product.size_chart.image %}
+        <img src="{{ product.size_chart.image.url }}" alt="{% trans 'Size Guide' %}" class="an-sizechart__img">
         {% endif %}
       </div>
     </div>

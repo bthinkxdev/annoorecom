@@ -81,3 +81,13 @@
     </div>
   </div>
 </footer>
+<script>
+document.addEventListener("submit", function (e) {
+  var f = e.target.closest(".an-footer__subform, .an-news");
+  if (!f) return;
+  e.preventDefault();
+  var m = f.nextElementSibling?.classList.contains("an-sub-msg") ? f.nextElementSibling : f.insertAdjacentElement("afterend", Object.assign(document.createElement("p"), { className: "an-sub-msg small mt-2 mb-0" }));
+  fetch(f.action, { method: "POST", body: new FormData(f), headers: { "X-Requested-With": "XMLHttpRequest" } })
+    .then(r => r.json()).then(d => { m.className = "an-sub-msg small mt-2 mb-0 " + (d.status === "success" ? "text-success" : "text-danger"); m.textContent = d.message; if (d.status === "success") f.reset(); });
+});
+</script>

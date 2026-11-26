@@ -13,7 +13,7 @@
   <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button> <a href="?" class="btn btn-outline-secondary">Clear</a></div>
 </form>
 <div class="card table-responsive"><table class="table mb-0 align-middle text-nowrap table-hover">
-  <thead class="table-light"><tr><th>Store</th><th>Business</th><th>Contact</th><th>Status</th><th>Storefront</th><th>Marketplace</th><th class="text-end">Products</th><th>Registered</th><th class="text-end">Actions</th></tr></thead>
+  <thead class="table-light"><tr><th>Store</th><th>Business</th><th>Contact</th><th>Status</th><th>Storefront</th><th>Marketplace</th><th class="text-center">Products</th><th>Registered</th><th class="text-end">Actions</th></tr></thead>
   <tbody>
   {% for v in objects %}
   <tr>
@@ -23,9 +23,9 @@
     <td><span class="badge {{ v.status|order_status_badge }}">{{ v.get_status_display }}</span>{% if not v.email_verified %}<div class="small text-warning">{% if v.invitation_pending %}Invite pending{% else %}Email unverified{% endif %}</div>{% endif %}</td>
     <td>{% if v.store_visible %}<span class="badge bg-success-subtle text-success">On</span>{% else %}<span class="badge bg-danger-subtle text-danger">Off</span>{% endif %}</td>
     <td>{% if v.is_listed_on_marketplace %}<span class="badge bg-success-subtle text-success">Listed</span>{% elif not v.allow_marketplace_listing %}<span class="badge bg-secondary-subtle text-secondary">Vendor opted out</span>{% elif not v.marketplace_enabled %}<span class="badge bg-danger-subtle text-danger">Blocked</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">Not live</span>{% endif %}</td>
-    <td class="text-end">{{ v.product_count }}{% if v.pending_product_count %} <span class="badge bg-warning-subtle text-warning">{{ v.pending_product_count }} pending</span>{% endif %}</td>
+    <td class="text-center">{{ v.product_count }}{% if v.pending_product_count %} <span class="badge bg-warning-subtle text-warning">{{ v.pending_product_count }} pending</span>{% endif %}</td>
     <td>{{ v.created_at|date:"d M Y" }}</td>
-    <td class="text-end"><a class="btn btn-sm btn-light" href="{% url 'dashboard:vendor-detail' v.pk %}"><i class="ti ti-eye"></i></a>
+    <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" href="{% url 'dashboard:vendor-detail' v.pk %}"><i class="ti ti-eye"></i></a>
       <a class="btn btn-sm btn-light" href="{% url 'dashboard:vendor-update' v.pk %}"><i class="ti ti-edit"></i></a></td>
   </tr>
   {% empty %}<tr><td colspan="9" class="text-center text-secondary py-5">No vendors found.</td></tr>{% endfor %}

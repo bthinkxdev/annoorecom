@@ -524,6 +524,16 @@
           </div>
         </div>
 
+        <div class="card mb-3" id="main-inventory-card">
+          <div class="card-header panel-header">
+            <h3 class="panel-title">Inventory</h3>
+          </div>
+          <div class="card-body">
+            {% include "dashboard/partials/_field.html" with field=form.stock_quantity %}
+            {% include "dashboard/partials/_field.html" with field=form.low_stock_threshold %}
+          </div>
+        </div>
+
         <div class="card mb-3">
           <div class="card-header panel-header">
             <h3 class="panel-title">Search engine listing</h3>
@@ -535,16 +545,6 @@
           </div>
         </div>
 
-        <div class="card mb-3" id="main-inventory-card">
-          <div class="card-header panel-header">
-            <h3 class="panel-title">Inventory</h3>
-          </div>
-          <div class="card-body">
-            {% include "dashboard/partials/_field.html" with field=form.stock_quantity %}
-            {% include "dashboard/partials/_field.html" with field=form.low_stock_threshold %}
-          </div>
-        </div>
-
       </div>
     </div>
   </div>
@@ -553,11 +553,11 @@
 <script>
 document.addEventListener("DOMContentLoaded", function() {
   function updateProductFieldsVisibility() {
-    const variantRows = document.querySelectorAll('#variant-select-group tr, tbody[data-formset-body] tr');
+    const variantRows = document.querySelectorAll('#variant-select-group tr, [data-formset="variants"] tbody[data-formset-body] tr');
     let hasVariants = false;
     
     // check if any variant row is active
-    document.querySelectorAll('tbody[data-formset-body] tr').forEach(row => {
+    document.querySelectorAll('[data-formset="variants"] tbody[data-formset-body] tr').forEach(row => {
       const delCheckbox = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
       if (row.style.display !== 'none' && (!delCheckbox || !delCheckbox.checked)) {
         hasVariants = true;

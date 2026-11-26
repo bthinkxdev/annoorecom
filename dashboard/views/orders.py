@@ -142,7 +142,10 @@ def order_detail(request: HttpRequest, pk: int) -> HttpResponse:
         "payments": order.payment_transactions.select_related("currency").all(),
         "address_form": address_form,
         "address_editable": bool(open_statuses) and open_statuses <= (ADDRESS_EDITABLE_STATUSES | {OrderStatus.CANCELLED}),
-        "can_collect_cod": order.payment_transactions.filter(gateway_key="cod", status="pending").exists(),
+        "can_collect_cod": (
+            order.order_status in (OrderStatus.DISPATCHED, OrderStatus.DELIVERED, OrderStatus.PARTIALLY_DELIVERED)
+            and order.payment_transactions.filter(gateway_key="cod", status="pending").exists()
+        ),
         "can_force": request.user.is_superuser,
     })
 
@@ -190,6 +193,9 @@ def order_collect_cod(request: HttpRequest, pk: int) -> HttpResponse:
     from payments.services import mark_cod_collected
 
     order = get_object_or_404(Order, pk=pk)
+    if order.order_status not in (OrderStatus.DISPATCHED, OrderStatus.DELIVERED, OrderStatus.PARTIALLY_DELIVERED):
+        messages.error(request, "COD can only be marked collected after dispatch or delivery.")
+        return redirect("dashboard:order-detail", pk=pk)
     if mark_cod_collected(order=order, actor=request.user):
         messages.success(request, "Cash on Delivery payment marked as collected.")
     else:

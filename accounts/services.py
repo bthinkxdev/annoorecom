@@ -433,4 +433,11 @@ def login_or_create_customer_by_email(*, email: str, name: str = "", for_login: 
             if currency is None:
                 raise ValueError("No default currency configured.")
             profile = CustomerProfile.objects.create(user=user, preferred_currency=currency)
+        if for_login:
+            from orders.models import Order
+
+            Order.objects.filter(
+                customer_profile__isnull=True,
+                contact_email__iexact=normalized_email,
+            ).update(customer_profile=profile)
         return profile

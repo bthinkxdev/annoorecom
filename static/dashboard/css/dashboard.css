@@ -841,3 +841,7 @@ a {
   }
 }
 
+@media (min-width: 768px) {
+  .table.text-nowrap { white-space: normal !important; }
+}
+

@@ -33,7 +33,7 @@
     {% endif %}
     {% if perms.core.manage_products or is_super_admin %}
     <li><a class="nav-link {% if nav_section == 'pending_products' %}active{% endif %}" href="{% url 'dashboard:pending-product-list' %}">
-      <i class="ti ti-checklist"></i><span class="nav-text">Product approvals</span></a></li>
+      <i class="ti ti-checklist"></i><span class="nav-text">Product approvals</span>{% if pending_product_count %}<span class="badge bg-warning-subtle text-warning ms-auto nav-text">{{ pending_product_count }}</span>{% endif %}</a></li>
     {% endif %}
     {% if perms.core.view_commission or is_super_admin %}
     <li><a class="nav-link {% if nav_section == 'commission' %}active{% endif %}" href="{% url 'dashboard:commission-list' %}"><i class="ti ti-percentage"></i><span class="nav-text">Commission</span></a></li>

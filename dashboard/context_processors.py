@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from django.http import HttpRequest
 
+from catalog.models import ApprovalStatus, Product
 from notifications.models import Notification
 from vendors.models import Vendor, VendorStatus
 
@@ -32,4 +33,5 @@ def dashboard_chrome(request: HttpRequest) -> dict:
         "dashboard_notifications": notifications,
         "dashboard_unread_count": unread_count,
         "pending_vendor_count": Vendor.objects.filter(status=VendorStatus.PENDING).count(),
+        "pending_product_count": Product.objects.filter(approval_status=ApprovalStatus.PENDING).count(),
     }

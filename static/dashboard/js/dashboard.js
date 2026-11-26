@@ -315,5 +315,14 @@
     initCharts();
     initFormsets();
     initTableLabels();
+
+    document.querySelectorAll('form[method="get"]').forEach(function (f) {
+      var hasVal = function () {
+        return Array.from(f.elements).some(function (el) { return el.name && el.value.trim(); });
+      };
+      var clr = Array.from(f.querySelectorAll("a")).find(function (a) { return a.textContent.trim() === "Clear"; });
+      if (clr && !hasVal() && !location.search) clr.style.display = "none";
+      f.addEventListener("submit", function (e) { if (!hasVal() && !location.search) e.preventDefault(); });
+    });
   });
 })();

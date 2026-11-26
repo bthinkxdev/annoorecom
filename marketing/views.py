@@ -30,7 +30,7 @@ def newsletter_subscribe_view(request: HttpRequest) -> HttpResponse:
         referer = referer.split("#")[0]
     redirect_url = f"{referer}#newsletter"
 
-    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.accepts("application/json")
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
     form = NewsletterSignupForm(request.POST)
     if not form.is_valid():
@@ -51,8 +51,13 @@ def newsletter_subscribe_view(request: HttpRequest) -> HttpResponse:
         return redirect(redirect_url)
         
     _subscriber, is_new = subscribe_newsletter(email=form.cleaned_data["email"])
-    if is_new:
-        meta_pixel.queue_event(request, "Subscribe", {"subscription_type": "newsletter"})
+    if not is_new:
+        msg = "This email is already subscribed to our newsletter."
+        if is_ajax:
+            return JsonResponse({"status": "error", "message": msg}, status=400)
+        messages.error(request, msg)
+        return redirect(redirect_url)
+    meta_pixel.queue_event(request, "Subscribe", {"subscription_type": "newsletter"})
 
     msg = "Thank you for subscribing to our newsletter!"
     if is_ajax:

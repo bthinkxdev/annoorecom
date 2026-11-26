@@ -3,6 +3,7 @@
 
 {% block title %}Orders{% endblock %}
 {% block page_title %}Orders{% endblock %}
+{% block page_actions %}<button type="submit" form="bulk-print-form" class="btn btn-primary"><i class="ti ti-printer me-1"></i>Bulk print</button>{% endblock %}
 
 {% block content %}
 {% include "dashboard/partials/_active_filters.html" %}
@@ -42,9 +43,6 @@
         <button type="submit" class="btn btn-outline-secondary">Filter</button>
         <a href="{% url 'dashboard:order-list' %}" class="btn btn-outline-secondary">Clear</a>
       </div>
-      <div class="col-12 col-md-auto ms-md-auto">
-        <button type="submit" form="bulk-print-form" class="btn btn-primary"><i class="ti ti-printer"></i> Bulk print</button>
-      </div>
     </form>
 
     <form id="bulk-print-form" method="post" action="{% url 'dashboard:order-bulk-invoice' %}" target="_blank">
@@ -75,8 +73,8 @@
               </td>
               <td>{{ order.total_amount|floatformat:2 }}</td>
               <td>{{ order.created_at|date:"M d, Y H:i" }}</td>
-              <td class="text-end">
-                <a href="{% url 'dashboard:order-invoice' order.pk %}" class="btn btn-sm btn-outline-secondary" target="_blank" title="Invoice"><i class="ti ti-file-invoice"></i></a>
+              <td class="text-end text-nowrap">
+                <a href="{% url 'dashboard:order-invoice' order.pk %}" class="btn btn-sm btn-light" target="_blank" title="Invoice"><i class="ti ti-file-invoice"></i></a>
                 <a href="{% url 'dashboard:order-detail' order.pk %}" class="btn btn-sm btn-light" title="View"><i class="ti ti-eye"></i></a>
               </td>
             </tr>
