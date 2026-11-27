@@ -18,6 +18,13 @@
   .vend { margin-top: 12px; border: 1px solid #e3e9ed; border-radius: 6px; padding: 8px 10px; }
   .logo { max-height: 48px; } .sum { margin-top: 14px; max-width: 320px; margin-inline-start: auto; } .note { margin-top: 10px; }
   @media print { body { background: #fff; padding: 0; } .bar { display: none; } .inv { box-shadow: none; margin: 0; } }
+  @media (max-width: 600px) {
+    body { padding: 8px; }
+    .bar { position: static; text-align: right; margin-bottom: 8px; }
+    .inv { padding: 14px; }
+    .head { flex-direction: column; } .head .r { text-align: left; }
+    .vend { overflow-x: auto; } .sum { max-width: 100%; }
+  }
 </style>
 </head><body>
 <div class="bar"><button onclick="window.print()">Print / Save as PDF</button></div>

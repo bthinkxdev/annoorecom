@@ -295,11 +295,12 @@ def settlement_list(request: HttpRequest) -> HttpResponse:
 def _staff_queryset():
     codes = list(ALL_CODES)
     return (
-        User.objects.filter(is_active=True)
-        .filter(Q(is_superuser=True) | Q(groups__permissions__codename__in=codes) | Q(user_permissions__codename__in=codes) | Q(groups__name="SuperAdmin"))
+        User.objects.filter(
+            Q(is_superuser=True) | Q(groups__permissions__codename__in=codes) | Q(user_permissions__codename__in=codes) | Q(groups__name="SuperAdmin")
+        )
         .exclude(vendor__isnull=False)
         .distinct()
-        .order_by("username")
+        .order_by("-is_active", "username")
     )
 
 
@@ -369,10 +370,11 @@ def staff_deactivate(request: HttpRequest, pk: int) -> HttpResponse:
     elif user.is_superuser and not request.user.is_superuser:
         messages.error(request, "Only a superuser can deactivate a superuser.")
     else:
-        user.is_active = False
+        user.is_active = not user.is_active
         user.save(update_fields=["is_active"])
-        audit.record(category="staff", action="staff.deactivated", obj=user, actor=request.user)
-        messages.success(request, "Staff account deactivated.")
+        action = "staff.reactivated" if user.is_active else "staff.deactivated"
+        audit.record(category="staff", action=action, obj=user, actor=request.user)
+        messages.success(request, "Staff account reactivated." if user.is_active else "Staff account deactivated.")
     return redirect("dashboard:staff-list")
 
 

@@ -63,7 +63,7 @@
         <div>
           <h3 class="stat-value">{{ currency_symbol }} {{ total_revenue|floatformat:0 }}</h3>
           <p class="stat-label">Total Revenue</p>
-          <a href="{% url 'dashboard:reports' %}" class="stat-link">View reports <i class="ti ti-arrow-right"></i></a>
+          {% if perms.core.view_reports or is_super_admin %}<a href="{% url 'dashboard:reports' %}" class="stat-link">View reports <i class="ti ti-arrow-right"></i></a>{% endif %}
         </div>
         <span class="stat-icon icon-rose"><i class="ti ti-report-money"></i></span>
       </div>
@@ -75,7 +75,7 @@
         <div>
           <h3 class="stat-value">{{ total_orders }}</h3>
           <p class="stat-label">Total Orders</p>
-          <a href="{% url 'dashboard:order-list' %}" class="stat-link">View orders <i class="ti ti-arrow-right"></i></a>
+          {% if perms.core.manage_orders or is_super_admin %}<a href="{% url 'dashboard:order-list' %}" class="stat-link">View orders <i class="ti ti-arrow-right"></i></a>{% endif %}
         </div>
         <span class="stat-icon icon-blue"><i class="ti ti-package"></i></span>
       </div>
@@ -87,7 +87,7 @@
         <div>
           <h3 class="stat-value">{{ currency_symbol }} {{ avg_order_value|floatformat:0 }}</h3>
           <p class="stat-label">Avg. Order Value</p>
-          <a href="{% url 'dashboard:reports' %}" class="stat-link">View reports <i class="ti ti-arrow-right"></i></a>
+          {% if perms.core.view_reports or is_super_admin %}<a href="{% url 'dashboard:reports' %}" class="stat-link">View reports <i class="ti ti-arrow-right"></i></a>{% endif %}
         </div>
         <span class="stat-icon icon-amber"><i class="ti ti-receipt-2"></i></span>
       </div>
@@ -140,7 +140,7 @@
     <div class="card h-100">
       <div class="card-header panel-header">
         <h4 class="panel-title">Top Selling Products</h4>
-        <a href="{% url 'dashboard:product-list' %}?status=top" class="panel-link">View all</a>
+        {% if perms.core.manage_products or is_super_admin %}<a href="{% url 'dashboard:product-list' %}?status=top" class="panel-link">View all</a>{% endif %}
       </div>
       <div class="card-body p-0">
         {% for p in top_products %}
@@ -163,7 +163,7 @@
     <div class="card h-100">
       <div class="card-header panel-header">
         <h4 class="panel-title">Low Stock Products</h4>
-        <a href="{% url 'dashboard:product-list' %}?status=low" class="panel-link">View all</a>
+        {% if perms.core.manage_products or is_super_admin %}<a href="{% url 'dashboard:product-list' %}?status=low" class="panel-link">View all</a>{% endif %}
       </div>
       <div class="card-body p-0">
         {% for prod in low_stock %}
@@ -189,7 +189,7 @@
     <div class="card h-100">
       <div class="card-header panel-header">
         <h4 class="panel-title">Recent Orders</h4>
-        <a href="{% url 'dashboard:order-list' %}" class="panel-link">View all</a>
+        {% if perms.core.manage_orders or is_super_admin %}<a href="{% url 'dashboard:order-list' %}" class="panel-link">View all</a>{% endif %}
       </div>
       <div class="card-body p-0">
         {% for order in recent_orders %}

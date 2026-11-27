@@ -20,7 +20,7 @@ from cms.homepage_registry import REGISTRY, SectionSpec, spec_for
 from cms.selectors import get_hero_slides
 from vendors.selectors import get_popular_collections, get_stores_by_rule
 
-EAGER_SECTIONS = 6          # sections rendered in the first response
+EAGER_SECTIONS = 30         # sections rendered in the first response
 SEEN_MAX = 120      #product ids carried in the lazy-section URL (stateless: browsing creates no session row)
 AUTO_CATEGORY_BLOCKS = 6    # when a category-shopping section has no chosen categories
 
@@ -112,10 +112,10 @@ def resolve_section(section: dict[str, Any], request: HttpRequest, seen: set[int
     elif kind == "subcategories":
         from catalog.models import Category
 
-        parents = section.get("category_ids") or []
+        selected = section.get("category_ids") or []
         qs = Category.objects.filter(is_active=True, parent__isnull=False).select_related("parent").order_by("parent__display_order", "display_order", "name")
-        if parents:
-            qs = qs.filter(parent_id__in=parents)
+        if selected:
+            qs = qs.filter(pk__in=selected)
         subs = list(qs[:limit])
         if not subs:
             return None

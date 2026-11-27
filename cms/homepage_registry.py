@@ -95,7 +95,7 @@ REGISTRY: dict[str, SectionSpec] = {s.type: s for s in (
                 description="Category tiles. Pick categories, or leave empty for the top ones.", default_title="Shop by Category",
                 default_limit=9, default_view_all="/shop/", supports=frozenset({CATEGORIES, LIMIT, BANNERS})),
     SectionSpec(T.SHOP_BY_SUBCATEGORY, "Shop by subcategory", "intro", "cms/sections/subcategories.html", "subcategories",
-                description="Popular subcategories as chips. Pick parent categories, or leave empty for all.",
+                description="Popular subcategories as chips. Pick subcategories, or leave empty for all.",
                 default_title="Popular Subcategories", default_limit=12, default_view_all="/shop/",
                 supports=frozenset({CATEGORIES, LIMIT})),
     # ---- offers and promotions

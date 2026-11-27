@@ -26,14 +26,16 @@
       <label class="form-label" for="{{ form.ends_at.id_for_label }}">Show until</label>{{ form.ends_at }}
       {% for e in form.ends_at.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>
+    {% if "view_all_url" in form.fields %}
     <div class="col-md-6">
       <label class="form-label" for="{{ form.view_all_url.id_for_label }}">&ldquo;View all&rdquo; link</label>{{ form.view_all_url }}
       <div class="form-text">A site path such as /shop/?deals=1 or a full https:// address. Blank uses the default.</div>
       {% for e in form.view_all_url.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>
+    {% endif %}
     <div class="col-md-6 d-flex flex-column justify-content-end gap-2">
       <div class="form-check">{{ form.is_active }}<label class="form-check-label" for="{{ form.is_active.id_for_label }}">Enabled (shown on the homepage)</label></div>
-      <div class="form-check">{{ form.dedupe }}<label class="form-check-label" for="{{ form.dedupe.id_for_label }}">Skip products already shown in sections above</label></div>
+      {% if "dedupe" in form.fields %}<div class="form-check">{{ form.dedupe }}<label class="form-check-label" for="{{ form.dedupe.id_for_label }}">Skip products already shown in sections above</label></div>{% endif %}
     </div>
 
     {% if "layout" in form.fields %}
@@ -53,7 +55,7 @@
 
     {% if "categories" in form.fields %}
     <div class="col-md-6"><label class="form-label" for="{{ form.categories.id_for_label }}">Categories</label>{{ form.categories }}
-      <div class="form-text">Hold Ctrl (Cmd on Mac) to select several. Leave empty for the section default.</div>
+      <div class="form-text">Click to search and select. Leave empty for the section default.</div>
       {% for e in form.categories.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
     {% endif %}
     {% if "vendors" in form.fields %}
@@ -104,6 +106,19 @@
 </div></form>
 {% endblock %}
 {% block extra_js %}
+{% if "categories" in form.fields or "vendors" in form.fields %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css">
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+document.querySelectorAll("select[multiple]").forEach(function (el) {
+  new TomSelect(el, {
+    plugins: ["remove_button"],
+    placeholder: "Leave empty for default (all)",
+    maxOptions: null
+  });
+});
+</script>
+{% endif %}
 {% if "products" in form.fields %}
 <script src="https://cdn.jsdelivr.net/npm/htmx.org@1.9.12/dist/htmx.min.js" integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2" crossorigin="anonymous"></script>
 <script>

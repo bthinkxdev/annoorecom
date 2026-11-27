@@ -7,10 +7,10 @@
 <div class="card table-responsive"><table class="table mb-0 align-middle">
   <thead class="table-light"><tr><th>Name</th><th>Email</th><th>Roles</th><th>Last login</th><th class="text-end">Actions</th></tr></thead>
   <tbody>{% for u in staff %}<tr>
-    <td>{{ u.get_full_name|default:u.username }}{% if u.is_superuser %} <span class="badge bg-danger-subtle text-danger">Superuser</span>{% endif %}</td><td>{{ u.email }}</td>
+    <td>{{ u.get_full_name|default:u.username }}{% if u.is_superuser %} <span class="badge bg-danger-subtle text-danger">Superuser</span>{% endif %}{% if not u.is_active %} <span class="badge bg-secondary-subtle text-secondary">Inactive</span>{% endif %}</td><td>{{ u.email }}</td>
     <td>{% for g in u.groups.all %}<span class="badge bg-light text-dark border">{{ g.name }}</span> {% endfor %}</td><td>{{ u.last_login|date:"d M Y H:i"|default:"never" }}</td>
     <td class="text-end"><a href="{% url 'dashboard:staff-update' u.pk %}" class="btn btn-sm btn-light"><i class="ti ti-edit"></i></a>
-      <form method="post" action="{% url 'dashboard:staff-deactivate' u.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-light text-danger" onclick="return confirm('Deactivate this account?');"><i class="ti ti-user-off"></i></button></form></td></tr>
+      <form method="post" action="{% url 'dashboard:staff-deactivate' u.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-light {% if u.is_active %}text-success{% else %}text-danger{% endif %}" title="{% if u.is_active %}Deactivate{% else %}Reactivate{% endif %}" onclick="return confirm('{% if u.is_active %}Deactivate{% else %}Reactivate{% endif %} this account?');"><i class="ti ti-user-{% if u.is_active %}check{% else %}off{% endif %}"></i></button></form></td></tr>
   {% empty %}<tr><td colspan="5" class="text-center text-secondary py-5">No staff accounts.</td></tr>{% endfor %}</tbody></table></div>
 <div class="card mt-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Roles</h3></div><ul class="list-group list-group-flush">
   {% for name, d in roles.items %}<li class="list-group-item"><strong>{{ name }}</strong> &mdash; <span class="text-secondary">{{ d.label }}</span></li>{% endfor %}</ul></div>

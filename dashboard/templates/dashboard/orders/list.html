@@ -3,7 +3,10 @@
 
 {% block title %}Orders{% endblock %}
 {% block page_title %}Orders{% endblock %}
-{% block page_actions %}<button type="submit" form="bulk-print-form" class="btn btn-primary"><i class="ti ti-printer me-1"></i>Bulk print</button>{% endblock %}
+{% block page_actions %}
+<button type="submit" form="bulk-print-form" class="btn btn-primary"><i class="ti ti-printer me-1"></i>Bulk print</button>
+<button type="button" id="clear-selected-orders" class="btn btn-light d-none ms-1" title="Clear selection"><i class="ti ti-x"></i></button>
+{% endblock %}
 
 {% block content %}
 {% include "dashboard/partials/_active_filters.html" %}
@@ -90,10 +93,12 @@
 </div>
 <script>
   (function () {
-    var all = document.getElementById('select-all-orders');
-    if (all) all.addEventListener('change', function () {
-      document.querySelectorAll('.order-checkbox').forEach(function (c) { c.checked = all.checked; });
-    });
+    var form = document.getElementById('bulk-print-form'), all = document.getElementById('select-all-orders'), clr = document.getElementById('clear-selected-orders');
+    form.onchange = function (e) {
+      if (e.target === all) form.querySelectorAll('.order-checkbox').forEach(function (c) { c.checked = all.checked; });
+      clr.classList.toggle('d-none', !form.querySelector('.order-checkbox:checked'));
+    };
+    clr.onclick = function () { all.checked = false; form.querySelectorAll('.order-checkbox').forEach(function (c) { c.checked = false; }); clr.classList.add('d-none'); };
   })();
 </script>
 {% endblock %}

@@ -441,7 +441,10 @@ class HomepageSectionForm(forms.ModelForm):
         self.fields["starts_at"].input_formats = self.fields["ends_at"].input_formats = ["%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"]
 
         if "categories" in supports:
-            self.fields["categories"].queryset = Category.objects.filter(is_active=True).order_by("name")
+            qs = Category.objects.filter(is_active=True)
+            if spec.type == HomepageSectionType.SHOP_BY_SUBCATEGORY:
+                qs = qs.filter(parent__isnull=False)
+            self.fields["categories"].queryset = qs.order_by("name")
         if "vendors" in supports:
             self.fields["vendors"].queryset = listed_vendors().order_by("store_name")
         if "products" in supports:
@@ -463,6 +466,10 @@ class HomepageSectionForm(forms.ModelForm):
             self.initial.setdefault("cards_text", "\n".join(lines))
 
         keep = {"title", "subtitle", "is_active", "starts_at", "ends_at", "view_all_url", "dedupe"}
+        if spec.kind not in ("products", "tabs", "category_blocks"):
+            keep.discard("dedupe")
+        if spec.type == HomepageSectionType.HERO_SLIDER or (spec.kind in ("reviews", "static") and spec.type != HomepageSectionType.MARKETING_FEATURES):
+            keep.discard("view_all_url")
         for key, names in (
             ("categories", {"categories"}), ("vendors", {"vendors"}), ("products", {"products"}),
             ("banners", {"desktop_banner", "mobile_banner"}), ("layout", {"layout"}), ("limit", {"item_limit"}), ("rule", {"rule"}),

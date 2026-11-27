@@ -14,16 +14,20 @@
         <i class="ti ti-home"></i><span class="nav-text">Dashboard</span>
       </a>
     </li>
+    {% if perms.core.manage_orders or is_super_admin %}
     <li>
       <a class="nav-link {% if nav_section == 'orders' %}active{% endif %}" href="{% url 'dashboard:order-list' %}">
         <i class="ti ti-shopping-cart"></i><span class="nav-text">Orders</span>
       </a>
     </li>
+    {% endif %}
+    {% if perms.core.view_reports or is_super_admin %}
     <li>
       <a class="nav-link {% if nav_section == 'reports' %}active{% endif %}" href="{% url 'dashboard:reports' %}">
         <i class="ti ti-chart-bar"></i><span class="nav-text">Reports</span>
       </a>
     </li>
+    {% endif %}
 
     {% if perms.core.manage_vendors or perms.core.manage_products or perms.core.manage_settlements or perms.core.view_commission or is_super_admin %}
     <li class="px-4 pt-4 pb-2"><small class="nav-text text-secondary text-uppercase">Marketplace</small></li>
@@ -43,37 +47,44 @@
     {% endif %}
     {% endif %}
 
+    {% if perms.core.manage_products or perms.core.manage_categories or is_super_admin %}
     <li class="px-4 pt-4 pb-2"><small class="nav-text text-secondary text-uppercase">Catalog</small></li>
+    {% if perms.core.manage_products or is_super_admin %}
     <li>
       <a class="nav-link {% if nav_section == 'products' %}active{% endif %}" href="{% url 'dashboard:product-list' %}">
         <i class="ti ti-box-seam"></i><span class="nav-text">Products</span>
       </a>
     </li>
+    {% endif %}
+    {% if perms.core.manage_categories or is_super_admin %}
     <li>
       <a class="nav-link {% if nav_section == 'categories' %}active{% endif %}"
         href="{% url 'dashboard:category-list' %}">
         <i class="ti ti-category"></i><span class="nav-text">Categories</span>
       </a>
     </li>
+    {% endif %}
+    {% if perms.core.manage_products or is_super_admin %}
     <li>
       <a class="nav-link {% if nav_section == 'size_charts' %}active{% endif %}"
         href="{% url 'dashboard:sizechart-list' %}">
         <i class="ti ti-ruler-measure"></i><span class="nav-text">Size Charts</span>
       </a>
     </li>
-
     <li>
       <a class="nav-link {% if nav_section == 'brands' %}active{% endif %}" href="{% url 'dashboard:brand-list' %}">
         <i class="ti ti-tag"></i><span class="nav-text">Brands</span>
       </a>
     </li>
-
     <li>
       <a class="nav-link {% if nav_section == 'reviews' %}active{% endif %}" href="{% url 'dashboard:review-list' %}">
         <i class="ti ti-star"></i><span class="nav-text">Reviews</span>
       </a>
     </li>
+    {% endif %}
+    {% endif %}
 
+    {% if perms.core.manage_customers or is_super_admin %}
     <li class="px-4 pt-4 pb-2"><small class="nav-text text-secondary text-uppercase">Customers</small></li>
     <li>
       <a class="nav-link {% if nav_section == 'customers' %}active{% endif %}"
@@ -87,7 +98,9 @@
         <i class="ti ti-messages"></i><span class="nav-text">Inquiries</span>
       </a>
     </li>
+    {% endif %}
 
+    {% if perms.core.manage_content or is_super_admin %}
     <li class="px-4 pt-4 pb-2"><small class="nav-text text-secondary text-uppercase">Newsletter</small></li>
     <li>
       <a class="nav-link {% if nav_section == 'newsletter' %}active{% endif %}"
@@ -124,20 +137,23 @@
         <i class="ti ti-help"></i><span class="nav-text">FAQs</span>
       </a>
     </li>
+    {% endif %}
 
+    {% if perms.core.manage_settlements or is_super_admin %}
     <li class="px-4 pt-4 pb-2"><small class="nav-text text-secondary text-uppercase">Operations</small></li>
-
-
     <li>
       <a class="nav-link {% if nav_section == 'payments' %}active{% endif %}" href="{% url 'dashboard:payment-list' %}">
         <i class="ti ti-cash"></i><span class="nav-text">Payments</span>
       </a>
     </li>
+    {% if is_super_admin %}
     <li>
       <a class="nav-link {% if nav_section == 'settings' %}active{% endif %}" href="{% url 'dashboard:settings' %}">
         <i class="ti ti-settings"></i><span class="nav-text">Settings</span>
       </a>
     </li>
+    {% endif %}
+    {% endif %}
 
     {% if is_super_admin %}
     <li><a class="nav-link {% if nav_section == 'staff' %}active{% endif %}" href="{% url 'dashboard:staff-list' %}"><i class="ti ti-users"></i><span class="nav-text">Staff &amp; permissions</span></a></li>
