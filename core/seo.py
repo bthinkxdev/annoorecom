@@ -47,7 +47,7 @@ def resolve_default_og_image_url(*, request: HttpRequest) -> str:
     """Absolute URL of the site's default OG image (full logo, 1200x630, no crop/stretch)."""
     from django.templatetags.static import static
 
-    return request.build_absolute_uri(static("dashboard/images/og-default.png"))
+    return request.build_absolute_uri(static("img/annoor-og.png"))
 
 
 def build_hreflang_urls(*, request: HttpRequest) -> list[dict[str, str]]:
