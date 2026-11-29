@@ -1651,9 +1651,6 @@ msgstr ""
 " وحده عن توصيل منتجاته وعن تفاصيل التوصيل الموضحة عند إتمام الطلب. وقد قرأتُ"
 " وأوافق على"
 
-msgid "Order <strong class=\"text-dark\">%(number)s</strong> has been placed."
-msgstr "تم تأكيد الطلب <strong class=\"text-dark\">%(number)s</strong>."
-
 msgid "Slide %(number)s"
 msgstr "الشريحة %(number)s"
 
@@ -1757,6 +1754,253 @@ msgstr "تم تحديث العنوان الافتراضي."
 msgid "Settings saved."
 msgstr "تم حفظ الإعدادات."
 
+msgid ""
+"A unified multi-vendor marketplace in the UAE for fashion, electronics, "
+"home, beauty, groceries and more."
+msgstr ""
+"سوق موحّد متعدد البائعين في الإمارات للأزياء والإلكترونيات والمنزل والجمال "
+"والبقالة وغيرها."
+
+msgid "About AnNoor"
+msgstr "عن النور"
+
+msgid "About AnNoor Marketplace"
+msgstr "عن سوق النور"
+
+msgid "Across all Emirates"
+msgstr "في جميع الإمارات"
+
+msgid "All Categories"
+msgstr "جميع الفئات"
+
+msgid "Become a Seller"
+msgstr "انضم كبائع"
+
+msgid "Deals & Offers"
+msgstr "العروض والتخفيضات"
+
+msgid "Delivering across UAE"
+msgstr "نوصّل في جميع أنحاء الإمارات"
+
+msgid "Easy Support"
+msgstr "دعم سهل"
+
+msgid "Enter your email"
+msgstr "أدخل بريدك الإلكتروني"
+
+msgid "Everything you need,"
+msgstr "كل ما تحتاجه،"
+
+msgid "Explore Marketplace"
+msgstr "استكشف السوق"
+
+msgid "FAQs"
+msgstr "الأسئلة الشائعة"
+
+msgid "For Sellers"
+msgstr "للبائعين"
+
+msgid "For sellers"
+msgstr "للبائعين"
+
+msgid "Get AnNoor App"
+msgstr "حمّل تطبيق النور"
+
+msgid "Help and support"
+msgstr "المساعدة والدعم"
+
+msgid "Limited-time offers from top stores"
+msgstr "عروض لفترة محدودة من أفضل المتاجر"
+
+msgid "Link copied"
+msgstr "تم نسخ الرابط"
+
+msgid "Menu"
+msgstr "القائمة"
+
+msgid "More Categories"
+msgstr "المزيد من الفئات"
+
+msgid "Multi-vendor marketplace"
+msgstr "سوق متعدد البائعين"
+
+msgid "Off"
+msgstr "خصم"
+
+msgid "Order Tracking"
+msgstr "تتبّع الطلب"
+
+msgid "Our mission and vision"
+msgstr "رسالتنا ورؤيتنا"
+
+msgid "Product images"
+msgstr "صور المنتج"
+
+msgid "Product information"
+msgstr "معلومات المنتج"
+
+msgid "Qty"
+msgstr "الكمية"
+
+msgid "Quality Products"
+msgstr "منتجات عالية الجودة"
+
+msgid "Quick help & order updates"
+msgstr "مساعدة سريعة وتحديثات الطلبات"
+
+msgid "Reliable Delivery"
+msgstr "توصيل موثوق"
+
+msgid "Search for products, brands and stores..."
+msgstr "ابحث عن المنتجات والعلامات والمتاجر..."
+
+msgid "Secure & Reliable Shopping"
+msgstr "تسوّق آمن وموثوق"
+
+msgid "Secure Shopping"
+msgstr "تسوّق آمن"
+
+msgid "Seller Guidelines"
+msgstr "إرشادات البائعين"
+
+msgid "Seller Login"
+msgstr "دخول البائع"
+
+msgid "Share"
+msgstr "مشاركة"
+
+msgid "Shop anytime, anywhere with a faster and smoother experience."
+msgstr "تسوّق في أي وقت ومن أي مكان بتجربة أسرع وأسلس."
+
+msgid ""
+"Shop fashion, electronics, home, beauty, groceries and more on one "
+"marketplace."
+msgstr ""
+"تسوّق الأزياء والإلكترونيات والمنزل والجمال والبقالة وغيرها في سوق واحد."
+
+msgid "Shop from UAE's Trusted Sellers"
+msgstr "تسوّق من بائعين موثوقين في الإمارات"
+
+msgid "Shop now"
+msgstr "تسوّق الآن"
+
+msgid "Shortcuts"
+msgstr "اختصارات"
+
+msgid "Sign In / Register"
+msgstr "تسجيل الدخول / إنشاء حساب"
+
+msgid "Start Shopping"
+msgstr "ابدأ التسوّق"
+
+msgid "Subscribe for Offers"
+msgstr "اشترك للحصول على العروض"
+
+msgid "Terms & Conditions"
+msgstr "الشروط والأحكام"
+
+msgid "Trusted Stores"
+msgstr "متاجر موثوقة"
+
+msgid "UAE Based Platform"
+msgstr "منصّة مقرها الإمارات"
+
+msgid "UAE-Wide Delivery"
+msgstr "توصيل في جميع أنحاء الإمارات"
+
+msgid "Up to"
+msgstr "حتى"
+
+msgid "Verified UAE vendors"
+msgstr "بائعون موثّقون في الإمارات"
+
+msgid "Verified Vendors"
+msgstr "بائعون موثّقون"
+
+msgid "Video"
+msgstr "فيديو"
+
+msgid "View All Products"
+msgstr "عرض جميع المنتجات"
+
+msgid "View All Stores"
+msgstr "عرض جميع المتاجر"
+
+msgid "Your data is protected"
+msgstr "بياناتك محمية"
+
+msgid "Zoom image"
+msgstr "تكبير الصورة"
+
+msgid "from trusted UAE stores"
+msgstr "من متاجر موثوقة في الإمارات"
+
+msgid "Order <strong>%(number)s</strong> has been placed."
+msgstr "تم تأكيد الطلب <strong>%(number)s</strong>."
+
+msgid "All FAQs"
+msgstr "كل الأسئلة الشائعة"
+
+msgid "Help Center"
+msgstr "مركز المساعدة"
+
+msgid "Hidden on the live site"
+msgstr "مخفي في الموقع المباشر"
+
+msgid "Next stores"
+msgstr "المتاجر التالية"
+
+msgid "Previous stores"
+msgstr "المتاجر السابقة"
+
+msgid "Open your store and reach shoppers across the UAE."
+msgstr "افتح متجرك ووصل إلى المتسوقين في جميع أنحاء الإمارات."
+
+msgid "Preview mode (disabled and scheduled sections are shown)"
+msgstr "وضع المعاينة (تظهر الأقسام المعطلة والمجدولة)"
+
+msgid "Subscribe for offers, new arrivals and store news."
+msgstr "اشترك لتصلك العروض والمنتجات الجديدة وأخبار المتاجر."
+
+msgid "Best Deals Under AED 100"
+msgstr "أفضل العروض بأقل من 100 د.إ"
+
+msgid "Best Deals Under AED 50"
+msgstr "أفضل العروض بأقل من 50 د.إ"
+
+msgid "Biggest Discounts"
+msgstr "أكبر الخصومات"
+
+msgid "Customer Favourites"
+msgstr "المفضلة لدى العملاء"
+
+msgid "Need help?"
+msgstr "هل تحتاج إلى مساعدة؟"
+
+msgid "New on AnNoor"
+msgstr "جديد على النور"
+
+msgid "Popular Collections"
+msgstr "المجموعات الشائعة"
+
+msgid "Popular Subcategories"
+msgstr "الفئات الفرعية الشائعة"
+
+msgid "Recently Viewed"
+msgstr "شاهدتها مؤخرًا"
+
+msgid "Shop Local UAE"
+msgstr "تسوق من الإمارات"
+
+msgid "Stay in the loop"
+msgstr "ابقَ على اطلاع"
+
+msgid "Top Rated Products"
+msgstr "المنتجات الأعلى تقييمًا"
+
+msgid "Top Rated Stores"
+msgstr "المتاجر الأعلى تقييمًا"
+
 msgid "%(counter)s product"
 msgid_plural "%(counter)s products"
 msgstr[0] "لا منتجات"
@@ -1792,3 +2036,12 @@ msgstr[2] "متجران"
 msgstr[3] "%(counter)s متاجر"
 msgstr[4] "%(counter)s متجرًا"
 msgstr[5] "%(counter)s متجر"
+
+msgid "Based on %(counter)s review"
+msgid_plural "Based on %(counter)s reviews"
+msgstr[0] "لا تقييمات"
+msgstr[1] "بناءً على تقييم واحد"
+msgstr[2] "بناءً على تقييمين"
+msgstr[3] "بناءً على %(counter)s تقييمات"
+msgstr[4] "بناءً على %(counter)s تقييمًا"
+msgstr[5] "بناءً على %(counter)s تقييم"
