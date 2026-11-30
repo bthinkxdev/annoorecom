@@ -5,9 +5,9 @@
 <h2>Open your Annoor store</h2>
 <p class="sub">Three quick steps. Your storefront is created automatically and goes live once approved.</p>
 <ol class="list-unstyled d-flex gap-2 mb-4" id="reg-steps">
-  <li class="flex-fill text-center small fw-semibold py-2 rounded bg-white border" data-step-tab="1">1 &middot; Details</li>
-  <li class="flex-fill text-center small fw-semibold py-2 rounded bg-white border" data-step-tab="2">2 &middot; Account</li>
-  <li class="flex-fill text-center small fw-semibold py-2 rounded bg-white border" data-step-tab="3">3 &middot; Store</li>
+  <li class="flex-fill text-center small fw-semibold py-2 rounded border" data-step-tab="1">1 &middot; Details</li>
+  <li class="flex-fill text-center small fw-semibold py-2 rounded border" data-step-tab="2">2 &middot; Account</li>
+  <li class="flex-fill text-center small fw-semibold py-2 rounded border" data-step-tab="3">3 &middot; Store</li>
 </ol>
 <form method="post" enctype="multipart/form-data" id="reg-form" novalidate>
   {% csrf_token %}
@@ -44,7 +44,8 @@
     step = n;
     sections.forEach(function (s) { s.hidden = parseInt(s.dataset.step, 10) !== n; });
     tabs.forEach(function (t) { var on = parseInt(t.dataset.stepTab, 10) === n;
-      t.style.background = on ? 'var(--pa-accent)' : '#fff'; t.style.color = on ? '#fff' : '#0f172a'; });
+      t.style.background = on ? 'var(--pa-accent)' : '#fff'; t.style.color = on ? '#fff' : '#0f172a';
+      t.style.borderColor = on ? 'var(--pa-accent)' : ''; });
   }
   function valid(n) {
     var ok = true;

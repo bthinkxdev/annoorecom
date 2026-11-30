@@ -12,7 +12,7 @@
     <li><a class="nav-link {% if nav_section == 'products' %}active{% endif %}" href="{% url 'vendors:portal-products' %}"><i class="ti ti-box-seam"></i><span class="nav-text">Products</span></a></li>
     <li><a class="nav-link {% if nav_section == 'collections' %}active{% endif %}" href="{% url 'vendors:portal-collections' %}"><i class="ti ti-layout-grid"></i><span class="nav-text">Collections</span></a></li>
     <li><a class="nav-link {% if nav_section == 'coupons' %}active{% endif %}" href="{% url 'coupons:portal-list' %}"><i class="ti ti-ticket"></i><span class="nav-text">Coupons</span></a></li>
-    <li><a class="nav-link {% if nav_section == 'inventory' %}active{% endif %}" href="{% url 'vendors:portal-inventory' %}"><i class="ti ti-packages"></i><span class="nav-text">Inventory</span></a></li>
+    <li><a class="nav-link {% if nav_section == 'inventory' %}active{% endif %}" href="{% url 'vendors:portal-inventory' %}"><i class="ti ti-packages"></i><span class="nav-text">Inventory</span>{% if sidebar_low_stock %}<span class="badge bg-danger rounded-pill ms-auto">{{ sidebar_low_stock }}</span>{% endif %}</a></li>
     <li><a class="nav-link {% if nav_section == 'orders' %}active{% endif %}" href="{% url 'vendors:portal-orders' %}"><i class="ti ti-shopping-cart"></i><span class="nav-text">Orders</span></a></li>
     <li><a class="nav-link {% if nav_section == 'earnings' %}active{% endif %}" href="{% url 'vendors:portal-earnings' %}"><i class="ti ti-cash"></i><span class="nav-text">Earnings</span></a></li>
     <li><a class="nav-link {% if nav_section == 'store' %}active{% endif %}" href="{% url 'vendors:portal-store' %}"><i class="ti ti-building-store"></i><span class="nav-text">Store settings</span></a></li>

@@ -9,12 +9,12 @@
   {% for p in products %}
     {% if p.variants.all %}
       {% for v in p.variants.all %}
-      <tr><td>{{ p.name }} &mdash; {{ v.name }}</td><td>{{ p.sku }}{% if v.sku_suffix %}-{{ v.sku_suffix }}{% endif %}</td>
+      <tr><td{% if v.stock_quantity <= 5 %} class="text-danger"{% endif %}>{{ p.name }} &mdash; {{ v.name }}</td><td>{{ p.sku }}{% if v.sku_suffix %}-{{ v.sku_suffix }}{% endif %}</td>
         <td><form method="post" class="d-flex gap-2 justify-content-end">{% csrf_token %}<input type="hidden" name="kind" value="variant"><input type="hidden" name="id" value="{{ v.pk }}">
           <input type="number" min="0" name="quantity" value="{{ v.stock_quantity }}" class="form-control form-control-sm" style="width:110px;"><button class="btn btn-sm btn-primary">Save</button></form></td></tr>
       {% endfor %}
     {% else %}
-      <tr><td>{{ p.name }}</td><td>{{ p.sku }}</td>
+      <tr><td{% if p.stock_quantity <= 5 %} class="text-danger"{% endif %}>{{ p.name }}</td><td>{{ p.sku }}</td>
         <td><form method="post" class="d-flex gap-2 justify-content-end">{% csrf_token %}<input type="hidden" name="kind" value="product"><input type="hidden" name="id" value="{{ p.pk }}">
           <input type="number" min="0" name="quantity" value="{{ p.stock_quantity }}" class="form-control form-control-sm" style="width:110px;"><button class="btn btn-sm btn-primary">Save</button></form></td></tr>
     {% endif %}

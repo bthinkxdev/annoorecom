@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from cart.exceptions import CartItemNotFoundError, InsufficientStockError
 from cart.forms import MAX_LINE_QUANTITY, CartAddForm, CartLineForm, CartQuantityForm, WishlistToggleForm
-from cart.selectors import get_cart_count, get_cart_for_request, get_cart_summary, get_wishlist_count, get_cart_product_ids
+from cart.selectors import get_cart_count, get_cart_for_request, get_cart_summary, get_wishlist_count, get_cart_product_ids, get_wishlist_product_ids
 from cart.services import (
     add_to_cart,
     adjust_cart_item_quantity,
@@ -139,6 +139,7 @@ def cart_status_view(request: HttpRequest) -> JsonResponse:
         "cart_product_ids": list(get_cart_product_ids(cart=cart)),
         "cart_count": count,
         "cart_item_keys": cart_item_keys,
+        "wishlist_product_ids": list(get_wishlist_product_ids(request=request)),
     })
 
 

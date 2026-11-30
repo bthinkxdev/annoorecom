@@ -10,18 +10,18 @@ import functools
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
-from catalog.models import ApprovalStatus, Collection, Product
+from catalog.models import ApprovalStatus, Collection, Product, ProductVariant
 from core import audit
 from finance.models import LedgerEntry, Settlement
 from finance.services import get_vendor_earnings
 from orders.exceptions import InvalidOrderStatusTransitionError
-from orders.models import OrderStatus, VendorOrder
+from orders.models import OrderItem, OrderStatus, VendorOrder
 from orders.services import next_statuses, self_dealing_reasons, transition_vendor_order
 from vendors import services
 from vendors.forms import CollectionForm, QuickProductForm, StoreSettingsForm
@@ -74,7 +74,16 @@ def vendor_required(view=None, *, full_access_only: bool = False):
 
 
 def _ctx(request, nav, title, **extra):
-    return {"vendor": request.vendor, "nav_section": nav, "page_title": title, **extra}
+    return {
+        "vendor": request.vendor,
+        "nav_section": nav,
+        "page_title": title,
+        "sidebar_low_stock": (
+            Product.objects.filter(vendor=request.vendor, variants__isnull=True, stock_quantity__lte=5).count()
+            + ProductVariant.objects.filter(product__vendor=request.vendor, stock_quantity__lte=5).count()
+        ),
+        **extra,
+    }
 
 
 @vendor_required
@@ -89,7 +98,18 @@ def portal_home(request: HttpRequest) -> HttpResponse:
         store_url=store_url,
         product_count=products.count(),
         pending_products=products.filter(approval_status=ApprovalStatus.PENDING).count(),
-        low_stock=products.filter(stock_quantity__lte=5).count(),
+        low_stock_products=sorted(
+            [(p.name, p.stock_quantity) for p in products.filter(variants__isnull=True, stock_quantity__lte=5)]
+            + [(f"{v.product.name} \u2014 {v.name}", v.stock_quantity) for v in ProductVariant.objects.filter(product__vendor=vendor, stock_quantity__lte=5).select_related("product")],
+            key=lambda x: x[1],
+        )[:5],
+        top_products=(
+            OrderItem.objects.filter(vendor_order__vendor=vendor)
+            .exclude(vendor_order__status=OrderStatus.CANCELLED)
+            .values("product_id", "product__name")
+            .annotate(units=Sum("quantity"), revenue=Sum("line_total"))
+            .order_by("-units")[:5]
+        ),
         new_orders=open_orders.filter(status=OrderStatus.PENDING).count(),
         open_orders=open_orders.count(),
         recent_orders=VendorOrder.objects.filter(vendor=vendor).select_related("order")[:6],
