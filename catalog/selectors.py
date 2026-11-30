@@ -646,9 +646,11 @@ def get_search_suggestions(*, query: str, limit: int = 8) -> dict[str, list]:
             "brands": [],
             "categories": [],
             "equipment_types": [],
+            "stores": [],
         }
 
     from catalog.models import Brand, Category
+    from vendors.models import Vendor
 
     clean_query = query.strip()
     products = list(
@@ -659,12 +661,20 @@ def get_search_suggestions(*, query: str, limit: int = 8) -> dict[str, list]:
     )
 
     brands = list(Brand.objects.filter(name__icontains=clean_query)[:5])
+    stores = list(
+        Vendor.objects.filter(
+            store_name__icontains=clean_query,
+            status="active",
+            store_visible=True,
+        )[:5]
+    )
 
     return {
         "products": products,
         "brands": brands,
         "categories": [],
         "equipment_types": [],
+        "stores": stores,
     }
 
 

@@ -1,5 +1,5 @@
 {% load i18n static %}
-{% if products or brands or categories or equipment_types %}
+{% if products or brands or categories or equipment_types or stores %}
 <div class="an-suggest" role="presentation">
   {% if products %}
   <ul class="an-suggest__list" role="presentation">
@@ -35,6 +35,20 @@
     {% endfor %}
   </ul>
   {% endif %}
+  {% if stores %}
+  <ul class="an-suggest__list" role="presentation">
+    {% for store in stores %}
+    <li role="presentation">
+      <a href="{% url 'vendors:store-home' slug=store.slug %}" class="search-suggestion-link" role="option">
+        <span class="an-suggest__text">
+          <strong>{{ store.store_name }}</strong>
+          <small>Store</small>
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}  
 </div>
 {% elif query %}
 <div class="an-suggest-empty" role="status">

@@ -110,6 +110,11 @@
     </div>
   </aside>
 </div>
+<div class="an-cart-continue">
+  <a href="{% url 'catalog:plp' %}" class="btn btn-outline-annoor">
+    {% trans "Continue Shopping" %}
+  </a>
+</div>
 {% else %}
 <div class="an-blank">
   <span class="an-blank__icon" aria-hidden="true"><svg><use href="#i-cart"/></svg></span>

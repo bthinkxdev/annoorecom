@@ -20,6 +20,9 @@
       <div class="an-line__info">
         <a href="{% url 'catalog:pdp' slug=line.product.slug %}{% if line.variant %}?variant_id={{ line.variant.id }}{% endif %}" class="an-line__name">{{ line.product.name }}</a>
         {% if line.variant %}<span class="an-line__variant">{{ line.variant.name }}</span>{% endif %}
+        {% if line.item.variant_updated_notice %}
+        <span class="an-line__err">The product variant has been updated. Please review your cart.</span>
+        {% endif %}
         <span class="an-line__unit">{{ display_currency.symbol }} {{ line.unit_price_at_add }}</span>
         {% with max_stock=line.max_stock %}
         {% if not line.product.is_in_stock or max_stock <= 0 %}

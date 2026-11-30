@@ -89,6 +89,7 @@ class CartItem(TimeStampedModel):
         related_name="cart_items",
         verbose_name="Variant",
     )
+    variant_updated_notice = models.BooleanField(default=False)
     quantity = models.PositiveIntegerField(default=1, verbose_name="Quantity")
     unit_price_at_add = models.DecimalField(
         max_digits=12,

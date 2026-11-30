@@ -334,6 +334,8 @@ small, .small { font-size: 11.5px; }
 .an-card__tools { position: absolute; top: 7px; inset-inline-start: 7px; z-index: 3; display: flex; flex-direction: column; gap: 5px; }
 .an-card__icon-btn { width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: var(--ink); box-shadow: 0 1px 3px rgba(15, 42, 67, 0.18); padding: 0; }
 .an-card__icon-btn svg { width: 13px; height: 13px; }
+.an-card__wish svg { fill: none; stroke: currentColor;}
+.an-card__wish.is-active svg { fill: var(--red); stroke: var(--red); }
 .an-card__icon-btn:hover { color: var(--teal-dark); }
 .an-card__icon-btn.is-active, .an-card__wish.is-active { color: var(--red); }
 .an-card__icon-btn.is-active svg { fill: currentColor; }

@@ -202,6 +202,10 @@ def _render_product_form(request, product, mode, *, portal_vendor=None):
     list_url = "vendors:portal-products" if portal else "dashboard:product-list"
     was_new = product is None
     previous = _snapshot_product(product)
+    previous_variants = {
+        v.pk: v.name
+        for v in product.variants.all()
+    } if product and product.pk else {}
     if request.method == "POST":
         form = forms.ProductForm(request.POST, request.FILES, instance=product, vendor_mode=portal, vendor=portal_vendor)
         variants = forms.ProductVariantFormSet(request.POST, instance=product, prefix="variants")
@@ -251,6 +255,24 @@ def _render_product_form(request, product, mode, *, portal_vendor=None):
                         product.collections.set(form.cleaned_data["collections"])
                     variants.instance = product
                     variants.save()
+
+                    updated_variants = dict(
+                        product.variants.values_list("pk", "name")
+                    )
+
+                    changed_variant_ids = [
+                        variant_id
+                        for variant_id, old_name in previous_variants.items()
+                        if variant_id in updated_variants
+                        and updated_variants[variant_id] != old_name
+                    ]
+
+                    if changed_variant_ids:
+                        from cart.models import CartItem
+
+                        CartItem.objects.filter(
+                            variant_id__in=changed_variant_ids
+                        ).update(variant_updated_notice=True)                    
 
                     if product.variants.exists():
                         from django.db.models import Sum

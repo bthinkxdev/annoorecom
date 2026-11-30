@@ -79,6 +79,13 @@ def _cart_page_response(
             "error_item_id": error_item_id,
         },
     )
+    if cart:
+        from cart.models import CartItem
+
+        CartItem.objects.filter(
+            cart=cart,
+            variant_updated_notice=True,
+        ).update(variant_updated_notice=False)    
     if hx_triggers:
         response["HX-Trigger"] = json.dumps(hx_triggers)
     response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"

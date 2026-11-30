@@ -128,7 +128,17 @@ def submit_inquiry_view(request: HttpRequest) -> HttpResponse:
         except ValidationError as exc:
             msg = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
             messages.error(request, msg)
-            return redirect(request.META.get("HTTP_REFERER", "core:contact-us"))
+            import time
+
+            context = seo_context(
+                request=request,
+                title=_("Contact Us | Annoor"),
+                description=_("Get in touch with Annoor customer support."),
+            )
+            context["form"] = form
+            context["captcha_bust"] = int(time.time() * 1000)
+
+            return render(request, "core/contact_us.html", context)          
 
         inquiry = form.save()
         meta_pixel.queue_event(request, "Contact", {"contact_type": "inquiry"})

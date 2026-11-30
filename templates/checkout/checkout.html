@@ -20,6 +20,15 @@
     <h1 class="an-page-title">{% trans "Checkout" %}</h1>
     <p>{% trans "Complete your order securely. Payment is Cash on Delivery." %}</p>
   </div>
+{% if summary.lines %}
+  {% for line in summary.lines %}
+    {% if line.is_price_changed %}
+      <div class="alert alert-warning" role="alert">
+        {% trans "Product price has been changed. Please review your order before proceeding." %}
+      </div>
+    {% endif %}
+  {% endfor %}
+{% endif %}
 
   {% if shortages %}
   <div class="alert alert-danger" role="alert">
@@ -301,5 +310,14 @@
       tick();
     }
   });
+</script>
+<script>
+window.addEventListener('pageshow', function (event) {
+    var nav = performance.getEntriesByType('navigation')[0];
+
+    if (event.persisted || (nav && nav.type === 'back_forward')) {
+        window.location.replace('/');
+    }
+});
 </script>
 {% endblock %}

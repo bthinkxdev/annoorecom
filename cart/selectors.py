@@ -69,6 +69,7 @@ class CartSummaryLine:
     is_out_of_stock: bool = False
     exceeds_stock: bool = False
     is_unavailable: bool = False      # vendor suspended / product unpublished
+    is_price_changed: bool = False
     quote_line: Any = None            # checkout.pricing.QuoteLine (net / VAT / gross)
 
 
@@ -277,6 +278,7 @@ def get_cart_summary(*, cart: Cart) -> CartSummary:
                 is_out_of_stock=is_out,
                 exceeds_stock=exceeds,
                 is_unavailable=unavailable,
+                is_price_changed=unit_price != item.unit_price_at_add,
             )
         )
 

@@ -63,6 +63,14 @@
 
 <script>
   document.addEventListener('DOMContentLoaded', function() {
+    window.addEventListener('pagehide', function() {
+      document.documentElement.style.visibility = 'hidden';
+    });
+    window.addEventListener('pageshow', function(event) {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    });
     var duration = 60; 
     var display = document.querySelector('#timer-display');
     var countdownWrapper = document.querySelector('#countdown-wrapper');

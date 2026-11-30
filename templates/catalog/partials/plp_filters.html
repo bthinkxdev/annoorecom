@@ -13,7 +13,7 @@
 
   <div class="an-plp-filters__head">
     <h2>{% trans "Filters" %}</h2>
-    <button type="button" class="an-plp-filters__clear" data-plp-clear>{% trans "Clear all" %}</button>
+    <button type="button" class="an-plp-filters__clear" data-plp-clear {% if not active_filters %}disabled{% endif %}>{% trans "Clear all" %}</button>
   </div>
 
   {% if not store %}
@@ -88,7 +88,7 @@
   </details>
 
   <div class="an-plp-filters__footer">
-    <button type="button" class="btn btn-outline-annoor flex-fill" data-plp-clear>{% trans "Clear all" %}</button>
+    <button type="button" class="btn btn-outline-annoor flex-fill" data-plp-clear {% if not active_filters %}disabled{% endif %}>{% trans "Clear all" %}</button>
     <button type="submit" class="btn btn-annoor flex-fill" data-bs-dismiss="offcanvas">{% trans "Show results" %}</button>
   </div>
 </form>

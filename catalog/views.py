@@ -420,6 +420,7 @@ def search_suggestions_view(request: HttpRequest) -> HttpResponse:
                 "brands": [],
                 "categories": [],
                 "equipment_types": [],
+                "stores": [],
                 "query": "",
             },
         )
@@ -431,6 +432,7 @@ def search_suggestions_view(request: HttpRequest) -> HttpResponse:
         "brands": suggestions.get("brands", []),
         "categories": suggestions.get("categories", []),
         "equipment_types": suggestions.get("equipment_types", []),
+        "stores": suggestions.get("stores", []),
         "query": query,
     }
     response = render(

@@ -14,6 +14,11 @@
   {% include "catalog/partials/product_card.html" with product=item.product %}
   {% endfor %}
 </div>
+<div class="an-cart-continue text-center">
+  <a href="{% url 'catalog:plp' %}" class="btn btn-outline-annoor">
+    {% trans "Continue Shopping" %}
+  </a>
+</div>
 {% else %}
 {% trans "Your wishlist is empty" as empty_title %}
 {% trans "Tap the heart on any product to save it here for later." as empty_text %}
