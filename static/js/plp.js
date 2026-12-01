@@ -23,9 +23,13 @@ function updateClearButtons() {
     return el.value.trim() !== '';
   });
 
-  document.querySelectorAll('[data-plp-clear]').forEach(function (btn) {
-    btn.disabled = !hasActiveFilter;
-  });
+  var filterClearBtn = document.querySelector(
+    '#plp-filter-form [data-plp-clear]'
+  );
+
+  if (filterClearBtn) {
+    filterClearBtn.disabled = !hasActiveFilter;
+  }
 }
 
 

@@ -96,7 +96,30 @@
         <li><a class="an-nav__link {% if request.GET.deals %}is-active{% endif %}" href="{% url 'catalog:plp' %}?deals=1"><svg aria-hidden="true"><use href="#i-tag"/></svg>{% trans "Deals" %}</a></li>
         <li><a class="an-nav__link {% if request.GET.new_arrival %}is-active{% endif %}" href="{% url 'catalog:plp' %}?new_arrival=1"><svg aria-hidden="true"><use href="#i-star"/></svg>{% trans "New Arrivals" %}</a></li>
         <li><a class="an-nav__link {% if request.GET.bestseller %}is-active{% endif %}" href="{% url 'catalog:plp' %}?bestseller=1"><svg aria-hidden="true"><use href="#i-thumb"/></svg>{% trans "Best Sellers" %}</a></li>
-        <li><a class="an-nav__link" href="#" data-bs-toggle="offcanvas" data-bs-target="#mobileCategoryOffcanvas"><svg aria-hidden="true"><use href="#i-grid"/></svg>{% trans "Categories" %}</a></li>
+<li class="dropdown">
+  <a class="an-nav__link dropdown-toggle" href="#" role="button"
+     data-bs-toggle="dropdown" aria-expanded="false">
+    <svg aria-hidden="true"><use href="#i-grid"/></svg>
+    {% trans "Categories" %}
+  </a>
+
+  <ul class="dropdown-menu">
+    {% for cat in category_tree %}
+    <li>
+      <a class="dropdown-item" href="{% url 'catalog:plp-category' category_slug=cat.slug %}">
+        {{ cat.name }}
+      </a>
+    </li>
+    {% endfor %}
+    <li><hr class="dropdown-divider"></li>
+    <li>
+      <a class="dropdown-item" href="{% url 'catalog:plp' %}?deals=1">{% trans "Deals" %}</a>
+    </li>
+    <li>
+      <a class="dropdown-item" href="{% url 'catalog:plp' %}">{% trans "Shop All Products" %}</a>
+    </li>
+  </ul>
+</li>        
       </ul>
     </div>
   </nav>

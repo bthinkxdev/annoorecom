@@ -515,3 +515,74 @@ body:has(.an-sf) { padding-bottom: env(safe-area-inset-bottom); }
 .an-suggest-empty svg { width: 30px; height: 30px; color: #a8b6c1; }
 .an-suggest-empty__title { margin: 4px 0 0; font-weight: 700; color: var(--ink); }
 .an-suggest-empty__hint { margin: 0 0 8px; color: var(--text-2); font-size: 12px; }
+
+
+
+.an-vsum__qty-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.an-vsum__qty-controls form {
+  display: flex;
+  margin: 0;
+}
+
+.an-vsum__qty-controls button:not(.an-vsum__remove) {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #dce4e5;
+  border-radius: 6px;
+  background: #fff;
+  color: #0b7f86;
+  font-size: 18px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.an-vsum__qty-controls .an-vsum__qty {
+  min-width: 20px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.an-vsum__qty-controls .an-vsum__remove {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #f0cccc;
+  border-radius: 6px;
+  background: #fff;
+  color: #dc3545;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-left: 5px;
+}
+
+.an-vsum__qty-controls .an-vsum__remove:hover {
+  background: #fff1f1;
+}
+
+.an-vsum__qty-controls button:not(.an-vsum__remove) {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  border: 1px solid #dce4e5 !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #0b7f86 !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}

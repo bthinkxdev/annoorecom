@@ -74,7 +74,11 @@
             {% if img %}<img src="{{ img }}" class="thumb" alt="">{% else %}<span class="thumb thumb-fallback">{{ obj.name|first|upper }}</span>{% endif %}
             {% endwith %}
             <div class="list-main">
-              <p class="list-title mb-0">{{ obj.name }}</p>
+              <p class="list-title mb-0">{{ obj.name }}
+                {% if obj.approval_status == "rejected" %}
+                  <span class="badge bg-danger ms-1">Rejected</span>
+                {% endif %}
+              </p>
               <div class="d-flex gap-1 mt-1 flex-wrap">
                 {% if obj.is_bestseller %}<span class="tag-chip"><i class="ti ti-star-filled"></i>Bestseller</span>{% endif %}
                 {% if obj.is_new_arrival %}<span class="tag-chip"><i class="ti ti-sparkles"></i>New</span>{% endif %}

@@ -98,8 +98,9 @@ a {
   padding-top: 60px;
   z-index: 1030;
   overflow-y: auto;
-  /* scrollbar-width: none;
-  -ms-overflow-style: none; */
+  overflow-x: hidden;
+  /* scrollbar-width: none; */
+  /* -ms-overflow-style: none;  */
 }
 /* .sidebar::-webkit-scrollbar {
   display: none;
@@ -112,7 +113,7 @@ a {
   font-size: 14px;
   font-weight: 400;
   gap: 12px;
-  white-space: nowrap;
+  white-space: normal;
   margin: 1px 12px;
   border-radius: 8px;
 }

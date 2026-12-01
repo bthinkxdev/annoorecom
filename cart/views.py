@@ -246,10 +246,26 @@ def cart_add_view(request: HttpRequest) -> HttpResponse:
         },
     )
 
+def _get_action_cart(request: HttpRequest):
+    """Get the Buy Now cart for checkout actions, otherwise the normal cart."""
+    if request.POST.get("checkout_buy_now") == "1":
+        if request.session.get("checkout_mode") != "buy_now":
+            return None
+
+        cart_id = request.session.get("buy_now_cart_id")
+        session_key = f"bn_{request.session.session_key}"[:40]
+
+        from cart.models import Cart
+        return Cart.objects.filter(
+            pk=cart_id,
+            session_key=session_key,
+        ).first()
+
+    return get_cart_for_request(request=request)
 
 def _remove_line(request: HttpRequest) -> dict:
     """Remove the posted cart line; return the HX triggers (incl. the RemoveFromCart event)."""
-    cart = get_cart_for_request(request=request)
+    cart = _get_action_cart(request)
     removed_product_id = None
     removed_event = None
     line_form = CartLineForm(request.POST)
@@ -285,7 +301,8 @@ def cart_remove_view(request: HttpRequest) -> HttpResponse:
 
 @require_POST
 def cart_page_remove_view(request: HttpRequest) -> HttpResponse:
-    return _cart_page_response(request, hx_triggers=_remove_line(request))
+    _remove_line(request)
+    return redirect("cart:page")
 
 
 @require_POST
@@ -299,7 +316,7 @@ def cart_quantity_view(request: HttpRequest) -> HttpResponse:
             return _cart_drawer_response(request, hx_triggers={"cartUpdated": None})
         return _cart_page_response(request, error=_("Could not update quantity."))
 
-    cart = get_cart_for_request(request=request)
+    cart = _get_action_cart(request)
     if cart is None:
         raise Http404("Cart not found.")
 
@@ -322,6 +339,8 @@ def cart_quantity_view(request: HttpRequest) -> HttpResponse:
             return _cart_drawer_response(request, error=str(exc), error_item_id=item_id)
         return _cart_page_response(request, error=str(exc), error_item_id=item_id)
 
+    if request.POST.get("checkout_buy_now") == "1":
+        return redirect("checkout:checkout")
     triggers = {"cartUpdated": None}
     change = updated_item.quantity - (previous or updated_item.quantity)
     if change:

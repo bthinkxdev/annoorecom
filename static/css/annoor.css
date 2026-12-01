@@ -112,7 +112,7 @@ small, .small { font-size: 11.5px; }
 .btn-annoor, .an-btn-teal { background: var(--teal); border-color: var(--teal); color: #fff; }
 .btn-annoor:hover, .btn-annoor:focus, .an-btn-teal:hover { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
 .btn-annoor:disabled, .btn-annoor.disabled { background: #b9c6cf; border-color: #b9c6cf; color: #fff; opacity: 1; }
-.btn-outline-annoor { background: #fff; border: 1.5px solid var(--teal); color: var(--teal-dark); }
+.btn-outline-annoor { background: #fff; border: 1.5px solid var(--teal); color: var(--teal-dark); margin-top: 16px; }
 .btn-outline-annoor:hover, .btn-outline-annoor:focus { background: var(--teal); color: #fff; }
 .an-btn-gold { background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: 700; }
 .an-btn-gold:hover { background: #d99d27; border-color: #d99d27; color: var(--ink); }
@@ -428,7 +428,7 @@ small, .small { font-size: 11.5px; }
 .an-promo__img { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); width: 64px; height: 56px; object-fit: contain; }
 .an-promo__glyph { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); display: grid; place-items: center; font-size: 20px; font-weight: 800; color: var(--teal-dark); }
 @media (max-width: 991.98px) {
-  .an-hero-grid { grid-template-columns: minmax(0, 1fr); margin-top: 4px; gap: 10px; }
+  .an-hero-grid { grid-template-columns: minmax(0, 1fr); margin-top: 16px; gap: 10px; }
   .an-hero { min-height: 0; aspect-ratio: 16 / 8; border-radius: 16px; }
   .an-hero__copy { padding: clamp(14px, 4.5vw, 24px); padding-bottom: 34px; max-width: min(86%, 420px); justify-content: center; }
   .an-hero__title { font-size: clamp(17px, 5vw, 24px); margin-bottom: 8px; overflow-wrap: anywhere; }
@@ -532,7 +532,7 @@ small, .small { font-size: 11.5px; }
 .an-install-banner { position: fixed; inset-inline: 12px; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 1080; max-width: 520px; margin-inline: auto; background: var(--navy); color: #fff; border-radius: var(--r-lg); padding: 10px 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; box-shadow: var(--shadow-pop); font-size: 12.5px; }
 .an-install-banner__actions { display: flex; gap: 8px; flex-shrink: 0; }
 @media (min-width: 992px) { .an-install-banner { bottom: 16px; } }
-.jm-wa-float { position: fixed; inset-inline-end: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); width: 46px; height: 46px; border-radius: 50%; background: #25d366; color: #fff; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); z-index: 1040; }
+.jm-wa-float { position: fixed; inset-inline-end: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); width: 46px; height: 46px; border-radius: 50%; background: #0b7f86; color: #fff; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); z-index: 1040; }
 .jm-wa-float svg { width: 24px; height: 24px; }
 .jm-wa-float__pulse { display: none; }
 @media (min-width: 992px) { .jm-wa-float { bottom: 24px; } }
