@@ -113,11 +113,11 @@ def _active_filter_chips(*, filters: dict, brand_options: list[dict]) -> list[di
         chips.append({"label": filters["color"], "name": "color", "value": ""})
     min_price, max_price = filters.get("min_price"), filters.get("max_price")
     if min_price is not None and max_price is not None:
-        price_label = _("AED %(min)s to %(max)s") % {"min": min_price.normalize(), "max": max_price.normalize()}
+        price_label = _("AED %(min)s to %(max)s") % {"min": min_price, "max": max_price}
     elif min_price is not None:
-        price_label = _("From AED %(min)s") % {"min": min_price.normalize()}
+        price_label = _("From AED %(min)s") % {"min": min_price}
     elif max_price is not None:
-        price_label = _("Up to AED %(max)s") % {"max": max_price.normalize()}
+        price_label = _("Up to AED %(max)s") % {"max": max_price}
     else:
         price_label = ""
     if price_label:

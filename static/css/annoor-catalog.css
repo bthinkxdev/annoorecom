@@ -23,7 +23,7 @@
 
 .an-plp { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
 .an-plp__main { min-width: 0; }
-.an-plp-shell { position: relative; transition: opacity 0.2s; }
+.an-plp-shell { position: relative; transition: opacity 0.2s; scroll-margin-top: 110px; }
 .an-plp-shell.htmx-request { opacity: 0.45; pointer-events: none; }
 
 /* ================================ 2. FILTERS ================================ */

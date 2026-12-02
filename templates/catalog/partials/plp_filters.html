@@ -2,7 +2,7 @@
 {# One filter panel: a sidebar card from lg up, the bottom-sheet offcanvas below (see plp_body.html). Brand/colour lists are refreshed out-of-band by product_grid.html. #}
 <form id="plp-filter-form" class="an-plp-filters" method="get" action="{{ request.path }}"
   hx-get="{{ request.path }}" hx-target="#product-grid" hx-swap="innerHTML" hx-indicator="#plp-shell"
-  hx-trigger="change[target.name] delay:200ms, submit">
+  hx-trigger="change[target.name && target.type!='number'] delay:200ms, input[target.type=='number'] delay:400ms, submit">
   {% if request.GET.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% endif %}
   {% if not store %}
   {% if request.GET.category %}<input type="hidden" name="category" value="{{ request.GET.category }}">{% endif %}

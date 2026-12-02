@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect, render, resolve_url
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
@@ -301,8 +301,14 @@ def cart_remove_view(request: HttpRequest) -> HttpResponse:
 
 @require_POST
 def cart_page_remove_view(request: HttpRequest) -> HttpResponse:
-    _remove_line(request)
-    return redirect("cart:page")
+    cid = request.POST.get("cart_item_id", "")
+    bn = CartItem.objects.filter(cart=_get_action_cart(request), pk=cid).values_list("product__slug", "variant_id").first() if request.POST.get("checkout_buy_now") == "1" and cid.isdigit() else None
+    triggers = _remove_line(request)
+    if request.headers.get("HX-Request"):
+        return _cart_page_response(request, hx_triggers=triggers)
+    if not bn:
+        return redirect("cart:page")
+    return redirect(f"{resolve_url('catalog:pdp', slug=bn[0])}{f'?variant_id={bn[1]}' if bn[1] else ''}")
 
 
 @require_POST
