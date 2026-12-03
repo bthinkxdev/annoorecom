@@ -25,7 +25,9 @@
         {% endif %}
         <span class="an-line__unit">{{ display_currency.symbol }} {{ line.unit_price_at_add }}</span>
         {% with max_stock=line.max_stock %}
-        {% if not line.product.is_in_stock or max_stock <= 0 %}
+        {% if line.is_unavailable %}
+        <span class="an-line__err">{% trans "No longer available" %}</span>
+        {% elif not line.product.is_in_stock or max_stock <= 0 %}
         <span class="an-line__err">{% trans "Out of stock" %}</span>
         {% elif line.quantity > max_stock %}
         <span class="an-line__err">{% trans "Only" %} {{ max_stock }} {% trans "items available in stock." %}</span>

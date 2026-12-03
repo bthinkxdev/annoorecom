@@ -207,6 +207,21 @@ def blog_view(request: HttpRequest) -> HttpResponse:
 
 
 @require_GET
+def blog_detail_view(request: HttpRequest, slug: str) -> HttpResponse:
+    """Render an individual blog post with its own SEO/OG context."""
+    from cms.models import BlogPost
+    blog = get_object_or_404(BlogPost, slug=slug, is_published=True)
+    context = seo_context(
+        request=request,
+        obj=blog,
+        title=f"{blog.title} | Annoor",
+        description=blog.meta_description or blog.excerpt or blog.title,
+    )
+    context["page"] = blog
+    return render(request, "core/page.html", context)
+
+
+@require_GET
 def page_view(request: HttpRequest, slug: str) -> HttpResponse:
     """Render a dynamic storefront CMS page."""
     from cms.models import Page
@@ -214,6 +229,7 @@ def page_view(request: HttpRequest, slug: str) -> HttpResponse:
     
     context = seo_context(
         request=request,
+        obj=page,
         title=f"{page.title} | Annoor",
         description=page.meta_description or page.title,
     )

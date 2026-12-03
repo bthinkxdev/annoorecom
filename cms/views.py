@@ -45,6 +45,9 @@ def homepage_view(request: HttpRequest) -> HttpResponse:
     request.session.pop("store_context", None)  # the marketplace, not a vendor storefront
     preview = _can_preview(request)
     sections = build_homepage_sections_snapshot(include_inactive=True) if preview else get_active_homepage_sections()
+    if preview and request.GET.get("section", "").isdigit():
+        sid = int(request.GET["section"])
+        sections = [s for s in sections if s["id"] == sid]
     context = seo_context(
         request=request,
         title="Annoor — Shop many stores in one place",

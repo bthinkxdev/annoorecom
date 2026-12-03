@@ -23,7 +23,7 @@
       {% if active_category %}
       {% with root=active_category.parent|default:active_category %}
       <li><a href="{% url 'catalog:plp' %}">&larr; {% trans "All categories" %}</a></li>
-      <li><a href="{% url 'catalog:plp-category' category_slug=root.slug %}" class="{% if active_category.pk == root.pk %}is-active{% endif %}">{% blocktrans with name=root.name %}All {{ name }}{% endblocktrans %}</a></li>
+      {% if root.is_active %}<li><a href="{% url 'catalog:plp-category' category_slug=root.slug %}" class="{% if active_category.pk == root.pk %}is-active{% endif %}">{% blocktrans with name=root.name %}All {{ name }}{% endblocktrans %}</a></li>{% endif %}
       {% for sub in subcategories %}
       <li><a href="{% url 'catalog:plp-category' category_slug=sub.slug %}" class="{% if active_category.pk == sub.pk %}is-active{% endif %}">{{ sub.name }}</a></li>
       {% endfor %}

@@ -60,6 +60,12 @@
         </dl>
       </div>
       {% endfor %}
+      {% if order.discount_total and order.coupon_code and not order.coupon_redemption.vendor_order_id %}
+      <dl class="an-sum__rows an-sum__rows--tight mt-2">
+        <div class="an-sum__row an-discount-row"><dt>{% trans "Marketplace coupon" %} {{ order.coupon_code }}</dt><dd>&minus; AED {{ order.discount_total }}</dd></div>
+        <div class="an-sum__row an-sum__row--strong"><dt>{% trans "Total payable" %}</dt><dd>AED {{ order.total_amount }}</dd></div>
+      </dl>
+      {% endif %}
       <p class="an-sum__note">{% trans "Please keep the exact cash amount ready on delivery." %}</p>
     </section>
 

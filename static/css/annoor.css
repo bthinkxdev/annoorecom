@@ -181,6 +181,9 @@ small, .small { font-size: 11.5px; }
 .an-browse__menu { min-width: 540px; padding: 16px; columns: 2; column-gap: 24px; }
 html:has(.an-browse__menu.show, .an-nav .dropdown-menu.show),
 body:has(.an-browse__menu.show, .an-nav .dropdown-menu.show) { overflow: hidden; }
+html:has(.offcanvas.show, .offcanvas-lg.show, .modal.show),
+html:has(.offcanvas.show, .offcanvas-lg.show, .modal.show) body { overflow: hidden !important; overscroll-behavior: none; }
+.offcanvas-backdrop { touch-action: none; }
 .an-browse__group { break-inside: avoid; display: flex; flex-direction: column; margin-bottom: 12px; }
 .an-browse__group a { color: var(--text-2); font-size: 12.5px; padding: 3px 0; }
 .an-browse__group a:hover { color: var(--teal-dark); }
@@ -246,7 +249,7 @@ body:has(.an-browse__menu.show, .an-nav .dropdown-menu.show) { overflow: hidden;
   .an-msearch { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; margin-top: 8px; padding: 0 14px; background: #fff; border: 0; border-radius: 999px; color: #7d8d9a; font-size: 13px; text-align: start; }
   .an-msearch svg { width: 18px; height: 18px; color: var(--ink); flex-shrink: 0; }
   .an-msearch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #main-content { position: relative; z-index: 1; background: #fff; border-radius: 16px 16px 0 0; margin-top: -10px; padding-top: 2px; min-height: 60vh; }
+  #main-content { position: relative; background: #fff; border-radius: 16px 16px 0 0; margin-top: -10px; padding-top: 2px; min-height: 60vh; }
 }
 /* mobile search sheet (full screen) */
 .mobile-search { position: fixed; inset: 0; z-index: 1100; display: none; }
@@ -258,6 +261,7 @@ body:has(.an-browse__menu.show, .an-nav .dropdown-menu.show) { overflow: hidden;
 .mobile-search__icon { width: 18px; height: 18px; color: var(--text-2); flex-shrink: 0; }
 .mobile-search__input { flex: 1; min-width: 0; border: 0; background: transparent; height: 40px; padding: 0 8px; font-size: 14px; color: var(--ink); }
 .mobile-search__input:focus { outline: 0; }
+.mobile-search__input::-webkit-search-cancel-button { display: none; }
 .mobile-search__clear { border: 0; background: none; width: 24px; height: 24px; color: var(--text-2); }
 .mobile-search__clear svg { width: 16px; height: 16px; }
 .mobile-search__cancel { border: 0; background: none; color: var(--teal-dark); font-weight: 700; font-size: 13px; }

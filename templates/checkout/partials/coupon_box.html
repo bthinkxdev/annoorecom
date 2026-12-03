@@ -1,9 +1,10 @@
 {% load i18n %}
 {# Vendor coupon box. Needs: summary, next ("cart" or "checkout"). #}
+{% if summary.coupon or summary.coupon_error or summary.has_active_coupons %}
 <div class="an-coupon">
   {% if summary.coupon %}
   <div class="an-coupon__applied">
-    <span><svg aria-hidden="true"><use href="#i-tag"/></svg><strong>{{ summary.coupon.coupon.code }}</strong> &middot; {{ summary.coupon.coupon.vendor.store_name }} {% trans "coupon applied" %}</span>
+    <span><svg aria-hidden="true"><use href="#i-tag"/></svg><strong>{{ summary.coupon.coupon.code }}</strong> &middot; {{ summary.coupon.coupon.vendor.store_name|default:_("Marketplace") }} {% trans "coupon applied" %}</span>
     <form method="post" action="{% url 'checkout:coupon-remove' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><button class="an-coupon__remove" type="submit">{% trans "Remove" %}</button></form>
   </div>
   {% else %}
@@ -22,3 +23,4 @@
   </form>
   {% endif %}
 </div>
+{% endif %}

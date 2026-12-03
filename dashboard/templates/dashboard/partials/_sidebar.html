@@ -45,6 +45,9 @@
     {% if perms.core.manage_settlements or is_super_admin %}
     <li><a class="nav-link {% if nav_section == 'finance' %}active{% endif %}" href="{% url 'dashboard:finance-list' %}"><i class="ti ti-wallet"></i><span class="nav-text">Settlements</span></a></li>
     {% endif %}
+    {% if perms.core.manage_content or is_super_admin %}
+    <li><a class="nav-link {% if nav_section == 'coupons' %}active{% endif %}" href="{% url 'dashboard:coupon-list' %}"><i class="ti ti-ticket"></i><span class="nav-text">Coupons</span></a></li>
+    {% endif %}
     {% endif %}
 
     {% if perms.core.manage_products or perms.core.manage_categories or is_super_admin %}

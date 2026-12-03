@@ -67,6 +67,7 @@ class VendorQuote:
 @dataclass
 class CartQuote:
     vendors: list[VendorQuote] = field(default_factory=list)
+    platform_discount: Decimal = ZERO
 
     @property
     def lines(self) -> list[QuoteLine]:
@@ -82,7 +83,7 @@ class CartQuote:
 
     @property
     def discount_total(self) -> Decimal:
-        return sum((v.discount for v in self.vendors), ZERO)
+        return sum((v.discount for v in self.vendors), ZERO) + self.platform_discount
 
     @property
     def delivery_net(self) -> Decimal:
@@ -102,7 +103,7 @@ class CartQuote:
 
     @property
     def total(self) -> Decimal:
-        return self.items_net + self.items_vat + self.delivery_net + self.delivery_vat
+        return max(ZERO, self.items_net + self.items_vat + self.delivery_net + self.delivery_vat - self.platform_discount)
 
 
 def _apply_discount(vq: VendorQuote, discount: Decimal) -> None:
@@ -135,6 +136,7 @@ def build_quote(
     entries: Iterable[tuple[Any, Any, Any, int, Decimal]],
     vat_rate_percent: Decimal,
     discounts: dict[int, tuple[Any, Decimal]] | None = None,
+    platform_discount: Decimal = ZERO,
 ) -> CartQuote:
     """
     Build the quote.
@@ -187,4 +189,4 @@ def build_quote(
             prices_include_vat=vq.vendor.prices_include_vat,
         )
         vq.delivery_net, vq.delivery_vat = d_net, d_vat
-    return CartQuote(vendors=list(groups.values()))
+    return CartQuote(vendors=list(groups.values()), platform_discount=quantize_aed(platform_discount))

@@ -294,6 +294,9 @@ def pdp_view(request: HttpRequest, slug: str, store=None) -> HttpResponse:
     """Product detail page with gallery, variants, reviews, and delivery estimate."""
     product = get_product_detail(slug=slug)
     if product is None:
+        if Product.objects.filter(slug=slug).exists():
+            messages.warning(request, "This product is currently unavailable.")
+            return redirect(safe_back(request))
         raise Http404("Product not found")
     if store is not None and product.vendor_id != store.pk:
         raise Http404("Product not found in this store")

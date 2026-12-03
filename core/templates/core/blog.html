@@ -24,7 +24,7 @@
     <article class="an-post">
       {% if blog.og_image %}<div class="an-post__media"><img src="{{ blog.og_image.url }}" alt="{{ blog.title }}" loading="lazy"></div>{% endif %}
       <div class="an-post__body">
-        <h2>{{ blog.title }}</h2>
+        <h2><a href="{{ blog.get_absolute_url }}">{{ blog.title }}</a></h2>
         <p class="an-post__date">{{ blog.publish_at|date:"j F Y" }}</p>
         <p class="an-post__excerpt">{% if blog.excerpt %}{{ blog.excerpt }}{% else %}{{ blog.body|striptags|truncatewords:20 }}{% endif %}</p>
       </div>

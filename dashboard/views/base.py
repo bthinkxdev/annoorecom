@@ -184,10 +184,8 @@ class DashboardDeleteView(DashboardContextMixin, DeleteView):
             return response
         except ProtectedError:
             obj_name = str(self.object)
-            messages.error(
-                self.request,
-                f"Cannot delete this '{obj_name}' because it is included in an order."
-            )
+            reason = "it has associated products" if self.singular_name == "Category" else "it is included in an order"
+            messages.error(self.request, f"Cannot delete '{obj_name}' because {reason}.")
             return redirect(self.get_success_url())
 
     def get_context_data(self, **kwargs):

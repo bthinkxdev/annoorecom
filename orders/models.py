@@ -172,7 +172,10 @@ class Order(DeliveryContact, TimeStampedModel):
                 name="order_amounts_non_negative",
             ),
             models.CheckConstraint(
-                condition=Exact(Round(models.F("subtotal") + models.F("delivery_charge") + models.F("vat_total"), 2), models.F("total_amount")),
+                condition=(
+                    Exact(Round(models.F("subtotal") + models.F("delivery_charge") + models.F("vat_total"), 2), models.F("total_amount"))
+                    | Exact(Round(models.F("subtotal") + models.F("delivery_charge") + models.F("vat_total") - models.F("discount_total"), 2), models.F("total_amount"))
+                ),
                 name="order_total_is_sum_of_parts",
             ),
         ]

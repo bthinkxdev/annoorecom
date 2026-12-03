@@ -130,7 +130,7 @@
       <button class="an-mbar__btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu" aria-label="{% trans 'Menu' %}"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
       {% include "includes/logo.html" %}
       {% if user.is_authenticated %}<a class="an-mbar__btn" href="{% url 'notifications:list' %}" aria-label="{% trans 'Notifications' %}"><svg aria-hidden="true"><use href="#i-bell"/></svg></a>{% endif %}
-      <a class="an-mbar__btn" id="jm-header-wishlist-m" href="{% url 'accounts:wishlist' %}" aria-label="{% trans 'Wishlist' %}"><svg aria-hidden="true"><use href="#i-heart"/></svg></a>
+      <a class="an-mbar__btn" id="jm-header-wishlist-m" href="{% url 'accounts:wishlist' %}" aria-label="{% trans 'Wishlist' %}"><svg aria-hidden="true"><use href="#i-heart"/></svg><span class="an-action__badge-wrap" hx-get="{% url 'cart:wishlist-count' %}" hx-trigger="load, wishlistUpdated from:body, pageshow from:window" hx-swap="innerHTML" aria-live="polite">{% include "cart/partials/wishlist_count_badge.html" with count=wishlist_count %}</span></a>
       <button class="an-mbar__btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" aria-label="{% trans 'Cart' %}"><svg aria-hidden="true"><use href="#i-cart"/></svg><span class="an-action__badge-wrap" hx-get="{% url 'cart:count' %}" hx-trigger="load, cartItemAdded from:body, cartUpdated from:body, pageshow from:window" hx-swap="innerHTML">{% include "cart/partials/count_badge.html" with count=cart_count %}</span></button>
     </div>
     <button type="button" class="an-msearch" id="mobile-search-open" aria-controls="mobile-search-overlay" aria-expanded="false">

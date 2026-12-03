@@ -19,7 +19,7 @@ class DiscountType(models.TextChoices):
 
 
 class Coupon(TimeStampedModel):
-    vendor = models.ForeignKey("vendors.Vendor", on_delete=models.CASCADE, related_name="coupons")
+    vendor = models.ForeignKey("vendors.Vendor", on_delete=models.CASCADE, null=True, blank=True, related_name="coupons")
     code = models.CharField(max_length=32, unique=True, help_text="Stored upper-case; customers type it in any case.")
     discount_type = models.CharField(max_length=10, choices=DiscountType.choices, default=DiscountType.PERCENT)
     value = models.DecimalField(max_digits=10, decimal_places=2, help_text="Percent (1-100) or AED amount, VAT included.")
@@ -63,7 +63,7 @@ class CouponRedemption(TimeStampedModel):
 
     coupon = models.ForeignKey(Coupon, on_delete=models.PROTECT, related_name="redemptions")
     order = models.OneToOneField("orders.Order", on_delete=models.CASCADE, related_name="coupon_redemption")
-    vendor_order = models.OneToOneField("orders.VendorOrder", on_delete=models.CASCADE, related_name="coupon_redemption")
+    vendor_order = models.OneToOneField("orders.VendorOrder", on_delete=models.CASCADE, null=True, blank=True, related_name="coupon_redemption")
     customer_key = models.CharField(max_length=255, db_index=True, help_text="'u:<profile id>' or 'e:<email>' for guests.")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
 

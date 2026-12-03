@@ -293,6 +293,11 @@ def place_order(
         )
         vendor_orders.append(vorder)
 
+    if coupon_application and coupon_application.coupon.vendor_id is None:
+        from coupons.services import redeem_coupon
+
+        redeem_coupon(application=coupon_application, order=order, vendor_order=None, key=coupon_key)
+
     OrderStatusHistory.objects.create(
         order=order, from_status="", to_status=OrderStatus.PENDING, note="Order placed (Cash on Delivery)"
     )

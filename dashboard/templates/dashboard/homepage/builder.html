@@ -43,7 +43,7 @@
             <button class="btn btn-sm {% if s.is_active %}btn-outline-success{% else %}btn-outline-secondary{% endif %}" title="{% if s.is_active %}Disable{% else %}Enable{% endif %}">
               <i class="ti {% if s.is_active %}ti-toggle-right{% else %}ti-toggle-left{% endif %} me-1"></i>{% if s.is_active %}Enabled{% else %}Disabled{% endif %}</button></form>
           {% if row.spec %}<a href="{% url 'dashboard:homepagesection-update' s.pk %}" class="btn btn-sm btn-light" title="Edit"><i class="ti ti-edit"></i></a>{% endif %}
-          <a href="/?preview=1" target="_blank" rel="noopener" class="btn btn-sm btn-light" title="Preview"><i class="ti ti-eye"></i></a>
+          <a href="/?preview=1&section={{ s.pk }}" target="_blank" rel="noopener" class="btn btn-sm btn-light" title="Preview"><i class="ti ti-eye"></i></a>
           <form method="post" action="{% url 'dashboard:homepagesection-delete' s.pk %}" class="d-inline">{% csrf_token %}
             <button class="btn btn-sm btn-light text-danger" title="Delete" onclick="return confirm('Remove this section from the homepage?');"><i class="ti ti-trash"></i></button></form>
         </div>

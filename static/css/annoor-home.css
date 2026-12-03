@@ -39,7 +39,7 @@
 @media (max-width: 991.98px) {
   .an-hsubs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
   .an-hsubs::-webkit-scrollbar { display: none; }
-  .an-hsub { flex: 0 0 auto; white-space: nowrap; }
+  .an-hsub { flex: 0 0 auto; white-space: nowrap; width: max-content; }
 }
 
 /* ------------------------------ vendor collections ------------------------------ */

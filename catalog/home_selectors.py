@@ -165,7 +165,12 @@ def get_products_by_rule(
     """
     exclude = set(exclude_ids)
     if product_ids:
-        return _hydrate([pid for pid in product_ids if pid not in exclude][:limit])
+        ids = [pid for pid in product_ids if pid not in exclude]
+        if rule in ("under_50", "under_100") and ids:
+            cap = 50 if rule == "under_50" else 100
+            allowed = set(Product.objects.filter(pk__in=ids, base_price__lte=cap).values_list("pk", flat=True))
+            ids = [pid for pid in ids if pid in allowed]
+        return _hydrate(ids[:limit])
     if rule == "recently_viewed":
         if not viewer_key:
             return []

@@ -70,6 +70,10 @@ class ProductListView(DashboardListView):
                 Category.objects.filter(parent_id=category_id).values_list("id", flat=True)
             )
             qs = qs.filter(category_id__in=category_ids)
+
+        vendor = self.request.GET.get("vendor", "")
+        if vendor.isdigit():
+            qs = qs.filter(vendor_id=int(vendor))
             
         if status == "top" and top_product_ids:
             preserved_order = Case(*[When(pk=pk, then=Value(pos)) for pos, pk in enumerate(top_product_ids)], output_field=IntegerField())
@@ -107,11 +111,16 @@ class ProductListView(DashboardListView):
         context = super().get_context_data(**kwargs)
         default_currency = Currency.objects.filter(is_default=True).first()
         context["currency_symbol"] = default_currency.symbol if default_currency else ""
+        from vendors.models import Vendor
+
         context["categories"] = Category.objects.order_by("name")
+        context["vendors"] = Vendor.objects.order_by("store_name")
         status_filter = self.request.GET.get("status", "")
         category_filter = self.request.GET.get("category", "")
+        vendor_filter = self.request.GET.get("vendor", "")
         context["status_filter"] = status_filter
         context["category_filter"] = category_filter
+        context["vendor_filter"] = vendor_filter
 
         active_filters = []
         if status_filter:
@@ -127,6 +136,14 @@ class ProductListView(DashboardListView):
             params.pop("category", None)
             active_filters.append({
                 "label": category.name if category else "Category",
+                "clear_url": f"{self.request.path}?{params.urlencode()}" if params else self.request.path,
+            })
+        if vendor_filter:
+            vendor = Vendor.objects.filter(pk=vendor_filter).first()
+            params = self.request.GET.copy()
+            params.pop("vendor", None)
+            active_filters.append({
+                "label": vendor.store_name if vendor else "Store",
                 "clear_url": f"{self.request.path}?{params.urlencode()}" if params else self.request.path,
             })
         context["active_filters"] = active_filters
@@ -187,7 +204,15 @@ def _audit_product_changes(product, *, request, was_new, previous):
     now = _snapshot_product(product)
     diff = {k: {"from": previous.get(k), "to": now.get(k)} for k in now if previous.get(k) != now.get(k)}
     if diff:
-        action = "product.price_changed" if "base_price" in diff or "mrp" in diff else "product.updated"
+        if "vendor_id" in diff:
+            action = "product.reassigned"
+            remark = request.POST.get("vendor_change_remark", "").strip()
+            if remark:
+                diff["remark"] = remark
+        elif "base_price" in diff or "mrp" in diff:
+            action = "product.price_changed"
+        else:
+            action = "product.updated"
         audit.record(category="product", action=action, obj=product, actor=request.user, changes=diff)
 
 
@@ -236,7 +261,6 @@ def _render_product_form(request, product, mode, *, portal_vendor=None):
             for field, label in (
                 ("base_price", "Base price"),
                 ("mrp", "MRP"),
-                ("purchase_price", "Purchase price"),
                 ("stock_quantity", "Stock quantity"),
             ):
                 if form.data.get(form.add_prefix(field)) in (None, ""):
@@ -302,6 +326,25 @@ def _render_product_form(request, product, mode, *, portal_vendor=None):
                 return redirect(list_url)
 
             _audit_product_changes(product, request=request, was_new=was_new, previous=previous)
+            if not was_new and not portal and (previous.get("vendor_id") or "") != str(product.vendor_id or ""):
+                from notifications.services import create_notification
+                from notifications.tasks import dispatch_email
+                from vendors.models import Vendor
+
+                remark = request.POST.get("vendor_change_remark", "").strip()
+                suffix = f" Remark: {remark}" if remark else ""
+                old_vendor = Vendor.objects.select_related("user").filter(pk=previous.get("vendor_id")).first()
+                for v, title, msg in (
+                    (old_vendor, f"Product '{product.name}' reassigned", f"This product was moved from your store.{suffix}"),
+                    (product.vendor, f"Product '{product.name}' assigned to you", f"Admin assigned this product to your store.{suffix}"),
+                ):
+                    if v and v.user_id:
+                        create_notification(user=v.user, title=title, body=msg)
+                    if v and v.email:
+                        try:
+                            dispatch_email.delay(email=v.email, subject=title, message=msg)
+                        except Exception:
+                            pass
             if portal and product.approval_status == "pending":
                 from vendors.services import notify_product_submitted
 

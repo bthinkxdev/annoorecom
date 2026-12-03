@@ -215,17 +215,17 @@ class BlogPost(TimeStampedModel, SEOModel, PublishableModel):
         verbose_name = "Blog post"
         verbose_name_plural = "Blog posts"
 
+    def __str__(self) -> str:
+        return self.title
+
     def save(self, *args, **kwargs):
         self.body = clean_html(self.body)
         super().save(*args, **kwargs)
 
     def get_absolute_url(self) -> str:
-        # There's no individual blog-post detail page/route in this codebase yet
-        # (core.urls only has a "blog" list view) — points at the list page so the
-        # sitemap doesn't crash. Give each post its own URL once a detail view exists.
         from django.urls import reverse
 
-        return reverse("core:blog")
+        return reverse("core:blog-detail", kwargs={"slug": self.slug})
 
 
 class Page(TimeStampedModel, SEOModel, PublishableModel):
@@ -239,6 +239,9 @@ class Page(TimeStampedModel, SEOModel, PublishableModel):
         ordering = ["title"]
         verbose_name = "Page"
         verbose_name_plural = "Pages"
+
+    def __str__(self) -> str:
+        return self.title
 
     def save(self, *args, **kwargs):
         self.body = clean_html(self.body)

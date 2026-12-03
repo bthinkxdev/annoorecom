@@ -29,8 +29,8 @@ class CouponError(Exception):
 @dataclass
 class CouponApplication:
     coupon: Coupon
-    vendor_quote: Any      # checkout.pricing.VendorQuote (undiscounted)
-    discount: Decimal      # VAT-inclusive AED taken off this vendor's items
+    vendor_quote: Any      # checkout.pricing.VendorQuote (None for marketplace coupons)
+    discount: Decimal      # VAT-inclusive AED taken off
 
 
 def normalize_code(raw: str) -> str:
@@ -70,7 +70,7 @@ def evaluate_coupon(*, code: str, quote: Any, key: str = "", lock: bool = False)
     if lock:
         queryset = queryset.select_for_update(of=("self",))
     coupon = queryset.filter(code=code).first()
-    if coupon is None or not coupon.is_active or not coupon.vendor.is_selling:
+    if coupon is None or not coupon.is_active or (coupon.vendor_id and not coupon.vendor.is_selling):
         raise CouponError("This coupon code is not valid.")
 
     now = timezone.now()
@@ -79,15 +79,20 @@ def evaluate_coupon(*, code: str, quote: Any, key: str = "", lock: bool = False)
     if coupon.ends_at and now > coupon.ends_at:
         raise CouponError("This coupon has expired.")
 
-    vendor_quote = next((v for v in quote.vendors if v.vendor.pk == coupon.vendor_id), None)
-    if vendor_quote is None:
-        raise CouponError(f"This coupon is only valid for items from {coupon.vendor.store_name}.")
-
-    items_gross = vendor_quote.items_gross
-    if items_gross < coupon.min_order_amount:
-        raise CouponError(
-            f"Spend at least AED {quantize_aed(coupon.min_order_amount)} on {coupon.vendor.store_name} items to use this coupon."
-        )
+    if coupon.vendor_id:
+        vendor_quote = next((v for v in quote.vendors if v.vendor.pk == coupon.vendor_id), None)
+        if vendor_quote is None:
+            raise CouponError(f"This coupon is only valid for items from {coupon.vendor.store_name}.")
+        items_gross = vendor_quote.items_gross
+        if items_gross < coupon.min_order_amount:
+            raise CouponError(
+                f"Spend at least AED {quantize_aed(coupon.min_order_amount)} on {coupon.vendor.store_name} items to use this coupon."
+            )
+    else:
+        vendor_quote = None
+        items_gross = sum((v.items_gross for v in quote.vendors), ZERO)
+        if items_gross < coupon.min_order_amount:
+            raise CouponError(f"Spend at least AED {quantize_aed(coupon.min_order_amount)} to use this coupon.")
     if coupon.usage_limit is not None and coupon.times_used >= coupon.usage_limit:
         raise CouponError("This coupon has been fully redeemed.")
     if key and coupon.per_customer_limit is not None:
@@ -142,5 +147,5 @@ def redeem_coupon(*, application: CouponApplication, order: Any, vendor_order: A
         category="financial",
         action="coupon.redeemed",
         obj=application.coupon,
-        changes={"order": order.order_number, "vendor": application.coupon.vendor.store_name, "amount": application.discount},
+        changes={"order": order.order_number, "vendor": application.coupon.vendor.store_name if application.coupon.vendor else "Marketplace", "amount": application.discount},
     )

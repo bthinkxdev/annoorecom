@@ -78,7 +78,7 @@
         {% endfor %}
       </div>
       <input type="search" id="hp-product-q" name="q" class="form-control" placeholder="Search marketplace products by name or SKU" autocomplete="off"
-             hx-get="{% url 'dashboard:homepagesection-product-search' %}" hx-trigger="input changed delay:300ms, search" hx-target="#hp-results">
+             hx-get="{% url 'dashboard:homepagesection-product-search' %}{% if spec.type == 'deals_under_50' %}?max_price=50{% elif spec.type == 'deals_under_100' %}?max_price=100{% endif %}" hx-trigger="input changed delay:300ms, search" hx-target="#hp-results">
       <div id="hp-results" class="mt-2"></div>
       {% for e in form.products.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>

@@ -113,7 +113,7 @@ def resolve_section(section: dict[str, Any], request: HttpRequest, seen: set[int
         from catalog.models import Category
 
         selected = section.get("category_ids") or []
-        qs = Category.objects.filter(is_active=True, parent__isnull=False).select_related("parent").order_by("parent__display_order", "display_order", "name")
+        qs = Category.objects.filter(is_active=True, parent__is_active=True).select_related("parent").order_by("parent__display_order", "display_order", "name")
         if selected:
             qs = qs.filter(pk__in=selected)
         subs = list(qs[:limit])

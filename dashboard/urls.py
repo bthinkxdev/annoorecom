@@ -161,6 +161,13 @@ urlpatterns += _crud(
     cms.FAQItemDeleteView,
 )
 urlpatterns += _crud(
+    "coupon",
+    cms.CouponListView,
+    cms.CouponCreateView,
+    cms.CouponUpdateView,
+    cms.CouponDeleteView,
+)
+urlpatterns += _crud(
     "policy",
     cms.PolicyDocumentListView,
     cms.PolicyDocumentCreateView,

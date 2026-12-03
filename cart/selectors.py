@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Optional
 
-from django.db.models import Prefetch, Sum
+from django.db.models import Prefetch, Q, Sum
 from django.http import HttpRequest
 
 from cart.models import Cart, CartItem
@@ -92,6 +92,7 @@ class CartSummary:
     coupon: Any = None                             # coupons.services.CouponApplication when a valid code is applied
     coupon_error: str = ""                         # why the applied code no longer works (shown to the customer)
     discount_total: Decimal = Decimal("0.00")      # vendor-funded coupon discount, VAT included
+    has_active_coupons: bool = False
 
     @property
     def vendor_groups(self) -> list[dict[str, Any]]:
@@ -297,16 +298,29 @@ def get_cart_summary(*, cart: Cart) -> CartSummary:
             coupon_application = evaluate_coupon(
                 code=cart.coupon_code, quote=base_quote, key=customer_key(profile_id=cart.customer_profile_id)
             )
-            quote = build_quote(
-                entries=entries,
-                vat_rate_percent=vat_rate,
-                discounts={coupon_application.coupon.vendor_id: (coupon_application.coupon, coupon_application.discount)},
-            )
+            if coupon_application.coupon.vendor_id:
+                quote = build_quote(
+                    entries=entries,
+                    vat_rate_percent=vat_rate,
+                    discounts={coupon_application.coupon.vendor_id: (coupon_application.coupon, coupon_application.discount)},
+                )
+            else:
+                quote = build_quote(
+                    entries=entries,
+                    vat_rate_percent=vat_rate,
+                    platform_discount=coupon_application.discount,
+                )
         except CouponError as exc:
             coupon_error = str(exc)
     quote_lines = {id(q.source): q for q in quote.lines}
     for line in lines:
         line.quote_line = quote_lines.get(id(line.item))
+
+    from coupons.models import Coupon
+    has_active_coupons = Coupon.objects.filter(
+        Q(vendor__isnull=True) | Q(vendor_id__in=[vq.vendor.pk for vq in quote.vendors]),
+        is_active=True,
+    ).exists()
 
     #totals come from the per-vendor quote
     return CartSummary(
@@ -321,6 +335,7 @@ def get_cart_summary(*, cart: Cart) -> CartSummary:
         coupon=coupon_application,
         coupon_error=coupon_error,
         discount_total=quote.discount_total,
+        has_active_coupons=has_active_coupons,
         item_count=item_count,
         has_stock_issues=has_stock_issues,
         has_out_of_stock_items=has_out_of_stock_items,
