@@ -313,13 +313,21 @@
       });
     });
 
-    var form = document.getElementById('checkout-form');
+    var form = document.getElementById('checkout-form'), K = 'co_draft';
     var overlay = document.getElementById('order-processing-overlay');
     if (form && overlay) {
       form.addEventListener('htmx:beforeRequest', function () { overlay.classList.remove('d-none'); });
       form.addEventListener('htmx:afterRequest', function (e) {
-        if (!(e.detail.xhr && e.detail.xhr.getResponseHeader('HX-Redirect'))) overlay.classList.add('d-none');
+        if (e.detail.xhr?.getResponseHeader('HX-Redirect')) sessionStorage.removeItem(K); else overlay.classList.add('d-none');
       });
+    }
+    if (form) {
+      for (var [k, v] of JSON.parse(sessionStorage[K] || '[]')) {
+        var el = form.querySelector(`[name="${k}"][value="${CSS.escape(v)}"]`) || form.elements[k];
+        if (el) /radio|checkbox/.test(el.type) ? (el.checked = 1) : (el.value = v);
+      }
+      radios[0]?.dispatchEvent(new Event('change'));
+      form.oninput = form.onchange = () => sessionStorage[K] = JSON.stringify([...new FormData(form)].filter(([k]) => !/csrf|idempotency/.test(k)));
     }
 
     // Reservation countdown. The server is the source of truth; this is display only.
@@ -345,6 +353,15 @@
       var timer = setInterval(tick, 1000);
       tick();
     }
+
+    document.body.addEventListener('cartUpdated', async function () {
+      var res = await fetch(location.href);
+      if (res.redirected) return location.replace(res.url);
+      var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      var sel = doc.querySelector('#order-summary-container') ? '#order-summary-container' : '.an-checkout';
+      document.querySelector(sel)?.replaceWith(doc.querySelector(sel));
+      document.querySelector('.an-checkout-bar')?.replaceWith(doc.querySelector('.an-checkout-bar') || '');
+    });
   });
 </script>
 <script>

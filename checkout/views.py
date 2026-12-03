@@ -125,22 +125,18 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
     gateways = get_enabled_gateways()
     selected_gateway_key = request.session.get("checkout_gateway_key") or (next(iter(gateways), ""))
 
-    reservation = None
-    shortages = []
-    #A live hold is simply kept; creating a NEW hold is limited per client so stock cannot be locked from fresh sessions.
-    #Over the limit the page still opens (stock is re-checked when the order is placed), it just carries no timer.
-    holding = session.reservation_expires_at is not None and session.reservation_expires_at > timezone.now()
-    over_hold_limit = bool(summary.lines) and not summary.has_stock_issues and not holding and throttle.hit(
-        "checkout-reserve", client_ip(request),
-        limit=getattr(settings, "CHECKOUT_RESERVATIONS_PER_IP", 6), window=900,
-    )
-    if summary.lines and not summary.has_stock_issues and not over_hold_limit:
-        reservation = start_checkout_reservation(session=session, summary=summary)
-        if not reservation.ok:
-            shortages = reservation.shortages
-            reservation = None
+    from datetime import timedelta
+    from core.services import get_site_settings
 
-    expires_at = session.reservation_expires_at if reservation else None
+    site = get_site_settings()
+    shortages = []
+    expires_at = None
+    if summary.lines and not summary.has_stock_issues:
+        if not session.reservation_expires_at or session.reservation_expires_at <= timezone.now():
+            session.reservation_expires_at = timezone.now() + timedelta(minutes=site.reservation_minutes or 15)
+            session.save(update_fields=["reservation_expires_at", "updated_at"])
+        expires_at = session.reservation_expires_at
+
     is_buy_now = request.session.get("checkout_mode") == "buy_now"
     mpx_events = []
     if summary.lines:
@@ -148,9 +144,6 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
         params["checkout_type"] = "buy_now" if is_buy_now else "cart"
         mpx_events.append(meta_pixel.event("InitiateCheckout", params))
 
-    from core.services import get_site_settings
-
-    site = get_site_settings()
     return render(request, "checkout/checkout.html", {
         "mpx_events": mpx_events,
         "cart": cart,

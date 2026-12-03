@@ -72,8 +72,9 @@
 
 /* ------------------------------ help & support ------------------------------ */
 .an-help { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
-.an-help__links { display: flex; flex-wrap: wrap; gap: 8px; }
-.an-faq + .an-help__links { flex-direction: column; }
+.an-help__links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.an-help__links .btn { margin-top: 0; }
+.an-faq + .an-help__links { flex-direction: column; align-self: center; }
 .an-help .an-faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 10px; align-items: start; max-width: none; margin: 0; }
 .an-faq__item { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
 .an-faq__item:hover, .an-faq__item[open] { border-color: var(--teal); }

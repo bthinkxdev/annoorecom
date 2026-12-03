@@ -69,4 +69,8 @@
     </div>
   </div>
 </div>
+<script>
+  history.pushState(null, '', location.href);
+  window.addEventListener('popstate', function () { location.replace('/'); });
+</script>
 {% endblock %}
