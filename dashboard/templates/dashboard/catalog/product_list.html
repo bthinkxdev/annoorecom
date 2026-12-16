@@ -34,6 +34,14 @@
         </select>
       </div>
       <div class="col-6 col-md-auto">
+        <select name="vendor" class="form-select">
+          <option value="">All stores</option>
+          {% for v in vendors %}
+          <option value="{{ v.pk }}" {% if vendor_filter == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.store_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-auto">
         <select name="status" class="form-select">
           <option value="">All status</option>
           <option value="active" {% if status_filter == "active" %}selected{% endif %}>Active</option>
@@ -44,7 +52,7 @@
       </div>
       <div class="col-12 col-md-auto d-flex align-items-center gap-2">
         <button type="submit" class="btn btn-outline-secondary flex-fill flex-md-grow-0">Filter</button>
-        {% if status_filter or category_filter %}
+        {% if status_filter or category_filter or vendor_filter %}
         <a href="{% url 'dashboard:product-list' %}" class="btn btn-outline-secondary flex-fill flex-md-grow-0">Clear</a>
         {% endif %}
       </div>
@@ -74,7 +82,11 @@
             {% if img %}<img src="{{ img }}" class="thumb" alt="">{% else %}<span class="thumb thumb-fallback">{{ obj.name|first|upper }}</span>{% endif %}
             {% endwith %}
             <div class="list-main">
-              <p class="list-title mb-0">{{ obj.name }}</p>
+              <p class="list-title mb-0">{{ obj.name }}
+                {% if obj.approval_status == "rejected" %}
+                  <span class="badge bg-danger ms-1">Rejected</span>
+                {% endif %}
+              </p>
               <div class="d-flex gap-1 mt-1 flex-wrap">
                 {% if obj.is_bestseller %}<span class="tag-chip"><i class="ti ti-star-filled"></i>Bestseller</span>{% endif %}
                 {% if obj.is_new_arrival %}<span class="tag-chip"><i class="ti ti-sparkles"></i>New</span>{% endif %}

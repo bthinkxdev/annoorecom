@@ -47,6 +47,7 @@ PERMISSION_BY_URL_PREFIX: tuple[tuple[str, str], ...] = (
     ("blogpost", "manage_content"),
     ("page", "manage_content"),
     ("faq", "manage_content"),
+    ("coupon", "manage_content"),
     ("newsletter", "manage_content"),
     ("policy", "manage_content"),
 )

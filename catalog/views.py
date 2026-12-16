@@ -113,11 +113,11 @@ def _active_filter_chips(*, filters: dict, brand_options: list[dict]) -> list[di
         chips.append({"label": filters["color"], "name": "color", "value": ""})
     min_price, max_price = filters.get("min_price"), filters.get("max_price")
     if min_price is not None and max_price is not None:
-        price_label = _("AED %(min)s to %(max)s") % {"min": min_price.normalize(), "max": max_price.normalize()}
+        price_label = _("AED %(min)s to %(max)s") % {"min": min_price, "max": max_price}
     elif min_price is not None:
-        price_label = _("From AED %(min)s") % {"min": min_price.normalize()}
+        price_label = _("From AED %(min)s") % {"min": min_price}
     elif max_price is not None:
-        price_label = _("Up to AED %(max)s") % {"max": max_price.normalize()}
+        price_label = _("Up to AED %(max)s") % {"max": max_price}
     else:
         price_label = ""
     if price_label:
@@ -294,6 +294,9 @@ def pdp_view(request: HttpRequest, slug: str, store=None) -> HttpResponse:
     """Product detail page with gallery, variants, reviews, and delivery estimate."""
     product = get_product_detail(slug=slug)
     if product is None:
+        if Product.objects.filter(slug=slug).exists():
+            messages.warning(request, "This product is currently unavailable.")
+            return redirect(safe_back(request))
         raise Http404("Product not found")
     if store is not None and product.vendor_id != store.pk:
         raise Http404("Product not found in this store")
@@ -420,6 +423,7 @@ def search_suggestions_view(request: HttpRequest) -> HttpResponse:
                 "brands": [],
                 "categories": [],
                 "equipment_types": [],
+                "stores": [],
                 "query": "",
             },
         )
@@ -431,6 +435,7 @@ def search_suggestions_view(request: HttpRequest) -> HttpResponse:
         "brands": suggestions.get("brands", []),
         "categories": suggestions.get("categories", []),
         "equipment_types": suggestions.get("equipment_types", []),
+        "stores": suggestions.get("stores", []),
         "query": query,
     }
     response = render(

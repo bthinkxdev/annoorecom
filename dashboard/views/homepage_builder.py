@@ -220,13 +220,11 @@ def section_delete(request: HttpRequest, pk: int) -> HttpResponse:
 def product_search(request: HttpRequest) -> HttpResponse:
     """HTMX fragment: marketplace products matching ``q`` (name or SKU), as checkbox rows."""
     query = request.GET.get("q", "").strip()[:100]
+    max_price = request.GET.get("max_price", "").strip()
     products = []
     if query:
-        products = list(
-            Product.objects.marketplace()
-            .filter(Q(name__icontains=query) | Q(sku__icontains=query))
-            .select_related("vendor")
-            .prefetch_related("images")
-            .order_by("name")[:PRODUCT_SEARCH_LIMIT]
-        )
+        qs = Product.objects.marketplace().filter(Q(name__icontains=query) | Q(sku__icontains=query))
+        if max_price.isdigit():
+            qs = qs.filter(base_price__lte=int(max_price))
+        products = list(qs.select_related("vendor").prefetch_related("images").order_by("name")[:PRODUCT_SEARCH_LIMIT])
     return render(request, "dashboard/homepage/_product_results.html", {"products": products, "query": query})

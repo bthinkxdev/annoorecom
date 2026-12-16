@@ -96,7 +96,30 @@
         <li><a class="an-nav__link {% if request.GET.deals %}is-active{% endif %}" href="{% url 'catalog:plp' %}?deals=1"><svg aria-hidden="true"><use href="#i-tag"/></svg>{% trans "Deals" %}</a></li>
         <li><a class="an-nav__link {% if request.GET.new_arrival %}is-active{% endif %}" href="{% url 'catalog:plp' %}?new_arrival=1"><svg aria-hidden="true"><use href="#i-star"/></svg>{% trans "New Arrivals" %}</a></li>
         <li><a class="an-nav__link {% if request.GET.bestseller %}is-active{% endif %}" href="{% url 'catalog:plp' %}?bestseller=1"><svg aria-hidden="true"><use href="#i-thumb"/></svg>{% trans "Best Sellers" %}</a></li>
-        <li><a class="an-nav__link" href="#" data-bs-toggle="offcanvas" data-bs-target="#mobileCategoryOffcanvas"><svg aria-hidden="true"><use href="#i-grid"/></svg>{% trans "Categories" %}</a></li>
+<li class="dropdown">
+  <a class="an-nav__link dropdown-toggle" href="#" role="button"
+     data-bs-toggle="dropdown" aria-expanded="false">
+    <svg aria-hidden="true"><use href="#i-grid"/></svg>
+    {% trans "Categories" %}
+  </a>
+
+  <ul class="dropdown-menu">
+    {% for cat in category_tree %}
+    <li>
+      <a class="dropdown-item" href="{% url 'catalog:plp-category' category_slug=cat.slug %}">
+        {{ cat.name }}
+      </a>
+    </li>
+    {% endfor %}
+    <li><hr class="dropdown-divider"></li>
+    <li>
+      <a class="dropdown-item" href="{% url 'catalog:plp' %}?deals=1">{% trans "Deals" %}</a>
+    </li>
+    <li>
+      <a class="dropdown-item" href="{% url 'catalog:plp' %}">{% trans "Shop All Products" %}</a>
+    </li>
+  </ul>
+</li>        
       </ul>
     </div>
   </nav>
@@ -107,7 +130,7 @@
       <button class="an-mbar__btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu" aria-label="{% trans 'Menu' %}"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
       {% include "includes/logo.html" %}
       {% if user.is_authenticated %}<a class="an-mbar__btn" href="{% url 'notifications:list' %}" aria-label="{% trans 'Notifications' %}"><svg aria-hidden="true"><use href="#i-bell"/></svg></a>{% endif %}
-      <a class="an-mbar__btn" id="jm-header-wishlist-m" href="{% url 'accounts:wishlist' %}" aria-label="{% trans 'Wishlist' %}"><svg aria-hidden="true"><use href="#i-heart"/></svg></a>
+      <a class="an-mbar__btn" id="jm-header-wishlist-m" href="{% url 'accounts:wishlist' %}" aria-label="{% trans 'Wishlist' %}"><svg aria-hidden="true"><use href="#i-heart"/></svg><span class="an-action__badge-wrap" hx-get="{% url 'cart:wishlist-count' %}" hx-trigger="load, wishlistUpdated from:body, pageshow from:window" hx-swap="innerHTML" aria-live="polite">{% include "cart/partials/wishlist_count_badge.html" with count=wishlist_count %}</span></a>
       <button class="an-mbar__btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" aria-label="{% trans 'Cart' %}"><svg aria-hidden="true"><use href="#i-cart"/></svg><span class="an-action__badge-wrap" hx-get="{% url 'cart:count' %}" hx-trigger="load, cartItemAdded from:body, cartUpdated from:body, pageshow from:window" hx-swap="innerHTML">{% include "cart/partials/count_badge.html" with count=cart_count %}</span></button>
     </div>
     <button type="button" class="an-msearch" id="mobile-search-open" aria-controls="mobile-search-overlay" aria-expanded="false">

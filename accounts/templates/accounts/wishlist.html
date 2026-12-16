@@ -9,10 +9,15 @@
 </div>
 
 {% if items %}
-<div class="an-grid an-grid--3">
+<div class="an-grid an-grid--4">
   {% for item in items %}
   {% include "catalog/partials/product_card.html" with product=item.product %}
   {% endfor %}
+</div>
+<div class="an-cart-continue text-center">
+  <a href="{% url 'catalog:plp' %}" class="btn btn-outline-annoor">
+    {% trans "Continue Shopping" %}
+  </a>
 </div>
 {% else %}
 {% trans "Your wishlist is empty" as empty_title %}

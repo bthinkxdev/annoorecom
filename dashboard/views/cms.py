@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from cms.models import BlogPost, FAQItem, HeroSlide, Page, PolicyDocument
+from coupons.forms import CouponForm
+from coupons.models import Coupon
 from dashboard import forms
 from dashboard.views.base import (
     DashboardCreateView,
@@ -199,3 +201,38 @@ class PolicyDocumentDeleteView(DashboardDeleteView):
     nav_section = "pages"
     url_basename = "policy"
     singular_name = "Policy"
+
+
+class _MarketplaceCouponMixin:
+    model = Coupon
+    nav_section = "coupons"
+    url_basename = "coupon"
+    singular_name = "Coupon"
+
+    def get_queryset(self):
+        return Coupon.objects.filter(vendor__isnull=True)
+
+
+class CouponListView(_MarketplaceCouponMixin, DashboardListView):
+    plural_name = "Coupons"
+    search_fields = ["code"]
+    columns = [
+        {"label": "Code", "name": "code"},
+        {"label": "Type", "name": "get_discount_type_display"},
+        {"label": "Value", "name": "value"},
+        {"label": "Min order", "name": "min_order_amount"},
+        {"label": "Used", "name": "times_used"},
+        {"label": "Active", "name": "is_active", "type": "bool"},
+    ]
+
+
+class CouponCreateView(_MarketplaceCouponMixin, DashboardCreateView):
+    form_class = CouponForm
+
+
+class CouponUpdateView(_MarketplaceCouponMixin, DashboardUpdateView):
+    form_class = CouponForm
+
+
+class CouponDeleteView(_MarketplaceCouponMixin, DashboardDeleteView):
+    pass

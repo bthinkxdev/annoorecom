@@ -39,7 +39,7 @@
 @media (max-width: 991.98px) {
   .an-hsubs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
   .an-hsubs::-webkit-scrollbar { display: none; }
-  .an-hsub { flex: 0 0 auto; white-space: nowrap; }
+  .an-hsub { flex: 0 0 auto; white-space: nowrap; width: max-content; }
 }
 
 /* ------------------------------ vendor collections ------------------------------ */
@@ -72,12 +72,17 @@
 
 /* ------------------------------ help & support ------------------------------ */
 .an-help { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
-.an-help__links { display: flex; flex-wrap: wrap; gap: 8px; }
-.an-faq + .an-help__links { flex-direction: column; }
-.an-faq { display: flex; flex-direction: column; gap: 8px; }
-.an-faq__item { background: #fff; border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
-.an-faq__item summary { cursor: pointer; padding: 10px 14px; font-weight: 700; color: var(--ink); }
-.an-faq__item p { margin: 0; padding: 0 14px 12px; color: var(--text); }
+.an-help__links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.an-help__links .btn { margin-top: 0; }
+.an-faq + .an-help__links { flex-direction: column; align-self: center; }
+.an-help .an-faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 10px; align-items: start; max-width: none; margin: 0; }
+.an-faq__item { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
+.an-faq__item:hover, .an-faq__item[open] { border-color: var(--teal); }
+.an-faq__item summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; list-style: none; cursor: pointer; padding: 12px 16px; font-weight: 700; color: var(--ink); }
+.an-faq__item summary::-webkit-details-marker { display: none; }
+.an-faq__item summary::after { content: "+"; color: var(--teal); font-size: 16px; }
+.an-faq__item[open] summary::after { content: "−"; }
+.an-faq__item p { margin: 0; padding: 0 16px 14px; color: var(--text); }
 @media (max-width: 991.98px) {
   .an-help { grid-template-columns: minmax(0, 1fr); }
   .an-faq + .an-help__links { flex-direction: row; }

@@ -246,7 +246,7 @@
 .an-confirm__items { list-style: none; margin: 0; padding: 4px 10px; }
 .an-confirm__items li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 12.5px; }
 .an-confirm__actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
-.an-confirm__actions .btn { min-width: 150px; padding-block: 10px; }
+.an-confirm__actions .btn { min-width: 150px; padding-block: 10px; margin-top: 0; }
 @media (max-width: 575.98px) {
   .an-confirm__card { padding: 18px 14px; }
   .an-confirm__meta { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -357,6 +357,7 @@
 .an-addr__body { margin: 6px 0 12px; color: var(--text); line-height: 1.5; overflow-wrap: anywhere; }
 .an-addr__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .an-addr__actions form { margin: 0; }
+.an-addr__actions .btn { margin-top: 0; }
 .an-notes { list-style: none; margin: 0; padding: 0; }
 .an-note { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; justify-content: space-between; }
 .an-note + .an-note { border-top: 1px solid var(--line-2); }

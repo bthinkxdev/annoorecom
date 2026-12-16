@@ -10,7 +10,7 @@
       <li class="breadcrumb-item"><a href="{% url 'cms:homepage' %}">{% trans "Home" %}</a></li>
       {% if active_category %}
       <li class="breadcrumb-item"><a href="{% url 'catalog:plp' %}">{% trans "Shop" %}</a></li>
-      {% if active_category.parent %}<li class="breadcrumb-item"><a href="{% url 'catalog:plp-category' category_slug=active_category.parent.slug %}">{{ active_category.parent.name }}</a></li>{% endif %}
+      {% if active_category.parent and active_category.parent.is_active %}<li class="breadcrumb-item"><a href="{% url 'catalog:plp-category' category_slug=active_category.parent.slug %}">{{ active_category.parent.name }}</a></li>{% endif %}
       <li class="breadcrumb-item active" aria-current="page">{{ active_category.name }}</li>
       {% else %}
       <li class="breadcrumb-item active" aria-current="page">{% trans "Shop" %}</li>
@@ -31,7 +31,7 @@
   {% if subcategories %}
   <nav class="an-plp-subcats" aria-label="{% trans 'Sub-categories' %}">
     {% with root=active_category.parent|default:active_category %}
-    <a href="{% url 'catalog:plp-category' category_slug=root.slug %}" class="an-subcat {% if active_category.pk == root.pk %}is-active{% endif %}"><span class="an-subcat__ico" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><span class="an-subcat__name">{% trans "All" %}</span></a>
+    {% if root.is_active %}<a href="{% url 'catalog:plp-category' category_slug=root.slug %}" class="an-subcat {% if active_category.pk == root.pk %}is-active{% endif %}"><span class="an-subcat__ico" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><span class="an-subcat__name">{% trans "All" %}</span></a>{% endif %}
     {% endwith %}
     {% for sub in subcategories %}
     <a href="{% url 'catalog:plp-category' category_slug=sub.slug %}" class="an-subcat {% if active_category.pk == sub.pk %}is-active{% endif %}"><span class="an-subcat__ico" aria-hidden="true">{% if sub.icon_image %}<img src="{{ sub.icon_image.url }}" alt="" loading="lazy">{% else %}{{ sub.name|slice:":1"|upper }}{% endif %}</span><span class="an-subcat__name">{{ sub.name }}</span></a>

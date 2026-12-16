@@ -6,7 +6,7 @@
 {% block content %}
 {% if preview %}<div class="an-preview-bar" role="status">{% trans "Preview mode (disabled and scheduled sections are shown)" %}</div>{% endif %}
 <div class="an-home">
-  {% for block in blocks %}{% include "cms/partials/section_block.html" %}{% endfor %}
+  {% for block in blocks %}{% include "cms/partials/section_block.html" %}{% empty %}<div class="container py-5 text-center text-secondary">{% trans "No homepage sections are currently enabled. Check back soon or browse our shop." %}</div>{% endfor %}
 </div>
 {% endblock %}
 

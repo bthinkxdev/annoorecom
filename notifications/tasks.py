@@ -261,3 +261,9 @@ def dispatch_staff_alert(*, permission: str, title: str, body: str = "", email: 
     address = site.order_notification_email or site.contact_email
     if email and address:
         send_email(email=address, subject=title, message=body or title)
+
+
+@shared_task(name="notifications.tasks.dispatch_email")
+def dispatch_email(*, email: str, subject: str, message: str) -> None:
+    """Send an email asynchronously via Celery."""
+    send_email(email=email, subject=subject, message=message)

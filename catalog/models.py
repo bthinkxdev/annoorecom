@@ -200,7 +200,9 @@ class ProductQuerySet(models.QuerySet):
 
     def _sellable(self):
         return self.filter(
+            models.Q(category__parent__isnull=True) | models.Q(category__parent__is_active=True),
             is_active=True,
+            category__is_active=True,
             approval_status=ApprovalStatus.APPROVED,
             vendor__status="active",
             vendor__store_visible=True,

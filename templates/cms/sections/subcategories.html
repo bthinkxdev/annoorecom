@@ -3,7 +3,7 @@
   {% include "cms/partials/section_head.html" with sid=block.section.id title=block.title subtitle=block.subtitle url=block.view_all_url %}
   <ul class="an-hsubs">
     {% for sub in block.subcategories %}
-    <li><a class="an-hsub" href="{% url 'catalog:plp-category' category_slug=sub.slug %}"><strong>{{ sub.name }}</strong><small>{{ sub.parent.name }}</small></a></li>
+    <li><a class="an-hsub" href="{% url 'catalog:plp-category' category_slug=sub.slug %}"><span class="d-inline-flex align-items-center gap-2">{% if sub.icon_image %}<img src="{{ sub.icon_image.url }}" alt="" width="24" height="24" style="object-fit:contain;border-radius:50%;" loading="lazy">{% endif %}<span><strong class="d-block">{{ sub.name }}</strong><small class="d-block">{{ sub.parent.name }}</small></span></span></a></li>
     {% endfor %}
   </ul>
 </section>

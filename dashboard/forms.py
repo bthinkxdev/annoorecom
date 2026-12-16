@@ -54,6 +54,14 @@ class SlugAutoMixin(forms.ModelForm):
         return cleaned
 
 
+def _sku_taken(sku: str, *, product_pk=None, variant_pk=None) -> bool:
+    """Return True if ``sku`` is already used by another product or variant."""
+    return (
+        Product.objects.filter(sku__iexact=sku).exclude(pk=product_pk).exists()
+        or ProductVariant.objects.filter(sku_suffix__iexact=sku).exclude(pk=variant_pk).exists()
+    )
+
+
 class ProductForm(SlugAutoMixin):
     class Meta:
         model = Product
@@ -135,6 +143,12 @@ class ProductForm(SlugAutoMixin):
         self.fields["purchase_price"].required = False
         self.fields["stock_quantity"].required = False
         self.fields["low_stock_threshold"].required = False
+
+    def clean_sku(self):
+        sku = (self.cleaned_data.get("sku") or "").strip()
+        if sku and _sku_taken(sku, product_pk=self.instance.pk):
+            raise forms.ValidationError("This SKU is not available. Please enter a different SKU.")
+        return sku
 
     def clean(self):
         cleaned = super().clean()
@@ -254,6 +268,7 @@ class ProductVariantInlineFormSet(forms.BaseInlineFormSet):
         )
         seen_types: dict[str, str] = {}
         seen_skus: dict[str, int] = {}
+        main_sku = (self.data.get("sku") or getattr(self.instance, "sku", "") or "").strip().lower()
         default_count = 0
 
         for form in self.forms:
@@ -276,15 +291,12 @@ class ProductVariantInlineFormSet(forms.BaseInlineFormSet):
             sku_suffix = (form.cleaned_data.get("sku_suffix") or "").strip()
             if sku_suffix:
                 key = sku_suffix.lower()
-                if key in seen_skus:
-                    form.add_error("sku_suffix", "This SKU suffix is used by another variant in this submission.")
+                if key == main_sku or key in seen_skus or _sku_taken(
+                    sku_suffix, product_pk=self.instance.pk, variant_pk=form.instance.pk
+                ):
+                    form.add_error("sku_suffix", "This SKU is not available. Please enter a different SKU.")
                 else:
                     seen_skus[key] = 1
-                    conflict = existing_variants.filter(
-                        sku_suffix__iexact=sku_suffix
-                    ).exclude(pk=form.instance.pk).first()
-                    if conflict:
-                        form.add_error("sku_suffix", f'SKU suffix "{sku_suffix}" is already used by another variant of this product.')
 
             if form.cleaned_data.get("is_default"):
                 default_count += 1
@@ -319,7 +331,7 @@ ProductImageFormSet = forms.inlineformset_factory(
     Product,
     ProductImage,
     form=ProductImageForm,
-    extra=1,
+    extra=0,
     can_delete=True,
 )
 class ProductSpecificationForm(forms.ModelForm):
@@ -346,7 +358,7 @@ ProductSpecificationFormSet = forms.inlineformset_factory(
     Product,
     ProductSpecification,
     form=ProductSpecificationForm,
-    extra=1,
+    extra=0,
     can_delete=True,
 )
 
@@ -538,6 +550,10 @@ class HomepageSectionForm(forms.ModelForm):
         start, end = cleaned.get("starts_at"), cleaned.get("ends_at")
         if start and end and end <= start:
             self.add_error("ends_at", "The end date must be after the start date.")
+        if self.spec.type in ("deals_under_50", "deals_under_100") and cleaned.get("products"):
+            cap = 50 if self.spec.type == "deals_under_50" else 100
+            if cleaned["products"].filter(base_price__gt=cap).exists():
+                self.add_error("products", f"Only products priced at or below AED {cap} can be selected.")
         return cleaned
 
     # ---- helpers

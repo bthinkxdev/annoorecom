@@ -21,12 +21,12 @@ EMIRATES: tuple[str, ...] = (
 )
 
 MOBILE_ERROR = "Enter a valid UAE mobile number, e.g. 50 123 4567 or +971 50 123 4567."
-PINCODE_ERROR = "Enter a valid postal code / PO Box (letters, digits, spaces or dashes only)."
+PINCODE_ERROR = "Enter a valid postal code / PO Box."
 
 # UAE mobile numbers: 9 national digits starting with 5 (50, 52, 54, 55, 56, 58),
 # optionally written with a leading 0 or the +971 / 00971 country code.
 _MOBILE_RE = re.compile(r"5[0245689]\d{7}")
-_POSTAL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 \-]{0,18}")
+_POSTAL_RE = re.compile(r"(?=.*\d)[A-Za-z0-9][A-Za-z0-9 \-]{0,18}")
 
 
 def normalize_uae_mobile(raw: object) -> str:

@@ -11,7 +11,6 @@
       <h1>{% trans "Order" %} <span class="an-track__code">{{ order.public_reference }}</span></h1>
       <p class="an-acct-head__sub">{% trans "Placed" %} {{ order.created_at|date:"d M Y, H:i" }}</p>
     </div>
-    <span class="an-status an-status--{{ order.order_status }}">{{ order.get_order_status_display }}</span>
   </div>
 
   {% for vo in vendor_orders %}

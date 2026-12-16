@@ -5,10 +5,10 @@
 {% block content %}
 <p class="text-secondary">Collections group your products on <strong>your own storefront</strong> (for example &ldquo;New arrivals&rdquo; or &ldquo;Summer sale&rdquo;). Marketplace categories are managed by Annoor &mdash; you choose a category on each product.</p>
 <div class="card table-responsive"><table class="table mb-0 align-middle">
-  <thead class="table-light"><tr><th>Name</th><th class="text-end">Products</th><th>Order</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+  <thead class="table-light"><tr><th>Name</th><th class="text-center">Products</th><th>Order</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
   <tbody>
   {% for c in collections %}
-  <tr><td><a href="{% url 'vendors:portal-collection-update' c.pk %}">{{ c.name }}</a></td><td class="text-end">{{ c.product_count }}</td><td>{{ c.display_order }}</td>
+  <tr><td><a href="{% url 'vendors:portal-collection-update' c.pk %}">{{ c.name }}</a></td><td class="text-center">{{ c.product_count }}</td><td>{{ c.display_order }}</td>
     <td>{% if c.is_active %}<span class="badge bg-success-subtle text-success">Visible</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">Hidden</span>{% endif %}</td>
     <td class="text-end"><a href="{% url 'vendors:portal-collection-update' c.pk %}" class="btn btn-sm btn-light"><i class="ti ti-edit"></i></a>
       <form method="post" action="{% url 'vendors:portal-collection-delete' c.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-light text-danger" onclick="return confirm('Delete this collection? Products are kept.');"><i class="ti ti-trash"></i></button></form></td></tr>
