@@ -54,3 +54,4 @@ htmlcov/
 .DS_Store
 Thumbs.db
 .claude*.pem
+db.sqlite3
