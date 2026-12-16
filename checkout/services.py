@@ -262,6 +262,7 @@ def place_order(
             delivery_vat=vq.delivery_vat,
             discount_total=vq.discount,
             coupon_code=vq.coupon.code if vq.coupon else "",
+            platform_discount=vq.platform_discount,
             total=vq.total,
         )
         for line in vq.lines:

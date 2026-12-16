@@ -243,6 +243,10 @@ class VendorOrder(TimeStampedModel):
         max_digits=12, decimal_places=2, default=0, help_text="Vendor-funded coupon discount (VAT included); items_* are net of it."
     )
     coupon_code = models.CharField(max_length=32, blank=True, default="")
+    platform_discount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text="This vendor order's share of a marketplace coupon (VAT included). Paid by the marketplace: it lowers the cash to collect, not total.",
+    )
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     tracking_reference = models.CharField(max_length=120, blank=True, help_text="Manual courier tracking reference.")
@@ -269,6 +273,10 @@ class VendorOrder(TimeStampedModel):
                 ),
                 name="vendor_order_total_is_sum_of_parts",
             ),
+            models.CheckConstraint(
+                condition=models.Q(platform_discount__gte=0, platform_discount__lte=models.F("items_net") + models.F("items_vat")),
+                name="vendor_order_platform_discount_within_items",
+            ),
         ]
         indexes = [
             models.Index(fields=["vendor", "status", "-created_at"], name="vorder_vendor_status_idx"),
@@ -276,6 +284,11 @@ class VendorOrder(TimeStampedModel):
 
     def __str__(self) -> str:
         return self.reference
+
+    @property
+    def amount_due(self):
+        """Cash the customer pays for this vendor order."""
+        return self.total - self.platform_discount
 
     @property
     def vat_amount(self):

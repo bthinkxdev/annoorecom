@@ -46,6 +46,8 @@
             {% if vo.discount_total %}<tr class="text-success"><td colspan="5" class="text-end">Coupon {{ vo.coupon_code }} (already deducted above)</td><td class="text-end">&minus;{{ vo.discount_total|floatformat:2 }}</td></tr>{% endif %}
             <tr><td colspan="5" class="text-end">Delivery (incl. VAT)</td><td class="text-end">{{ vo.delivery_gross|floatformat:2 }}</td></tr>
             <tr class="fw-bold"><td colspan="5" class="text-end">Vendor order total</td><td class="text-end">{{ vo.total|floatformat:2 }}</td></tr>
+            {% if vo.platform_discount %}<tr class="text-success"><td colspan="5" class="text-end">Marketplace coupon share</td><td class="text-end">&minus;{{ vo.platform_discount|floatformat:2 }}</td></tr>
+            <tr class="fw-bold"><td colspan="5" class="text-end">Cash to collect</td><td class="text-end">{{ vo.amount_due|floatformat:2 }}</td></tr>{% endif %}
           </tfoot>
         </table>
       </div>

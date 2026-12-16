@@ -128,7 +128,7 @@ def sync_pending_payment_amount(*, order: Order) -> None:
     from orders.models import OrderStatus
 
     due = sum(
-        (vo.total for vo in order.vendor_orders.exclude(status=OrderStatus.CANCELLED)),
+        (vo.amount_due for vo in order.vendor_orders.exclude(status=OrderStatus.CANCELLED)),
         Decimal("0.00"),
     )
     for tx in order.payment_transactions.select_for_update().filter(status=PaymentStatus.PENDING):

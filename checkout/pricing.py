@@ -42,6 +42,11 @@ class VendorQuote:
     vat_rate: Decimal = ZERO
     discount: Decimal = ZERO   # vendor-funded coupon discount, VAT-inclusive; items_* are already net of it
     coupon: Any = None
+    platform_discount: Decimal = ZERO   # this vendor's share of a marketplace coupon; NOT deducted from items_* or total
+
+    @property
+    def amount_due(self) -> Decimal:
+        return self.total - self.platform_discount
 
     @property
     def delivery_gross(self) -> Decimal:
@@ -67,7 +72,10 @@ class VendorQuote:
 @dataclass
 class CartQuote:
     vendors: list[VendorQuote] = field(default_factory=list)
-    platform_discount: Decimal = ZERO
+
+    @property
+    def platform_discount(self) -> Decimal:
+        return sum((v.platform_discount for v in self.vendors), ZERO)
 
     @property
     def lines(self) -> list[QuoteLine]:
@@ -103,7 +111,7 @@ class CartQuote:
 
     @property
     def total(self) -> Decimal:
-        return max(ZERO, self.items_net + self.items_vat + self.delivery_net + self.delivery_vat - self.platform_discount)
+        return sum((v.amount_due for v in self.vendors), ZERO)
 
 
 def _apply_discount(vq: VendorQuote, discount: Decimal) -> None:
@@ -129,6 +137,24 @@ def _apply_discount(vq: VendorQuote, discount: Decimal) -> None:
     vq.items_net = sum((l.net for l in vq.lines), ZERO)
     vq.items_vat = sum((l.vat for l in vq.lines), ZERO)
     vq.discount = discount - remaining
+
+
+def _split_platform_discount(vendors: list[VendorQuote], discount: Decimal) -> None:
+    """
+    Split a marketplace coupon (VAT-inclusive AED) between the vendors in proportion to the value
+    of their items. Rounding is cumulative, so the shares add up to the discount to the fils and
+    no share exceeds that vendor's items.
+    """
+    items_total = sum((v.items_gross for v in vendors), ZERO)
+    discount = min(quantize_aed(discount), items_total)
+    if discount <= 0:
+        return
+    seen = allocated = ZERO
+    for vq in vendors:
+        seen += vq.items_gross
+        upto = quantize_aed(discount * seen / items_total)
+        vq.platform_discount = upto - allocated
+        allocated = upto
 
 
 def build_quote(
@@ -189,4 +215,6 @@ def build_quote(
             prices_include_vat=vq.vendor.prices_include_vat,
         )
         vq.delivery_net, vq.delivery_vat = d_net, d_vat
-    return CartQuote(vendors=list(groups.values()), platform_discount=quantize_aed(platform_discount))
+    vendors = list(groups.values())
+    _split_platform_discount(vendors, platform_discount)
+    return CartQuote(vendors=vendors)

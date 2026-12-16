@@ -98,6 +98,77 @@ class CouponMathTests(TestCase):
         self.assertEqual(cart.coupon_code, "")
 
 
+class MarketplaceCouponSplitTests(TestCase):
+    """A marketplace coupon is shared between the vendor orders, so each one asks for the right cash."""
+
+    def setUp(self):
+        self.a = make_vendor(slug="split-a", charges_vat=False, delivery_charge=D("15.00"))
+        self.b = make_vendor(slug="split-b", charges_vat=False, delivery_charge=D("0"))
+        self.pa = make_product(self.a, price="100.00")
+        self.pb = make_product(self.b, price="50.00")
+        make_coupon(None, code="MKT30", discount_type="fixed", value=D("30"))
+        self.cart = make_cart([(self.pa, 1), (self.pb, 1)])
+        self.cart.coupon_code = "MKT30"
+        self.cart.save()
+
+    def place(self):
+        order = place_cod_order(self.cart)
+        return order, order.vendor_orders.get(vendor=self.a), order.vendor_orders.get(vendor=self.b)
+
+    def test_split_is_proportional_to_items_and_adds_up_to_the_order_total(self):
+        quoted = get_cart_summary(cart=self.cart).grand_total
+        order, va, vb = self.place()
+        self.assertEqual((va.platform_discount, vb.platform_discount), (D("20.00"), D("10.00")))
+        self.assertEqual((va.amount_due, vb.amount_due), (D("95.00"), D("40.00")))   # delivery is never discounted
+        self.assertEqual(order.total_amount, va.amount_due + vb.amount_due)
+        self.assertEqual(order.total_amount, quoted)
+        self.assertEqual(order.payment_transactions.get().amount, D("135.00"))
+
+    def test_shares_add_up_to_the_fils_when_the_split_does_not_divide_evenly(self):
+        Coupon.objects.filter(code="MKT30").update(value=D("10"))
+        products = [make_product(make_vendor(slug=f"third-{i}", charges_vat=False, delivery_charge=D("0")), price="10.00") for i in range(3)]
+        cart = make_cart([(p, 1) for p in products])
+        cart.coupon_code = "MKT30"
+        cart.save()
+        order = place_cod_order(cart)
+        shares = sorted(vo.platform_discount for vo in order.vendor_orders.all())
+        self.assertEqual(shares, [D("3.33"), D("3.33"), D("3.34")])
+        self.assertEqual(order.total_amount, D("20.00"))
+
+    def test_cancelling_one_vendor_order_keeps_the_other_vendors_discount(self):
+        from orders.models import OrderStatus
+        from orders.services import transition_vendor_order
+
+        order, va, vb = self.place()
+        transition_vendor_order(vendor_order=vb, new_status=OrderStatus.CANCELLED)
+        self.assertEqual(order.payment_transactions.get().amount, va.amount_due)
+
+    def test_the_vendor_is_paid_in_full_because_the_marketplace_funds_the_coupon(self):
+        from finance.models import LedgerEntry
+        from orders.models import OrderStatus
+        from orders.services import transition_vendor_order
+
+        order, va, vb = self.place()
+        commission = CommissionEntry.objects.get(vendor_order=va).amount
+        self.assertEqual(commission, D("10.00"))
+        transition_vendor_order(vendor_order=va, new_status=OrderStatus.DELIVERED, force=True)
+        self.assertEqual(LedgerEntry.objects.get(vendor_order=va, entry_type="sale").amount, D("115.00"))
+
+    def test_the_vendor_is_told_the_discounted_amount_to_collect(self):
+        order, va, vb = self.place()
+        self.client.force_login(self.a.user)
+        page = self.client.get(reverse("vendors:portal-order-detail", kwargs={"pk": va.pk}))
+        self.assertContains(page, "collect AED 95.00")
+        self.assertNotContains(page, "collect AED 115.00")
+
+    def test_a_vendor_coupon_has_no_marketplace_share(self):
+        make_coupon(self.a, code="OWN10")
+        self.cart.coupon_code = "OWN10"
+        self.cart.save()
+        order, va, vb = self.place()
+        self.assertEqual((va.platform_discount, vb.platform_discount), (D("0.00"), D("0.00")))
+
+
 class CouponRuleTests(TestCase):
     def setUp(self):
         self.a = make_vendor(slug="rule-a")

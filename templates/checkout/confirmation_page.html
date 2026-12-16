@@ -56,7 +56,8 @@
         </ul>
         <dl class="an-sum__rows an-sum__rows--tight">
           {% if vo.discount_total %}<div class="an-sum__row an-discount-row"><dt>{% trans "Coupon" %} {{ vo.coupon_code }}</dt><dd>&minus; AED {{ vo.discount_total }}</dd></div>{% endif %}
-          <div class="an-sum__row an-sum__row--strong"><dt>{% trans "Delivery + VAT included" %}</dt><dd>AED {{ vo.total }}</dd></div>
+          {% if vo.platform_discount %}<div class="an-sum__row an-discount-row"><dt>{% trans "Marketplace coupon" %}</dt><dd>&minus; AED {{ vo.platform_discount }}</dd></div>{% endif %}
+          <div class="an-sum__row an-sum__row--strong"><dt>{% trans "Delivery + VAT included" %}</dt><dd>AED {{ vo.amount_due }}</dd></div>
         </dl>
       </div>
       {% endfor %}

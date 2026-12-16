@@ -75,6 +75,8 @@ def dispatch_order_confirmation_notification(*, order_id: int) -> None:
             f"  Delivery: AED {format_aed(vo.delivery_gross)}   VAT: AED {format_aed(vo.vat_amount)}   "
             f"Subtotal: AED {format_aed(vo.total)}"
         )
+        if vo.platform_discount:
+            lines.append(f"  Marketplace coupon: -AED {format_aed(vo.platform_discount)}   To pay: AED {format_aed(vo.amount_due)}")
     track = _abs(reverse("orders:track-result", kwargs={"reference": order.public_reference}))
     body = (
         f"Hi {name},\n\n"
@@ -130,7 +132,8 @@ def dispatch_vendor_new_order_notification(*, order_id: int) -> None:
             subject=f"New order {vo.reference}",
             message=(
                 f"Hello {vo.vendor.contact_name},\n\nYou have a new Cash on Delivery order.\n\n"
-                f"Order: {vo.reference}\n{items}\n\nOrder value: AED {format_aed(vo.total)}\n\n"
+                f"Order: {vo.reference}\n{items}\n\nOrder value: AED {format_aed(vo.total)}\n"
+                f"Cash to collect: AED {format_aed(vo.amount_due)}\n\n"
                 f"Open it in your vendor portal to accept and fulfil it:\n{portal}\n\n{_site_name()}"
             ),
         )

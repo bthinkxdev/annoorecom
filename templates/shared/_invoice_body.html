@@ -32,7 +32,8 @@
         {% endfor %}
         <tr><td>Delivery</td><td></td><td class="r">{{ vo.delivery_net|floatformat:2 }}</td><td></td><td class="r">{{ vo.delivery_vat|floatformat:2 }}</td><td class="r">{{ vo.delivery_gross|floatformat:2 }}</td></tr>
         {% if vo.discount_total %}<tr><td colspan="5" class="r">Coupon {{ vo.coupon_code }} (already deducted from the items above)</td><td class="r">-{{ vo.discount_total|floatformat:2 }}</td></tr>{% endif %}
-        <tr class="tot"><td colspan="5" class="r">Subtotal ({{ vo.vendor.store_name }})</td><td class="r">{{ vo.total|floatformat:2 }}</td></tr>
+        {% if vo.platform_discount %}<tr><td colspan="5" class="r">Marketplace coupon</td><td class="r">-{{ vo.platform_discount|floatformat:2 }}</td></tr>{% endif %}
+        <tr class="tot"><td colspan="5" class="r">Subtotal ({{ vo.vendor.store_name }})</td><td class="r">{{ vo.amount_due|floatformat:2 }}</td></tr>
       </tbody>
     </table>
   </div>

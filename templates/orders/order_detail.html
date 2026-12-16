@@ -55,7 +55,8 @@
         {% if vo.discount_total %}<div class="an-discount-row"><span>{% trans "Coupon" %} {{ vo.coupon_code }} ({% trans "already deducted from the items" %})</span><span>&minus; AED {{ vo.discount_total|floatformat:2 }}</span></div>{% endif %}
         <div><span>{% trans "VAT" %}</span><span>AED {{ vo.vat_amount|floatformat:2 }}</span></div>
         <div><span>{% trans "Delivery" %}</span><span>{% if vo.delivery_gross == 0 %}{% trans "Free" %}{% else %}AED {{ vo.delivery_gross|floatformat:2 }}{% endif %}</span></div>
-        <div class="an-totals__sum"><span>{% trans "Subtotal" %}</span><span>AED {{ vo.total|floatformat:2 }}</span></div>
+        {% if vo.platform_discount %}<div class="an-discount-row"><span>{% trans "Marketplace coupon" %}</span><span>&minus; AED {{ vo.platform_discount|floatformat:2 }}</span></div>{% endif %}
+        <div class="an-totals__sum"><span>{% trans "Subtotal" %}</span><span>AED {{ vo.amount_due|floatformat:2 }}</span></div>
       </div>
       {% if vo.tracking_reference %}<div class="an-courier">{% trans "Courier" %}: {{ vo.courier_name }} {{ vo.tracking_reference }}</div>{% endif %}
     </section>
