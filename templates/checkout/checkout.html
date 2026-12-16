@@ -275,7 +275,7 @@
         {% if summary.has_stock_issues %}
         <button type="button" class="btn btn-annoor an-sum__cta" disabled>{% trans "Place Order" %}</button>
         <p class="an-sum__error">{% trans "Some items are out of stock or unavailable. Please edit your cart." %}</p>
-        {% elif not reservation_active %}
+        {% elif shortages %}
         <button type="button" class="btn btn-annoor an-sum__cta" disabled>{% trans "Place Order" %}</button>
         {% else %}
         <button type="submit" form="checkout-form" id="place-order-btn" data-place-order class="btn btn-annoor an-sum__cta an-sum__cta--desktop"><svg aria-hidden="true"><use href="#i-lock"/></svg>{% trans "Place Order (Cash on Delivery)" %}</button>
@@ -288,7 +288,7 @@
 </div>
 
 {# Mobile: fixed place-order bar (the bottom navigation is hidden on this page) #}
-{% if summary.lines and reservation_active and not summary.has_stock_issues %}
+{% if summary.lines and not shortages and not summary.has_stock_issues %}
 <div class="an-checkout-bar">
   <div><small>{% trans "Total payable" %}</small><strong>AED {{ summary.grand_total }}</strong></div>
   <button type="submit" form="checkout-form" data-place-order class="btn btn-annoor">{% trans "Place Order (COD)" %}</button>

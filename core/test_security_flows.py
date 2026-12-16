@@ -237,6 +237,39 @@ class StockHoldCapTests(TestCase):
         self.assertEqual(StockReservation.objects.count(), 1)
 
 
+class CheckoutHoldPageTests(TestCase):
+    """What the checkout page offers, with and without a stock hold."""
+
+    PLACE_ORDER = 'id="place-order-btn"'
+    TIMER = 'id="reservation-banner"'
+
+    def setUp(self):
+        cache.clear()
+        self.product = make_product(make_vendor(slug="hold-page"), stock=3)
+
+    def open_checkout(self, client, quantity):
+        fill_cart(client, self.product, quantity=quantity)
+        return client.get(reverse("checkout:checkout"))
+
+    def test_with_a_hold_the_timer_and_the_button_are_shown(self):
+        page = self.open_checkout(self.client, 2)
+        self.assertContains(page, self.TIMER)
+        self.assertContains(page, self.PLACE_ORDER)
+
+    def test_over_the_hold_limit_the_customer_can_still_order_but_is_promised_no_hold(self):
+        with self.settings(CHECKOUT_RESERVATIONS_PER_IP=0):
+            page = self.open_checkout(self.client, 2)
+        self.assertNotContains(page, self.TIMER)
+        self.assertContains(page, self.PLACE_ORDER)
+
+    def test_stock_held_by_another_customer_blocks_the_button(self):
+        self.open_checkout(Client(), 3)
+        page = self.open_checkout(Client(), 1)
+        self.assertEqual(page.context["shortages"], [(self.product.name, 1, 0)])
+        self.assertNotContains(page, self.TIMER)
+        self.assertNotContains(page, self.PLACE_ORDER)
+
+
 class ReviewIntegrityTests(TestCase):
     """M3 + M4."""
 

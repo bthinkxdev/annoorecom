@@ -125,17 +125,25 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
     gateways = get_enabled_gateways()
     selected_gateway_key = request.session.get("checkout_gateway_key") or (next(iter(gateways), ""))
 
-    from datetime import timedelta
     from core.services import get_site_settings
 
     site = get_site_settings()
+    reservation = None
     shortages = []
-    expires_at = None
     if summary.lines and not summary.has_stock_issues:
-        if not session.reservation_expires_at or session.reservation_expires_at <= timezone.now():
-            session.reservation_expires_at = timezone.now() + timedelta(minutes=site.reservation_minutes or 15)
-            session.save(update_fields=["reservation_expires_at", "updated_at"])
-        expires_at = session.reservation_expires_at
+        #A live hold is simply kept; creating a NEW hold is limited per client so stock cannot be locked from fresh sessions.
+        #Over the limit the customer can still order (stock is re-checked at placement), there is just no hold or timer.
+        holding = session.reservation_expires_at is not None and session.reservation_expires_at > timezone.now()
+        over_hold_limit = not holding and throttle.hit(
+            "checkout-reserve", client_ip(request),
+            limit=getattr(settings, "CHECKOUT_RESERVATIONS_PER_IP", 6), window=900,
+        )
+        if not over_hold_limit:
+            reservation = start_checkout_reservation(session=session, summary=summary)
+            if not reservation.ok:
+                shortages = reservation.shortages
+                reservation = None
+    expires_at = reservation.expires_at if reservation else None
 
     is_buy_now = request.session.get("checkout_mode") == "buy_now"
     mpx_events = []
