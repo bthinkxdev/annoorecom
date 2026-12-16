@@ -15,9 +15,10 @@ from payments.adapters.stripe import StripeAdapter
 if TYPE_CHECKING:
     from payments.adapters.base import PaymentGatewayAdapter
 
+# The order here is the order at checkout, and the first enabled gateway is preselected.
 PAYMENT_GATEWAYS: dict[str, PaymentGatewayAdapter] = {
-    CashOnDeliveryAdapter.key: CashOnDeliveryAdapter(),
     StripeAdapter.key: StripeAdapter(),
+    CashOnDeliveryAdapter.key: CashOnDeliveryAdapter(),
 }
 
 

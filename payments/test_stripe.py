@@ -229,10 +229,12 @@ class AvailabilityTests(StripeTestCase):
         cache.clear()
         self.assertEqual(set(get_enabled_gateways()), {"cod"})
 
-    def test_checkout_page_shows_the_card_option(self):
+    def test_card_is_the_first_and_preselected_option_with_cod_below_it(self):
         response = self.client.get(reverse("checkout:checkout"))
-        self.assertContains(response, 'value="stripe"')
+        self.assertEqual(list(response.context["payment_gateways"]), ["stripe", "cod"])
+        self.assertEqual(response.context["selected_gateway_key"], "stripe")
         self.assertContains(response, "Credit / Debit Card")
+        self.assertContains(response, ">Pay and Place Order</span>", count=2)
 
     def test_a_forged_card_choice_is_refused_while_the_switch_is_off(self):
         site = get_site_settings()

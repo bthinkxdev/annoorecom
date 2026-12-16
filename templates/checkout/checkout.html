@@ -279,7 +279,7 @@
         {% elif shortages %}
         <button type="button" class="btn btn-annoor an-sum__cta" disabled>{% trans "Place Order" %}</button>
         {% else %}
-        <button type="submit" form="checkout-form" id="place-order-btn" data-place-order class="btn btn-annoor an-sum__cta an-sum__cta--desktop"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-label-cod="{% trans 'Place Order (Cash on Delivery)' %}" data-label-stripe="{% trans 'Continue to Payment' %}">{% if selected_gateway_key == 'stripe' %}{% trans "Continue to Payment" %}{% else %}{% trans "Place Order (Cash on Delivery)" %}{% endif %}</span></button>
+        <button type="submit" form="checkout-form" id="place-order-btn" data-place-order class="btn btn-annoor an-sum__cta an-sum__cta--desktop"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-label-cod="{% trans 'Place Order (Cash on Delivery)' %}" data-label-stripe="{% trans 'Pay and Place Order' %}">{% if selected_gateway_key == 'stripe' %}{% trans "Pay and Place Order" %}{% else %}{% trans "Place Order (Cash on Delivery)" %}{% endif %}</span></button>
         <div id="checkout-result-summary"></div>
         {% endif %}
       </div>
@@ -292,7 +292,7 @@
 {% if summary.lines and not shortages and not summary.has_stock_issues %}
 <div class="an-checkout-bar">
   <div><small>{% trans "Total payable" %}</small><strong>AED {{ summary.grand_total }}</strong></div>
-  <button type="submit" form="checkout-form" data-place-order class="btn btn-annoor"><span data-label-cod="{% trans 'Place Order (COD)' %}" data-label-stripe="{% trans 'Pay by Card' %}">{% if selected_gateway_key == 'stripe' %}{% trans "Pay by Card" %}{% else %}{% trans "Place Order (COD)" %}{% endif %}</span></button>
+  <button type="submit" form="checkout-form" data-place-order class="btn btn-annoor"><span data-label-cod="{% trans 'Place Order (COD)' %}" data-label-stripe="{% trans 'Pay and Place Order' %}">{% if selected_gateway_key == 'stripe' %}{% trans "Pay and Place Order" %}{% else %}{% trans "Place Order (COD)" %}{% endif %}</span></button>
 </div>
 {% endif %}
 
