@@ -21,7 +21,7 @@ from core import audit
 from finance.models import LedgerEntry, Settlement
 from finance.services import get_vendor_earnings
 from orders.exceptions import InvalidOrderStatusTransitionError
-from orders.models import OrderItem, OrderStatus, VendorOrder
+from orders.models import PLACED_STATUS_CHOICES, UNPLACED_STATUSES, OrderItem, OrderStatus, VendorOrder
 from orders.services import next_statuses, self_dealing_reasons, transition_vendor_order
 from vendors import services
 from vendors.forms import CollectionForm, QuickProductForm, StoreSettingsForm
@@ -91,7 +91,7 @@ def _ctx(request, nav, title, **extra):
 def portal_home(request: HttpRequest) -> HttpResponse:
     vendor = request.vendor
     products = Product.objects.filter(vendor=vendor)
-    open_orders = VendorOrder.objects.filter(vendor=vendor).exclude(status__in=[OrderStatus.DELIVERED, OrderStatus.CANCELLED])
+    open_orders = VendorOrder.objects.placed().filter(vendor=vendor).exclude(status__in=[OrderStatus.DELIVERED, OrderStatus.CANCELLED])
     store_url = request.build_absolute_uri(vendor.get_absolute_url())
     return render(request, "vendors/portal/home.html", _ctx(
         request, "home", "Dashboard",
@@ -105,14 +105,14 @@ def portal_home(request: HttpRequest) -> HttpResponse:
         )[:5],
         top_products=(
             OrderItem.objects.filter(vendor_order__vendor=vendor)
-            .exclude(vendor_order__status=OrderStatus.CANCELLED)
+            .exclude(vendor_order__status__in=[OrderStatus.CANCELLED, *UNPLACED_STATUSES])
             .values("product_id", "product__name")
             .annotate(units=Sum("quantity"), revenue=Sum("line_total"))
             .order_by("-units")[:5]
         ),
         new_orders=open_orders.filter(status=OrderStatus.PENDING).count(),
         open_orders=open_orders.count(),
-        recent_orders=VendorOrder.objects.filter(vendor=vendor).select_related("order")[:6],
+        recent_orders=VendorOrder.objects.placed().filter(vendor=vendor).select_related("order")[:6],
         earnings=get_vendor_earnings(vendor=vendor) if vendor.status != VendorStatus.PENDING else None,
     ))
 
@@ -224,7 +224,7 @@ def inventory(request: HttpRequest) -> HttpResponse:
 @vendor_required
 @require_http_methods(["GET"])
 def order_list(request: HttpRequest) -> HttpResponse:
-    qs = VendorOrder.objects.filter(vendor=request.vendor).select_related("order").order_by("-created_at")
+    qs = VendorOrder.objects.placed().filter(vendor=request.vendor).select_related("order").order_by("-created_at")
     status = request.GET.get("status", "")
     if status in OrderStatus.values:
         qs = qs.filter(status=status)
@@ -234,7 +234,7 @@ def order_list(request: HttpRequest) -> HttpResponse:
     page_obj = Paginator(qs, 20).get_page(request.GET.get("page"))
     return render(request, "vendors/portal/order_list.html", _ctx(
         request, "orders", "Orders", page_obj=page_obj, objects=page_obj.object_list,
-        statuses=OrderStatus.choices, status=status, query=query,
+        statuses=PLACED_STATUS_CHOICES, status=status, query=query,
     ))
 
 
@@ -243,7 +243,7 @@ def order_list(request: HttpRequest) -> HttpResponse:
 def order_detail(request: HttpRequest, pk: int) -> HttpResponse:
     """A vendor sees only its own items plus the delivery details needed for fulfilment."""
     vo = get_object_or_404(
-        VendorOrder.objects.select_related("order", "vendor").prefetch_related("items__product"), pk=pk, vendor=request.vendor
+        VendorOrder.objects.placed().select_related("order", "vendor").prefetch_related("items__product"), pk=pk, vendor=request.vendor
     )
     snap = vo.order.delivery_address_snapshot or {}
     flagged = bool(self_dealing_reasons(vo))
@@ -260,7 +260,7 @@ def order_detail(request: HttpRequest, pk: int) -> HttpResponse:
 @vendor_required
 @require_POST
 def order_transition(request: HttpRequest, pk: int) -> HttpResponse:
-    vo = get_object_or_404(VendorOrder, pk=pk, vendor=request.vendor)
+    vo = get_object_or_404(VendorOrder.objects.placed(), pk=pk, vendor=request.vendor)
     new_status = request.POST.get("new_status", "")
     if new_status not in VENDOR_ACTIONS:
         raise Http404()

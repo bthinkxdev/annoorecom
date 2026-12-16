@@ -18,7 +18,7 @@
   {% include "checkout/partials/stepper.html" with step=2 %}
   <div class="an-checkout__head">
     <h1 class="an-page-title">{% trans "Checkout" %}</h1>
-    <p>{% trans "Complete your order securely. Payment is Cash on Delivery." %}</p>
+    <p>{% if card_payments_enabled %}{% trans "Complete your order securely." %}{% else %}{% trans "Complete your order securely. Payment is Cash on Delivery." %}{% endif %}</p>
   </div>
 {% if summary.lines %}
   {% for line in summary.lines %}
@@ -165,8 +165,9 @@
           <div class="an-choice an-choice--pay">
             <input type="radio" name="gateway_key" value="{{ key }}" id="gw-{{ key }}" {% if selected_gateway_key == key %}checked{% endif %}>
             <label class="an-choice__body" for="gw-{{ key }}">
-              <span class="an-choice__title"><svg aria-hidden="true"><use href="#i-cash"/></svg>{{ adapter.display_name }}</span>
-              {% if key == 'cod' %}<span class="an-choice__text">{% trans "Pay in cash when your order arrives" %}</span>{% endif %}
+              <span class="an-choice__title"><svg aria-hidden="true"><use href="#{% if adapter.is_async %}i-card{% else %}i-cash{% endif %}"/></svg>{% trans adapter.display_name %}</span>
+              {% if key == 'cod' %}<span class="an-choice__text">{% trans "Pay in cash when your order arrives" %}</span>
+              {% elif key == 'stripe' %}<span class="an-choice__text">{% trans "Visa, Mastercard, Apple Pay or Google Pay. You will pay on Stripe's secure page." %}</span>{% endif %}
             </label>
           </div>
           {% empty %}
@@ -278,7 +279,7 @@
         {% elif shortages %}
         <button type="button" class="btn btn-annoor an-sum__cta" disabled>{% trans "Place Order" %}</button>
         {% else %}
-        <button type="submit" form="checkout-form" id="place-order-btn" data-place-order class="btn btn-annoor an-sum__cta an-sum__cta--desktop"><svg aria-hidden="true"><use href="#i-lock"/></svg>{% trans "Place Order (Cash on Delivery)" %}</button>
+        <button type="submit" form="checkout-form" id="place-order-btn" data-place-order class="btn btn-annoor an-sum__cta an-sum__cta--desktop"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-label-cod="{% trans 'Place Order (Cash on Delivery)' %}" data-label-stripe="{% trans 'Continue to Payment' %}">{% if selected_gateway_key == 'stripe' %}{% trans "Continue to Payment" %}{% else %}{% trans "Place Order (Cash on Delivery)" %}{% endif %}</span></button>
         <div id="checkout-result-summary"></div>
         {% endif %}
       </div>
@@ -291,7 +292,7 @@
 {% if summary.lines and not shortages and not summary.has_stock_issues %}
 <div class="an-checkout-bar">
   <div><small>{% trans "Total payable" %}</small><strong>AED {{ summary.grand_total }}</strong></div>
-  <button type="submit" form="checkout-form" data-place-order class="btn btn-annoor">{% trans "Place Order (COD)" %}</button>
+  <button type="submit" form="checkout-form" data-place-order class="btn btn-annoor"><span data-label-cod="{% trans 'Place Order (COD)' %}" data-label-stripe="{% trans 'Pay by Card' %}">{% if selected_gateway_key == 'stripe' %}{% trans "Pay by Card" %}{% else %}{% trans "Place Order (COD)" %}{% endif %}</span></button>
 </div>
 {% endif %}
 
@@ -318,15 +319,28 @@
     if (form && overlay) {
       form.addEventListener('htmx:beforeRequest', function () { overlay.classList.remove('d-none'); });
       form.addEventListener('htmx:afterRequest', function (e) {
-        if (e.detail.xhr?.getResponseHeader('HX-Redirect')) sessionStorage.removeItem(K); else overlay.classList.add('d-none');
+        var to = e.detail.xhr?.getResponseHeader('HX-Redirect');
+        if (!to) return overlay.classList.add('d-none');
+        // leaving for the card payment page: keep what was typed, in case the customer comes back without paying
+        if (/^https:/.test(to)) sessionStorage.co_paying = '1'; else sessionStorage.removeItem(K);
       });
     }
+    function labelPlaceOrderButtons() {
+      var chosen = document.querySelector('input[name="gateway_key"]:checked');
+      if (!chosen) return;
+      document.querySelectorAll('[data-place-order] [data-label-cod]').forEach(function (label) {
+        label.textContent = label.getAttribute('data-label-' + chosen.value) || label.textContent;
+      });
+    }
+    form?.addEventListener('change', labelPlaceOrderButtons);
+    document.body.addEventListener('htmx:afterSettle', labelPlaceOrderButtons);
     if (form) {
       for (var [k, v] of JSON.parse(sessionStorage[K] || '[]')) {
         var el = form.querySelector(`[name="${k}"][value="${CSS.escape(v)}"]`) || form.elements[k];
         if (el) /radio|checkbox/.test(el.type) ? (el.checked = 1) : (el.value = v);
       }
       radios[0]?.dispatchEvent(new Event('change'));
+      labelPlaceOrderButtons();
       form.oninput = form.onchange = () => sessionStorage[K] = JSON.stringify([...new FormData(form)].filter(([k]) => !/csrf|idempotency/.test(k)));
     }
 
@@ -361,6 +375,7 @@
       var sel = doc.querySelector('#order-summary-container') ? '#order-summary-container' : '.an-checkout';
       document.querySelector(sel)?.replaceWith(doc.querySelector(sel));
       document.querySelector('.an-checkout-bar')?.replaceWith(doc.querySelector('.an-checkout-bar') || '');
+      labelPlaceOrderButtons();
     });
   });
 </script>
@@ -369,6 +384,11 @@ window.addEventListener('pageshow', function (event) {
     var nav = performance.getEntriesByType('navigation')[0];
 
     if (event.persisted || (nav && nav.type === 'back_forward')) {
+        if (sessionStorage.co_paying) {
+            // Back from the card payment page: reload, the server closes the unpaid attempt
+            sessionStorage.removeItem('co_paying');
+            return window.location.reload();
+        }
         window.location.replace('/');
     }
 });

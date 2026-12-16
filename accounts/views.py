@@ -805,7 +805,7 @@ def customer_invoice_detail(request: HttpRequest, pk: int) -> HttpResponse:
     from django.shortcuts import get_object_or_404
     
     order = get_object_or_404(
-        Order.objects.select_related("customer_profile__user", "currency", "cart"), 
+        Order.objects.placed().select_related("customer_profile__user", "currency", "cart"), 
         pk=pk
     )
     

@@ -16,7 +16,7 @@
           {% if vo.discount_total %}<tr class="text-success"><td colspan="5" class="text-end">Your coupon {{ vo.coupon_code }} (already deducted above)</td><td class="text-end">&minus;{{ vo.discount_total|floatformat:2 }}</td></tr>{% endif %}
           <tr><td colspan="5" class="text-end">Delivery (incl. VAT)</td><td class="text-end">{{ vo.delivery_gross|floatformat:2 }}</td></tr>
           {% if vo.platform_discount %}<tr class="text-success"><td colspan="5" class="text-end">Marketplace coupon (paid by the marketplace; your earnings are unchanged)</td><td class="text-end">&minus;{{ vo.platform_discount|floatformat:2 }}</td></tr>{% endif %}
-          <tr class="fw-bold"><td colspan="5" class="text-end">Cash to collect (AED)</td><td class="text-end">{{ vo.amount_due|floatformat:2 }}</td></tr>
+          <tr class="fw-bold"><td colspan="5" class="text-end">{% if vo.order.is_cash_on_delivery %}Cash to collect (AED){% else %}Paid online by the customer (AED){% endif %}</td><td class="text-end">{{ vo.amount_due|floatformat:2 }}</td></tr>
         </tfoot></table></div>
     </div>
     {% if flagged_for_review %}<div class="alert alert-warning">This order is flagged for review by marketplace staff. Delivery will be confirmed by staff.</div>{% endif %}
@@ -37,7 +37,7 @@
       <p class="mb-1 fw-semibold">{{ address.name }}</p>
       <p class="mb-1 small">{{ address.phone }}<br>{{ address.email }}</p>
       <p class="mb-0 small">{{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}<br>{{ address.city }}, {{ address.state }} {{ address.pincode }}</p>
-      <hr><p class="small text-secondary mb-0">Payment: Cash on Delivery &mdash; collect AED {{ vo.amount_due|floatformat:2 }}.</p>
+      <hr><p class="small text-secondary mb-0">{% if vo.order.is_cash_on_delivery %}Payment: Cash on Delivery &mdash; collect AED {{ vo.amount_due|floatformat:2 }}.{% else %}Payment: paid online by card &mdash; do not collect any money on delivery.{% endif %}</p>
     </div></div>
   </div>
 </div>

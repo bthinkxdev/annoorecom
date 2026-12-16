@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Optional, Union
 
 from django.conf import settings
@@ -222,9 +222,14 @@ def _target_label(target) -> str:
 
 
 @transaction.atomic
-def reserve_for_checkout(*, session: "CheckoutSession", lines, minutes: Optional[int] = None) -> ReservationResult:
+def reserve_for_checkout(
+    *, session: "CheckoutSession", lines, minutes: Optional[int] = None, until: Optional[datetime] = None
+) -> ReservationResult:
     """
     Hold the stock of every cart line for ``minutes`` (site setting, default 15).
+
+    ``until`` is for an online payment in progress: the full quantity is held (no cap)
+    until that moment, replacing whatever the session held before.
 
     ``lines`` is any iterable of objects with ``product_id``, ``variant_id`` and ``quantity``.
     All-or-nothing: if any line cannot be fully reserved nothing is held and the
@@ -243,7 +248,8 @@ def reserve_for_checkout(*, session: "CheckoutSession", lines, minutes: Optional
     for line in lines:
         wanted[_line_key(line)] = wanted.get(_line_key(line), 0) + line.quantity
     #Holds are capped so an anonymous client cannot lock the whole stock: the rest is checked at placement.
-    wanted = _cap_hold(wanted)
+    if until is None:
+        wanted = _cap_hold(wanted)
 
     existing = list(
         StockReservation.objects.select_for_update().filter(
@@ -254,7 +260,7 @@ def reserve_for_checkout(*, session: "CheckoutSession", lines, minutes: Optional
     for r in existing:
         key = ("v", r.variant_id) if r.variant_id else ("p", r.product_id)
         held[key] = held.get(key, 0) + r.quantity
-    if existing and held == wanted:
+    if existing and held == wanted and until is None:
         return ReservationResult(ok=True, expires_at=min(r.expires_at for r in existing))
 
     locked = _lock_targets(lines)
@@ -270,7 +276,7 @@ def reserve_for_checkout(*, session: "CheckoutSession", lines, minutes: Optional
     StockReservation.objects.filter(checkout_session=session, status=ReservationStatus.RESERVED).update(
         status=ReservationStatus.RELEASED, updated_at=now
     )
-    expires_at = now + timedelta(minutes=minutes)
+    expires_at = until or now + timedelta(minutes=minutes)
     seen = set()
     for line in lines:
         key = _line_key(line)

@@ -280,6 +280,12 @@ META_CAPI_ACCESS_TOKEN = env("META_CAPI_ACCESS_TOKEN", default="").strip()
 META_TEST_EVENT_CODE = env("META_TEST_EVENT_CODE", default="").strip()
 META_API_VERSION = env("META_API_VERSION", default="v21.0")
 
+#stripe - card payments stay unavailable until both keys are set. The API version is pinned so a
+#change on the Stripe account can never alter the shape of responses or events this code reads.
+STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="").strip()
+STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="").strip()
+STRIPE_API_VERSION = "2026-11-18.endive"
+
 #marketplace
 #public base URL used in emails / invitation links (no trailing slash)
 SITE_URL = env("SITE_URL", default="http://localhost:8000").rstrip("/")

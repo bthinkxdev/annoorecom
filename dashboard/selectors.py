@@ -207,7 +207,8 @@ def get_recent_orders(*, limit: int = 6) -> list[Order]:
     activity (a courier scan, an address edit) — see orders.models.Order.Meta.ordering.
     """
     return list(
-        Order.objects.select_related("customer_profile__user", "currency")
+        Order.objects.placed()
+        .select_related("customer_profile__user", "currency")
         .order_by(F("success_at").desc(nulls_last=True), "-created_at")[:limit]
     )
 

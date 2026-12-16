@@ -83,12 +83,12 @@ def _rank(rule: str, category_ids: Sequence[int], vendor_ids: Sequence[int]) -> 
     if rule in ("under_50", "under_100"):
         return _by_discount(base.filter(base_price__gt=0, base_price__lte=50 if rule == "under_50" else 100))
     if rule == "best_sellers":
-        from orders.models import OrderItem
+        from orders.models import UNPLACED_STATUSES, OrderItem
 
         since = timezone.now() - timedelta(days=BEST_SELLER_DAYS)
         sold = (
             OrderItem.objects.filter(created_at__gte=since, product__in=base.values("id"))
-            .exclude(vendor_order__status="cancelled")
+            .exclude(vendor_order__status__in=["cancelled", *UNPLACED_STATUSES])
             .values("product_id").annotate(units=Sum("quantity")).order_by("-units")[:CANDIDATES]
         )
         ranked = [row["product_id"] for row in sold]

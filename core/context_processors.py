@@ -48,12 +48,14 @@ def storefront(request: HttpRequest) -> dict[str, Any]:
     wishlist_product_ids = get_wishlist_product_ids(request=request)
     
     from cms.selectors import get_published_pages
+    from payments.registry import get_enabled_gateways
 
     site_settings = get_site_settings()
 
     return {
         "meta_pixel_id": meta_pixel.pixel_id(site_settings),
         "site_settings": site_settings,
+        "card_payments_enabled": "stripe" in get_enabled_gateways(),
         "category_tree": get_category_tree(),
         "cart_count": get_cart_count(request=request),
         "cart_product_ids": get_cart_product_ids(request=request),

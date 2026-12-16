@@ -216,7 +216,7 @@ def transition_vendor_order(
     ``force`` (Super Admin only, checked by the caller) allows any forward jump but never
     reopens a Delivered / Cancelled order. Side effects, all in one transaction:
       * Dispatched / Delivered / Cancelled timestamps
-      * Cancelled → stock goes back and pending commission is voided
+      * Cancelled → stock goes back, pending commission is voided and a card payment is refunded
       * Delivered → commission is earned and the vendor ledger is credited; when the whole
         parent order is delivered the COD cash is marked collected
     """
@@ -300,6 +300,9 @@ def transition_vendor_order(
     if new_status == OrderStatus.CANCELLED:
         _restock_vendor_order(vendor_order, reason=f"vendor_order_cancelled:{vendor_order.reference}")
         finance_services.on_vendor_order_cancelled(vendor_order=vendor_order, actor=actor)
+        from payments.stripe_services import schedule_vendor_order_refund
+
+        schedule_vendor_order_refund(vendor_order=vendor_order)
     elif new_status == OrderStatus.DELIVERED:
         finance_services.on_vendor_order_delivered(vendor_order=vendor_order, actor=actor)
 

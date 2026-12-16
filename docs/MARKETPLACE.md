@@ -48,15 +48,43 @@ Roles are Django groups bundling marketplace permissions (`core.PlatformPermissi
 
 ## 4. Configuration (Super Admin dashboard, no code or DB access needed)
 
-* **Settings** — VAT rate and TRN, reservation minutes, COD on/off, vendor registration open/closed, contact details, currency.
+* **Settings** — VAT rate and TRN, reservation minutes, COD on/off, Card payments on/off, vendor registration open/closed, contact details, currency.
 * **Vendor commission** — percent of net sales or fixed AED per unit, entered with the vendor (Add vendor, or the Approve step) and changeable on the vendor page (Commission card). Changes apply to new orders only and are audit-logged. Vendors always need approval: there is no auto-approve switch, because approval is where the commission is agreed.
 * **Vendors** — approval mode, storefront visibility, status.
 
 Vendors control their own delivery charge, VAT registration and whether their prices include VAT (**Vendor portal → Store settings**).
 
-## 5. Payments and adding ACE Bank later
+## 5. Payments
 
-`payments.registry.PAYMENT_GATEWAYS` maps a key to an adapter (`create_payment_intent`, `verify_webhook`, `capture`, `refund`). Only `cod` is registered. To add ACE Bank: implement an adapter (use `is_async = True` for redirect + callback), register it, and add its credentials to the environment. Checkout, orders and finance need no change — `payments.services.confirm_payment_success` is the single convergence point. A generic webhook route already exists at `/payments/webhooks/<gateway_key>/`.
+`payments.registry.PAYMENT_GATEWAYS` maps a key to an adapter. Two are registered: `cod` and `stripe`. A gateway is offered at checkout only when its switch in Settings is on **and** its keys are in the environment.
+
+### Card payments (Stripe Checkout)
+
+The customer pays on Stripe's hosted page; card data never reaches this server.
+
+1. `place_order` creates the order as `awaiting_payment`: stock is held, not deducted; the cart is kept; vendors and the customer see nothing (`Order.objects.placed()` / `VendorOrder.objects.placed()` exclude it, **use them in any new list or count of orders**).
+2. The webhook and the customer's return page both call `payments.stripe_services.confirm_session`, which re-reads the session from Stripe, checks amount, currency and order, and places the order exactly once.
+3. A cancelled or expired payment page leaves the order `payment_failed` and gives back the stock hold and the coupon use. A payment that arrives when the order can no longer be honoured is refunded in full.
+4. Cancelling a vendor order of a paid order refunds that vendor order's share. A refund that could not be sent has a **Retry** button on the dashboard order page. Chargebacks are flagged there and emailed to staff.
+
+Vendor earnings and commission are the same as for COD. Stripe's fees are paid by the marketplace. Stripe Connect is not used; vendors are paid through the existing settlements.
+
+### Setup and go-live
+
+1. `pip install -r requirements.txt` and `python manage.py migrate`.
+2. In the environment set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. No publishable key is needed.
+3. In Stripe, **Developers → Webhooks**, add the endpoint `https://<domain>/payments/webhooks/stripe/` with these events, and copy its signing secret (`whsec_...`) into `STRIPE_WEBHOOK_SECRET`:
+   `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `refund.created`, `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`.
+   Locally: `stripe listen --forward-to 127.0.0.1:8000/payments/webhooks/stripe/` prints the secret to use.
+4. Schedule `python manage.py reconcile_payments` every 10 minutes (cron). It catches up on missed webhooks and closes abandoned payment pages.
+5. Turn on **Card payments** in dashboard **Settings**. Turning it off stops new card payments; webhooks and refunds for existing orders keep working.
+6. Test with card `4242 4242 4242 4242`, any future expiry and any CVC, before switching to live keys. Live mode has its own keys **and its own webhook endpoint and secret**.
+
+Before taking real money: confirm with Stripe that the account may collect payments on behalf of other sellers without Connect, and replace the "Cash on Delivery only" wording in the Terms, Payment and Refund pages.
+
+### Adding another gateway
+
+Implement `payments.adapters.base.PaymentGatewayAdapter` (`is_async = True` for a redirect flow), register it, and drive `checkout.services.finalize_paid_order` / `release_unpaid_order` from its confirmation, as `payments/stripe_services.py` does.
 
 ## 6. Operations
 
@@ -112,7 +140,7 @@ Vendors control their own delivery charge, VAT registration and whether their pr
 ## 6f. Security
 
 * **Client IP.** Always `core.net.client_ip(request)`; never read `X-Forwarded-For` directly (its first entry is client-controlled). `TRUSTED_PROXY_COUNT` is the number of proxies we operate in front of Django (0 in development: use `REMOTE_ADDR`; 1 for nginx alone; 2 for Cloudflare + nginx). `CLIENT_IP_HEADER` (for example `CF-Connecting-IP`) is used only when a proxy is trusted AND the origin accepts traffic only from that edge. Wrong values either let attackers spoof their IP or make every visitor share one throttle bucket.
-* **Content-Security-Policy and headers.** Set in `core/security_headers.py` on every response (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors`, Permissions-Policy). Third-party scripts carry SRI hashes. nginx adds `nosniff`, `default-src 'none'`, `X-Frame-Options` and `Content-Disposition: attachment` (non-raster types) on `/media/`.
+* **Content-Security-Policy and headers.** Set in `core/security_headers.py` on every response (`object-src 'none'`, `base-uri 'self'`, `form-action 'self' https://checkout.stripe.com`, `frame-ancestors`, Permissions-Policy). Third-party scripts carry SRI hashes. nginx adds `nosniff`, `default-src 'none'`, `X-Frame-Options` and `Content-Disposition: attachment` (non-raster types) on `/media/`.
 * **Throttles.** `core/throttle.py` (`throttle(...)`, `hit`, `blocked`): contact form, review submission (per user and IP), checkout stock holds (`CHECKOUT_RESERVATIONS_PER_IP`, default 6 per 15 minutes), guest coupon use (`COUPON_GUEST_ORDERS_PER_IP`, default 3 per day per coupon), coupon guessing, order tracking. A hold is capped at `RESERVATION_MAX_UNITS_PER_LINE` (10) per product and `RESERVATION_MAX_UNITS_PER_SESSION` (30); the remainder is verified when the order is placed. The cache backend must be shared (Redis) in production for throttles to span workers.
 * **HTML sanitiser.** Staff-authored HTML (pages, policies, FAQ answers, blog posts, size charts) is cleaned with `nh3` through `core/sanitize.py` on save and again at render (`|clean_html`, never `|safe`). Scripts, styles, event handlers, `style`/`class`/`id` and `javascript:`/`data:` URLs are removed; links get `rel="noopener noreferrer"`.
 * **CSV exports** go through `core/csv_safe.SafeWriter`, which prefixes cells beginning with `= + - @ TAB CR` with a quote. Use it for every new export.
@@ -128,7 +156,7 @@ Vendors control their own delivery charge, VAT registration and whether their pr
 * Coupons, flash sales, referrals, rentals, subscriptions, delivery zones and phone-OTP login from the previous single-vendor store were removed (not in the PRD).
 * Customer registration uses the existing passwordless email-OTP login (the PRD's "password" registration was not rebuilt).
 * The default `django.contrib.auth.User` is used instead of a custom User model; vendors and staff are distinguished by their `Vendor` record, groups and permissions.
-* Online refunds, returns, SMS, Arabic/RTL and courier APIs are out of scope (PRD §23).
+* Returns, SMS, Arabic/RTL and courier APIs are out of scope (PRD §23). Card refunds happen on cancellation only; a refund after delivery is made in the Stripe Dashboard and syncs back to the order.
 
 ## 8. PRD traceability
 
@@ -142,7 +170,7 @@ Vendors control their own delivery charge, VAT registration and whether their pr
 | 8 staff management, roles, activity tracking | Done — roles, per-user permissions, audit log, created/updated-by on products |
 | 9 multi-vendor orders | Done |
 | 10–11 commission, earnings, manual settlements | Done |
-| 12 payments | COD done; ACE Bank deferred by client decision, adapter-ready |
+| 12 payments | COD and Stripe card payments done; ACE Bank deferred by client decision, adapter-ready |
 | 13 delivery | Done — vendor delivery charge, manual tracking reference |
 | 14 UAE configuration | Done — AED, +971 validation, emirates, VAT tax invoice, WhatsApp link, Asia/Dubai |
 | 15 notifications | Email + in-app |

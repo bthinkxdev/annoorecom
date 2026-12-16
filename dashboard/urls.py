@@ -41,6 +41,7 @@ urlpatterns = [
     path("orders/bulk-invoice/", orders.order_bulk_invoice_detail, name="order-bulk-invoice"),
     path("orders/<int:pk>/transition/", orders.order_transition, name="order-transition"),
     path("orders/<int:pk>/collect-cod/", orders.order_collect_cod, name="order-collect-cod"),
+    path("orders/<int:pk>/refunds/<int:refund_pk>/retry/", orders.order_refund_retry, name="order-refund-retry"),
     path("vendor-orders/<int:pk>/transition/", orders.vendor_order_transition, name="vendor-order-transition"),
     path("orders/<int:pk>/address/", orders.order_address_update, name="order-address-update"),
     path("reports/", reports.reports_view, name="reports"),

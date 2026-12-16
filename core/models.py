@@ -277,6 +277,11 @@ class SiteSettings(TimeStampedModel):
         verbose_name="Cash on Delivery enabled",
         help_text="Turn Cash on Delivery on or off at checkout.",
     )
+    card_enabled = models.BooleanField(
+        default=False,
+        verbose_name="Card payments enabled",
+        help_text="Offer card payments (Stripe) at checkout. Needs the Stripe keys in the server environment.",
+    )
     vendor_registration_open = models.BooleanField(
         default=True,
         verbose_name="Vendor self-registration open",

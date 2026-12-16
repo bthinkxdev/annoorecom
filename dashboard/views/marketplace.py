@@ -106,7 +106,7 @@ def vendor_update(request: HttpRequest, pk: int) -> HttpResponse:
 @require_http_methods(["GET"])
 def vendor_detail(request: HttpRequest, pk: int) -> HttpResponse:
     vendor = get_object_or_404(Vendor.objects.select_related("user", "created_by_staff", "approved_by"), pk=pk)
-    open_orders = VendorOrder.objects.filter(vendor=vendor)
+    open_orders = VendorOrder.objects.placed().filter(vendor=vendor)
     return render(request, "dashboard/marketplace/vendor_detail.html", {
         "nav_section": "vendors", "page_title": vendor.store_name, "vendor": vendor,
         "product_count": Product.objects.filter(vendor=vendor).count(),

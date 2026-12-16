@@ -8,6 +8,14 @@ from decimal import Decimal
 from typing import Any
 
 
+class PaymentGatewayError(Exception):
+    """The gateway refused or could not be reached. ``definitive`` means retrying the same request cannot help."""
+
+    def __init__(self, message: str, *, definitive: bool = False):
+        super().__init__(message)
+        self.definitive = definitive
+
+
 @dataclass
 class PaymentIntentResult:
     """Result from create_payment_intent."""
@@ -37,6 +45,10 @@ class PaymentGatewayAdapter(ABC):
     key: str = ""
     display_name: str = ""
     is_async: bool = False
+
+    def is_configured(self) -> bool:
+        """Whether the server has what this gateway needs (API keys ...) to take a payment."""
+        return True
 
     @abstractmethod
     def create_payment_intent(

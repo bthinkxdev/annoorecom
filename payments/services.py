@@ -32,8 +32,9 @@ def process_payment(
     """
     Create the payment record for an order through the registry-selected adapter.
 
-    COD stays PENDING until the cash is collected on delivery. Async (online)
-    gateways stay PENDING until their webhook calls ``confirm_payment_success``.
+    COD stays PENDING until the cash is collected on delivery. An async (online)
+    gateway gets only the PENDING record here: its payment page is created after this
+    transaction commits, so no network call is made while the order rows are locked.
     """
     adapter = get_payment_adapter(gateway_key=gateway_key)
     metadata = {"order_id": order.pk, "order_number": order.order_number, **(payment_data or {})}
@@ -50,13 +51,14 @@ def process_payment(
         status=PaymentStatus.PENDING,
         metadata=metadata,
     )
-    intent = adapter.create_payment_intent(
-        amount=order.total_amount,
-        currency=order.currency.code,
-        metadata=metadata,
-    )
-    payment_tx.external_intent_id = intent.intent_id
-    payment_tx.save(update_fields=["external_intent_id", "updated_at"])
+    if not adapter.is_async:
+        intent = adapter.create_payment_intent(
+            amount=order.total_amount,
+            currency=order.currency.code,
+            metadata=metadata,
+        )
+        payment_tx.external_intent_id = intent.intent_id
+        payment_tx.save(update_fields=["external_intent_id", "updated_at"])
 
     audit.record(
         category="financial",

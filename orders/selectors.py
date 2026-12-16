@@ -36,6 +36,7 @@ def get_customer_orders(
             "currency",
         )
         .prefetch_related("vendor_orders__vendor")
+        .placed()
         .filter(customer_profile=customer_profile)
         .order_by(F("success_at").desc(nulls_last=True), "-created_at")
     )
@@ -76,7 +77,7 @@ def get_order_tracking_view(
 
     Query guarantee: 1 SELECT on order with select_related + 1 prefetch for history.
     """
-    queryset = Order.objects.select_related(
+    queryset = Order.objects.placed().select_related(
         "customer_profile",
         "currency",
     ).prefetch_related(
@@ -109,7 +110,7 @@ def get_order_by_reference(*, reference: str) -> Optional[Order]:
     if not reference.startswith("YG-") or len(reference) > 24:
         return None
     return (
-        Order.objects.select_related("currency")
+        Order.objects.placed().select_related("currency")
         .filter(public_reference=reference)
         .first()
     )

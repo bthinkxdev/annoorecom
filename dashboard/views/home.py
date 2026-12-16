@@ -108,7 +108,7 @@ def _staff_overview(request: HttpRequest) -> HttpResponse:
     recent_orders = []
     if has_platform_permission(user, "manage_orders"):
         cards.append(("Pending orders", Order.objects.filter(order_status=OrderStatus.PENDING).count()))
-        recent_orders = list(Order.objects.select_related("currency")[:8])
+        recent_orders = list(Order.objects.placed().select_related("currency")[:8])
     return render(request, "dashboard/home_staff.html", {
         "nav_section": "home", "page_title": "Dashboard", "cards": cards, "recent_orders": recent_orders,
     })

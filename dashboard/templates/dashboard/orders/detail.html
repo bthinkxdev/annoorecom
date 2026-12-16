@@ -47,7 +47,7 @@
             <tr><td colspan="5" class="text-end">Delivery (incl. VAT)</td><td class="text-end">{{ vo.delivery_gross|floatformat:2 }}</td></tr>
             <tr class="fw-bold"><td colspan="5" class="text-end">Vendor order total</td><td class="text-end">{{ vo.total|floatformat:2 }}</td></tr>
             {% if vo.platform_discount %}<tr class="text-success"><td colspan="5" class="text-end">Marketplace coupon share</td><td class="text-end">&minus;{{ vo.platform_discount|floatformat:2 }}</td></tr>
-            <tr class="fw-bold"><td colspan="5" class="text-end">Cash to collect</td><td class="text-end">{{ vo.amount_due|floatformat:2 }}</td></tr>{% endif %}
+            <tr class="fw-bold"><td colspan="5" class="text-end">{% if order.is_cash_on_delivery %}Cash to collect{% else %}Customer pays{% endif %}</td><td class="text-end">{{ vo.amount_due|floatformat:2 }}</td></tr>{% endif %}
           </tfoot>
         </table>
       </div>
@@ -106,8 +106,20 @@
           <thead class="table-light"><tr><th>Method</th><th>Amount</th><th>Status</th></tr></thead>
           <tbody>
             {% for pay in payments %}
-            <tr><td>{{ pay.gateway_key|upper }}</td><td>{{ pay.amount|floatformat:2 }} {{ pay.currency.code }}</td>
+            <tr><td>{{ pay.gateway_key|upper }}{% if pay.external_transaction_id %}<div class="small text-secondary text-break"><code>{{ pay.external_transaction_id }}</code></div>{% endif %}</td><td>{{ pay.amount|floatformat:2 }} {{ pay.currency.code }}</td>
               <td><span class="badge bg-secondary-subtle text-secondary">{{ pay.get_status_display }}</span></td></tr>
+            {% if pay.metadata.dispute %}
+            <tr><td colspan="3"><div class="alert alert-danger small mb-0"><strong>Chargeback {{ pay.metadata.dispute.status }}</strong> ({{ pay.metadata.dispute.reason }}). Respond in the Stripe Dashboard and hold the vendor settlement until it is resolved.</div></td></tr>
+            {% endif %}
+            {% for refund in pay.refunds.all %}
+            <tr><td class="ps-4">Refund<div class="small text-secondary">{{ refund.reason }}</div>{% if refund.failure_message %}<div class="small text-danger">{{ refund.failure_message }}</div>{% endif %}</td>
+              <td>&minus;{{ refund.amount|floatformat:2 }} {{ pay.currency.code }}</td>
+              <td><span class="badge {% if refund.status == 'succeeded' %}bg-success-subtle text-success{% elif refund.status == 'failed' %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-warning{% endif %}">{{ refund.get_status_display }}</span>
+              {% if refund.status == 'failed' or refund.status == 'pending' and not refund.external_id %}
+              <form method="post" action="{% url 'dashboard:order-refund-retry' order.pk refund.pk %}" class="mt-1">{% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Send this refund to the customer\'s card?');">Retry refund</button>
+              </form>{% endif %}</td></tr>
+            {% endfor %}
             {% empty %}<tr><td colspan="3" class="text-center text-secondary py-4">No payment records.</td></tr>{% endfor %}
           </tbody>
         </table>

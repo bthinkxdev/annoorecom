@@ -30,6 +30,24 @@ class OrderStatus(models.TextChoices):
     CANCELLED = "cancelled", "Cancelled"
     PARTIALLY_DELIVERED = "partially_delivered", "Partially Delivered"
     PARTIALLY_CANCELLED = "partially_cancelled", "Partially Cancelled"
+    AWAITING_PAYMENT = "awaiting_payment", "Awaiting payment"
+    PAYMENT_FAILED = "payment_failed", "Payment not completed"
+
+
+#An online checkout that has not been paid. It is not an order yet: customers, vendors and
+#counts never see it (see ``placed()``).
+UNPLACED_STATUSES: frozenset[str] = frozenset({OrderStatus.AWAITING_PAYMENT, OrderStatus.PAYMENT_FAILED})
+PLACED_STATUS_CHOICES = [(value, label) for value, label in OrderStatus.choices if value not in UNPLACED_STATUSES]
+
+
+class OrderQuerySet(models.QuerySet):
+    def placed(self):
+        return self.exclude(order_status__in=UNPLACED_STATUSES)
+
+
+class VendorOrderQuerySet(models.QuerySet):
+    def placed(self):
+        return self.exclude(status__in=UNPLACED_STATUSES)
 
 
 class OrderSource(models.TextChoices):
@@ -154,8 +172,10 @@ class Order(DeliveryContact, TimeStampedModel):
         blank=True,
         db_index=True,
         verbose_name="Order success at",
-        help_text="When the order was placed (COD orders are real sales on placement).",
+        help_text="When the order became a sale: placement for COD, confirmed payment for online orders.",
     )
+
+    objects = OrderQuerySet.as_manager()
 
     class Meta:
         verbose_name = "Order"
@@ -211,6 +231,10 @@ class Order(DeliveryContact, TimeStampedModel):
             return tx.gateway_key.replace("_", " ").title()
 
     @property
+    def is_cash_on_delivery(self) -> bool:
+        return not any(tx.gateway_key != "cod" for tx in self.payment_transactions.all())
+
+    @property
     def payment_status_display(self) -> str:
         tx = self.payment_transactions.order_by("-pk").first()
         return tx.get_status_display() if tx else "Unknown"
@@ -256,6 +280,8 @@ class VendorOrder(TimeStampedModel):
     cancelled_at = models.DateTimeField(null=True, blank=True)
     cancel_reason = models.CharField(max_length=255, blank=True)
 
+    objects = VendorOrderQuerySet.as_manager()
+
     class Meta:
         verbose_name = "Vendor order"
         verbose_name_plural = "Vendor orders"
@@ -287,7 +313,7 @@ class VendorOrder(TimeStampedModel):
 
     @property
     def amount_due(self):
-        """Cash the customer pays for this vendor order."""
+        """What the customer pays for this vendor order."""
         return self.total - self.platform_discount
 
     @property

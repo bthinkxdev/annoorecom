@@ -1,4 +1,4 @@
-"""HTTP views for the checkout app — Cash on Delivery, multi-vendor, guest or registered."""
+"""HTTP views for the checkout app — Cash on Delivery or card, multi-vendor, guest or registered."""
 
 from __future__ import annotations
 
@@ -33,10 +33,15 @@ from checkout.services import (
 from core import meta_pixel, throttle
 from core.net import client_ip
 from core.validators import EMIRATES, MOBILE_ERROR, PINCODE_ERROR, format_uae_mobile, normalize_postal_code
-from orders.models import OrderSource
-from payments.registry import get_enabled_gateways
+from orders.models import UNPLACED_STATUSES, OrderSource, OrderStatus
+from payments import stripe_services
+from payments.models import PaymentTransaction
+from payments.registry import get_enabled_gateways, get_payment_adapter
 
 logger = logging.getLogger(__name__)
+
+#the card payment this browser session is waiting on, so only it gets the full confirmation page
+CARD_PAYMENT_SESSION_KEY = "card_payment_id"
 
 
 def _get_checkout_cart(request: HttpRequest):
@@ -51,6 +56,41 @@ def _get_checkout_cart(request: HttpRequest):
             if cart:
                 return cart
     return get_cart_for_request(request=request)
+
+
+def _close_open_payment(cart):
+    """
+    Settle a card payment this cart is still waiting on, closing its payment page if it is unpaid.
+    Returns ``(outcome, payment)``, or ``(None, None)`` when nothing was waiting.
+    """
+    payment = (
+        PaymentTransaction.objects.filter(
+            gateway_key=stripe_services.GATEWAY_KEY,
+            order__order_status=OrderStatus.AWAITING_PAYMENT,
+            order__checkout_sessions__cart=cart,
+        ).select_related("order").first()
+    )
+    if payment is None:
+        return None, None
+    return stripe_services.settle(payment_id=payment.pk, cancel=True), payment
+
+
+def _paid_url(request: HttpRequest, payment: PaymentTransaction) -> str:
+    """Where to send a customer whose card payment placed an order."""
+    order = payment.order
+    if request.session.get(CARD_PAYMENT_SESSION_KEY) != payment.pk:
+        #the payment link was opened somewhere else: that browser gets the masked confirmation
+        return reverse("checkout:confirmation", kwargs={"reference": order.public_reference})
+    del request.session[CARD_PAYMENT_SESSION_KEY]
+    request.session["last_order_reference"] = order.public_reference
+    if order.coupon_code and order.is_guest_checkout:
+        cart_subject = f"{client_ip(request)}:{order.coupon_code}"
+        throttle.hit("coupon-guest-redeem", cart_subject, limit=getattr(settings, "COUPON_GUEST_ORDERS_PER_IP", 3), window=86400)
+    return reverse("checkout:confirmation-latest")
+
+
+def _refunded_message() -> str:
+    return _("Your payment arrived, but we could no longer reserve your items. Your order was not placed and the full amount is being refunded to your card.")
 
 
 def _source(request: HttpRequest):
@@ -98,6 +138,17 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
     cart = _get_checkout_cart(request=request)
     if cart is None:                                    #nothing was ever added: opening checkout creates no rows
         return redirect("cart:page")
+
+    outcome, payment = _close_open_payment(cart)
+    if outcome is stripe_services.Outcome.PAID:
+        return redirect(_paid_url(request, payment))
+    if outcome is stripe_services.Outcome.REFUNDED:
+        messages.error(request, _refunded_message())
+        return redirect("cart:page")
+    if outcome is stripe_services.Outcome.OPEN:
+        messages.warning(request, _("We are still checking your last card payment. If you were charged, your order will appear and you will get an email; please wait before paying again."))
+        return redirect("cart:page")
+
     summary = get_cart_summary(cart=cart)
 
     profile = None
@@ -227,10 +278,19 @@ def checkout_place_order_view(request: HttpRequest) -> HttpResponse:
     #return someone else's order, and a key we did not generate matches nothing.
     replayed = (
         CheckoutSession.objects.filter(cart=cart, idempotency_key=form.cleaned_data["idempotency_key"], order__isnull=False)
+        .exclude(order__order_status__in=UNPLACED_STATUSES)
         .select_related("order").first()
     )
     if replayed is not None:
         return _confirmation_response(request, replayed.order)
+
+    outcome, payment = _close_open_payment(cart)
+    if outcome is stripe_services.Outcome.PAID:
+        return _redirect_response(request, _paid_url(request, payment))
+    if outcome is stripe_services.Outcome.REFUNDED:
+        return _error_response(request, _refunded_message())
+    if outcome is stripe_services.Outcome.OPEN:
+        return _error_response(request, _("We are still checking your last card payment. Please wait a minute and try again."))
 
     profile = None
     if request.user.is_authenticated:
@@ -317,6 +377,11 @@ def checkout_place_order_view(request: HttpRequest) -> HttpResponse:
         response["HX-Trigger"] = "stockChanged"
         return response
 
+    pay_online = get_payment_adapter(gateway_key=gateway_key).is_async
+    if pay_online and throttle.hit("checkout-card", client_ip(request), limit=getattr(settings, "CHECKOUT_CARD_ATTEMPTS_PER_IP", 10), window=900):
+        #every attempt holds stock for the life of its payment page
+        return _error_response(request, _("Too many payment attempts. Please wait a few minutes and try again."))
+
     #typed emails are free to invent, so a guest's coupon use is also capped per client IP
     guest_coupon_subject = f"{client_ip(request)}:{cart.coupon_code}" if (profile is None and cart.coupon_code) else ""
     guest_coupon_limit = getattr(settings, "COUPON_GUEST_ORDERS_PER_IP", 3)
@@ -341,7 +406,7 @@ def checkout_place_order_view(request: HttpRequest) -> HttpResponse:
     except CheckoutError as exc:
         return render(request, "checkout/partials/errors.html", {"errors": {"__all__": [str(exc)]}})
 
-    if guest_coupon_subject and order.coupon_code:
+    if guest_coupon_subject and order.coupon_code and not pay_online:      #a card order counts once it is paid
         throttle.hit("coupon-guest-redeem", guest_coupon_subject, limit=guest_coupon_limit, window=86400)
 
     if meta_pixel.is_enabled():
@@ -353,18 +418,82 @@ def checkout_place_order_view(request: HttpRequest) -> HttpResponse:
         order.meta_tracking = tracking
         order.save(update_fields=["meta_tracking", "updated_at"])
 
-    return _confirmation_response(request, order)
+    if not pay_online:
+        return _confirmation_response(request, order)
+
+    try:
+        payment_url = stripe_services.start_payment(
+            order=order,
+            #Stripe substitutes the placeholder itself, so it must not be URL-encoded
+            success_url=request.build_absolute_uri(reverse("checkout:payment-return")) + "?session_id={CHECKOUT_SESSION_ID}",
+            cancel_url=request.build_absolute_uri(reverse("checkout:payment-cancel")),
+        )
+    except stripe_services.PaymentUnavailable as exc:
+        return _error_response(request, str(exc))
+    request.session[CARD_PAYMENT_SESSION_KEY] = order.payment_transactions.get().pk
+    return _redirect_response(request, payment_url)
+
+
+def _error_response(request: HttpRequest, message: str) -> HttpResponse:
+    return render(request, "checkout/partials/errors.html", {"errors": {"__all__": [message]}})
+
+
+def _redirect_response(request: HttpRequest, url: str) -> HttpResponse:
+    if request.headers.get("HX-Request"):
+        response = HttpResponse()
+        response["HX-Redirect"] = url
+        return response
+    return redirect(url)
 
 
 def _confirmation_response(request: HttpRequest, order) -> HttpResponse:
     """Remember the order for this browser session and send it to the reference-free confirmation URL."""
     request.session["last_order_reference"] = order.public_reference
-    confirmation_url = reverse("checkout:confirmation-latest")
-    if request.headers.get("HX-Request"):
-        response = HttpResponse()
-        response["HX-Redirect"] = confirmation_url
-        return response
-    return redirect(confirmation_url)
+    return _redirect_response(request, reverse("checkout:confirmation-latest"))
+
+
+@never_cache
+@require_GET
+def payment_return_view(request: HttpRequest) -> HttpResponse:
+    """Stripe sends the customer here after paying. The result is read from Stripe, never from this request."""
+    session_id = request.GET.get("session_id", "")
+    payment = None
+    if session_id:
+        payment = (
+            PaymentTransaction.objects.filter(gateway_key=stripe_services.GATEWAY_KEY, external_intent_id=session_id)
+            .select_related("order").first()
+        )
+    if payment is None:
+        raise Http404("Payment not found.")
+
+    outcome = stripe_services.settle(payment_id=payment.pk)
+    if outcome is stripe_services.Outcome.PAID:
+        return redirect(_paid_url(request, payment))
+    if outcome is stripe_services.Outcome.REFUNDED:
+        messages.error(request, _refunded_message())
+        return redirect("cart:page")
+    if outcome is stripe_services.Outcome.RELEASED:
+        messages.info(request, _("The payment was not completed and you have not been charged."))
+        return redirect("checkout:checkout")
+    messages.info(request, _("We are confirming your payment. You will get an email as soon as your order is placed; there is no need to pay again."))
+    return redirect("cart:page")
+
+
+@never_cache
+@require_GET
+def payment_cancel_view(request: HttpRequest) -> HttpResponse:
+    """Stripe's back link. Closes the payment page and returns the customer to checkout with their cart intact."""
+    payment_id = request.session.get(CARD_PAYMENT_SESSION_KEY)
+    payment = PaymentTransaction.objects.filter(pk=payment_id).select_related("order").first() if payment_id else None
+    if payment is None:
+        return redirect("checkout:checkout")
+    outcome = stripe_services.settle(payment_id=payment.pk, cancel=True)
+    if outcome is stripe_services.Outcome.PAID:
+        return redirect(_paid_url(request, payment))
+    if outcome is stripe_services.Outcome.RELEASED:
+        del request.session[CARD_PAYMENT_SESSION_KEY]
+        messages.info(request, _("Payment cancelled. You have not been charged."))
+    return redirect("checkout:checkout")
 
 
 def _coupon_attempts_exceeded(request: HttpRequest) -> bool:
@@ -452,7 +581,7 @@ def _render_confirmation(request: HttpRequest, order) -> HttpResponse:
 def _confirmation_queryset():
     from orders.models import Order
 
-    return Order.objects.select_related("customer_profile__user").prefetch_related("vendor_orders__vendor", "vendor_orders__items")
+    return Order.objects.placed().select_related("customer_profile__user").prefetch_related("vendor_orders__vendor", "vendor_orders__items")
 
 
 @never_cache

@@ -78,12 +78,16 @@ def dispatch_order_confirmation_notification(*, order_id: int) -> None:
         if vo.platform_discount:
             lines.append(f"  Marketplace coupon: -AED {format_aed(vo.platform_discount)}   To pay: AED {format_aed(vo.amount_due)}")
     track = _abs(reverse("orders:track-result", kwargs={"reference": order.public_reference}))
+    if order.is_cash_on_delivery:
+        payment_line = f"Payment: Cash on Delivery — please keep AED {format_aed(order.total_amount)} ready."
+    else:
+        payment_line = f"Payment: AED {format_aed(order.total_amount)} paid by card. You have nothing to pay on delivery."
     body = (
         f"Hi {name},\n\n"
         f"Thank you for your order with {_site_name()}.\n\n"
         f"Order: {order.order_number}\n"
         f"Tracking reference: {order.public_reference}\n"
-        f"Payment: Cash on Delivery — please keep AED {format_aed(order.total_amount)} ready.\n"
+        f"{payment_line}\n"
         f"{chr(10).join(lines)}\n\n"
         f"Total (VAT included): AED {format_aed(order.total_amount)}\n\n"
         f"Track your order any time: {track}\n\n"
@@ -127,13 +131,17 @@ def dispatch_vendor_new_order_notification(*, order_id: int) -> None:
     for vo in VendorOrder.objects.select_related("vendor__user", "order").prefetch_related("items").filter(order_id=order_id):
         items = "\n".join(f"- {i.display_name} x{i.quantity}" for i in vo.items.all())
         portal = _abs(reverse("vendors:portal-order-detail", kwargs={"pk": vo.pk}))
+        if vo.order.is_cash_on_delivery:
+            intro, payment_line = "You have a new Cash on Delivery order.", f"Cash to collect: AED {format_aed(vo.amount_due)}"
+        else:
+            intro, payment_line = "You have a new order, paid online.", "Paid by card: do not collect any money on delivery."
         send_email(
             email=vo.vendor.email,
             subject=f"New order {vo.reference}",
             message=(
-                f"Hello {vo.vendor.contact_name},\n\nYou have a new Cash on Delivery order.\n\n"
+                f"Hello {vo.vendor.contact_name},\n\n{intro}\n\n"
                 f"Order: {vo.reference}\n{items}\n\nOrder value: AED {format_aed(vo.total)}\n"
-                f"Cash to collect: AED {format_aed(vo.amount_due)}\n\n"
+                f"{payment_line}\n\n"
                 f"Open it in your vendor portal to accept and fulfil it:\n{portal}\n\n{_site_name()}"
             ),
         )
@@ -248,7 +256,7 @@ def dispatch_new_order_admin_notification(*, order_id: int) -> None:
                 f"Order {order.order_number} ({order.public_reference})\n"
                 f"Source: {order.get_source_display()}\nVendors: {vendors}\n"
                 f"Customer: {order.customer_display_name}\n"
-                f"Total: AED {format_aed(order.total_amount)} (COD)"
+                f"Total: AED {format_aed(order.total_amount)} ({order.payment_method_display})"
             ),
         )
 

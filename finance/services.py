@@ -1,9 +1,9 @@
 """Commission, vendor ledger and settlement business rules.
 
 Recognition rules (approved, clarification 12):
-  * Commission is created PENDING when the COD order is placed.
+  * Commission is created PENDING when the order is placed (COD) or paid (card).
   * It becomes EARNED only when the vendor order is marked Delivered — at that
-    moment the vendor's ledger is credited with the cash collected and debited with
+    moment the vendor's ledger is credited with the sale and debited with
     the earned commission.
   * Cancelled / undelivered vendor orders never earn commission (entries go VOID).
 Every posting is audited and ledger rows are append-only.
@@ -108,7 +108,7 @@ def on_vendor_order_delivered(*, vendor_order, actor=None) -> None:
                 entry_type=LedgerEntryType.SALE,
                 amount=vendor_order.total,
                 vendor_order=vendor_order,
-                note=f"Cash collected on delivery for {vendor_order.reference}",
+                note=f"Sale delivered: {vendor_order.reference}",
                 created_by=actor,
             )
             LedgerEntry.objects.create(
@@ -179,7 +179,7 @@ def get_vendor_earnings(*, vendor) -> dict:
         or ZERO
     )
     in_progress = (
-        VendorOrder.objects.filter(vendor=vendor)
+        VendorOrder.objects.placed().filter(vendor=vendor)
         .exclude(status__in=[OrderStatus.DELIVERED, OrderStatus.CANCELLED])
         .aggregate(t=Sum("total"))["t"]
         or ZERO

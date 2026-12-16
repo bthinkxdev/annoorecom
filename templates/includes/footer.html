@@ -74,7 +74,8 @@
         <p>{% trans "Platform owned, developed and managed by" %} <strong>{{ site_settings.legal_name }}</strong>{% if site_settings.trade_license_no %} &middot; {% trans "Trade licence" %} {{ site_settings.trade_license_no }}{% endif %}{% if site_settings.business_address %} &middot; {{ site_settings.business_address }}{% endif %}</p>
       </div>
       <div class="an-footer__trust">
-        <span><svg aria-hidden="true"><use href="#i-cash"/></svg>{% trans "Cash on Delivery" %}</span>
+        {% if card_payments_enabled %}<span><svg aria-hidden="true"><use href="#i-card"/></svg>{% trans "Credit / Debit Card" %}</span>{% endif %}
+        {% if site_settings.cod_enabled %}<span><svg aria-hidden="true"><use href="#i-cash"/></svg>{% trans "Cash on Delivery" %}</span>{% endif %}
         <span><svg aria-hidden="true"><use href="#i-lock"/></svg>{% trans "Secure Shopping" %}</span>
         <span><svg aria-hidden="true"><use href="#i-pin"/></svg>{% trans "UAE Based Platform" %}</span>
       </div>

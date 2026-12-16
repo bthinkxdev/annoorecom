@@ -10,12 +10,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from payments.adapters.concrete import CashOnDeliveryAdapter
+from payments.adapters.stripe import StripeAdapter
 
 if TYPE_CHECKING:
     from payments.adapters.base import PaymentGatewayAdapter
 
 PAYMENT_GATEWAYS: dict[str, PaymentGatewayAdapter] = {
     CashOnDeliveryAdapter.key: CashOnDeliveryAdapter(),
+    StripeAdapter.key: StripeAdapter(),
 }
 
 
@@ -33,12 +35,13 @@ def register_payment_adapter(*, adapter: PaymentGatewayAdapter) -> None:
 
 
 def get_enabled_gateways() -> dict[str, PaymentGatewayAdapter]:
-    """Gateways currently offered at checkout (admin can switch COD off)."""
+    """Gateways currently offered at checkout: configured on the server and not switched off by the admin."""
     from core.services import get_site_settings
 
     site = get_site_settings()
+    switches = {"cod": site.cod_enabled, "stripe": site.card_enabled}
     return {
         key: adapter
         for key, adapter in PAYMENT_GATEWAYS.items()
-        if key != "cod" or site.cod_enabled
+        if switches.get(key, True) and adapter.is_configured()
     }

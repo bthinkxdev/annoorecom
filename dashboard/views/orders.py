@@ -1,4 +1,4 @@
-"""Order management for staff / Super Admin: list, detail, vendor-order transitions, COD collection."""
+"""Order management for staff / Super Admin: list, detail, vendor-order transitions, COD collection, refund retries."""
 
 from __future__ import annotations
 
@@ -37,8 +37,8 @@ def order_list(request: HttpRequest) -> HttpResponse:
     qs = qs.order_by(Coalesce("success_at", "created_at").desc(), "-created_at")
 
     status = request.GET.get("status", "").strip()
-    if status:
-        qs = qs.filter(order_status=status)
+    # unpaid card checkouts are not orders yet: staff see them only by filtering for them
+    qs = qs.filter(order_status=status) if status else qs.placed()
     vendor_id = request.GET.get("vendor", "").strip()
     if vendor_id.isdigit():
         qs = qs.filter(vendor_orders__vendor_id=int(vendor_id)).distinct()
@@ -139,7 +139,7 @@ def order_detail(request: HttpRequest, pk: int) -> HttpResponse:
         "order": order,
         "vendor_orders": vendor_orders,
         "history": order.status_history.select_related("changed_by", "vendor_order").all(),
-        "payments": order.payment_transactions.select_related("currency").all(),
+        "payments": order.payment_transactions.select_related("currency").prefetch_related("refunds"),
         "address_form": address_form,
         "address_editable": bool(open_statuses) and open_statuses <= (ADDRESS_EDITABLE_STATUSES | {OrderStatus.CANCELLED}),
         "can_collect_cod": (
@@ -154,7 +154,7 @@ def order_detail(request: HttpRequest, pk: int) -> HttpResponse:
 @require_POST
 def vendor_order_transition(request: HttpRequest, pk: int) -> HttpResponse:
     """Move one vendor order through the state machine (staff act on behalf of the vendor)."""
-    vendor_order = get_object_or_404(VendorOrder.objects.select_related("order"), pk=pk)
+    vendor_order = get_object_or_404(VendorOrder.objects.placed().select_related("order"), pk=pk)
     new_status = request.POST.get("new_status", "")
     try:
         transition_vendor_order(
@@ -176,7 +176,7 @@ def vendor_order_transition(request: HttpRequest, pk: int) -> HttpResponse:
 @require_POST
 def order_transition(request: HttpRequest, pk: int) -> HttpResponse:
     """Apply a status to every open vendor order of the parent order (e.g. confirm all)."""
-    order = get_object_or_404(Order, pk=pk)
+    order = get_object_or_404(Order.objects.placed(), pk=pk)
     new_status = request.POST.get("new_status", "")
     try:
         transition_order_status(order=order, new_status=new_status, actor=request.user, note=request.POST.get("note", ""))
@@ -204,12 +204,28 @@ def order_collect_cod(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @dashboard_required
+@require_POST
+def order_refund_retry(request: HttpRequest, pk: int, refund_pk: int) -> HttpResponse:
+    """Send a card refund again after it failed or got no answer from Stripe."""
+    from payments.models import PaymentRefund, RefundStatus
+    from payments.stripe_services import retry_refund
+
+    get_object_or_404(PaymentRefund, pk=refund_pk, payment__order_id=pk)
+    refund = retry_refund(refund_pk)
+    if refund.status == RefundStatus.FAILED or not refund.external_id:
+        messages.error(request, f"The refund could not be sent: {refund.failure_message or 'no answer from Stripe'}")
+    else:
+        messages.success(request, f"Refund of AED {refund.amount} sent to the customer's card.")
+    return redirect("dashboard:order-detail", pk=pk)
+
+
+@dashboard_required
 @require_http_methods(["GET"])
 def order_invoice_detail(request: HttpRequest, pk: int) -> HttpResponse:
     """VAT-ready HTML invoice for an order (one section per vendor)."""
     from core.services import get_site_settings
 
-    order = get_object_or_404(Order.objects.select_related("customer_profile__user", "currency"), pk=pk)
+    order = get_object_or_404(Order.objects.placed().select_related("customer_profile__user", "currency"), pk=pk)
     return render(request, "shared/order_invoice.html", {
         "order": order,
         "vendor_orders": order.vendor_orders.select_related("vendor").prefetch_related("items"),
@@ -230,6 +246,7 @@ def order_bulk_invoice_detail(request: HttpRequest) -> HttpResponse:
     orders_qs = (
         Order.objects.select_related("customer_profile__user", "currency")
         .prefetch_related("vendor_orders__vendor", "vendor_orders__items")
+        .placed()
         .filter(pk__in=order_ids)
         .order_by(F("success_at").desc(nulls_last=True), "-created_at")
     )
@@ -240,7 +257,7 @@ def order_bulk_invoice_detail(request: HttpRequest) -> HttpResponse:
 @require_POST
 def order_address_update(request: HttpRequest, pk: int) -> HttpResponse:
     """Update an order's frozen delivery address snapshot (until dispatched)."""
-    order = get_object_or_404(Order, pk=pk)
+    order = get_object_or_404(Order.objects.placed(), pk=pk)
     form = OrderAddressForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Could not update address: please check the fields and try again.")

@@ -96,7 +96,7 @@
         <div class="an-sum__row"><dt>{% trans "VAT" %}</dt><dd>{{ display_currency.symbol }} {{ summary.vat_total }}</dd></div>
         <div class="an-sum__row an-sum__row--total"><dt>{% trans "Total" %}</dt><dd>{{ display_currency.symbol }} {{ summary.grand_total }}</dd></div>
       </dl>
-      <p class="an-sum__note">{% trans "Cash on Delivery. Each store delivers its own items." %}</p>
+      <p class="an-sum__note">{% if card_payments_enabled %}{% trans "Pay by card or Cash on Delivery. Each store delivers its own items." %}{% else %}{% trans "Cash on Delivery. Each store delivers its own items." %}{% endif %}</p>
       {% if summary.has_stock_issues %}
       <button class="btn btn-annoor an-sum__cta an-sum__cta--split" disabled>
         <span>{% trans "Proceed to Checkout" %}</span>

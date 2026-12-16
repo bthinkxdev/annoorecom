@@ -67,7 +67,7 @@
         <div class="an-sum__row an-sum__row--strong"><dt>{% trans "Total payable" %}</dt><dd>AED {{ order.total_amount }}</dd></div>
       </dl>
       {% endif %}
-      <p class="an-sum__note">{% trans "Please keep the exact cash amount ready on delivery." %}</p>
+      <p class="an-sum__note">{% if order.is_cash_on_delivery %}{% trans "Please keep the exact cash amount ready on delivery." %}{% else %}{% trans "Paid online. You have nothing to pay on delivery." %}{% endif %}</p>
     </section>
 
     <div class="an-confirm__actions">

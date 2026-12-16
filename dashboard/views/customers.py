@@ -76,7 +76,7 @@ def customer_detail(request: HttpRequest, pk: int) -> HttpResponse:
         "page_title": str(profile),
         "profile": profile,
         "addresses": profile.addresses.all(),
-        "orders": profile.orders.order_by(F("success_at").desc(nulls_last=True), "-created_at")[:10],
+        "orders": profile.orders.placed().order_by(F("success_at").desc(nulls_last=True), "-created_at")[:10],
     }
     return render(request, "dashboard/customers/detail.html", context)
 

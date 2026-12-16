@@ -132,6 +132,16 @@ def remove_coupon_from_cart(*, cart: Any) -> None:
         cart.save(update_fields=["coupon_code", "updated_at"])
 
 
+@transaction.atomic
+def release_redemptions(*, order: Any) -> None:
+    """Give back the coupon use of an order that was never paid for."""
+    redemption = CouponRedemption.objects.filter(order=order).first()
+    if redemption is None:
+        return
+    redemption.delete()
+    Coupon.objects.filter(pk=redemption.coupon_id, times_used__gt=0).update(times_used=F("times_used") - 1)
+
+
 def redeem_coupon(*, application: CouponApplication, order: Any, vendor_order: Any, key: str) -> None:
     """Record the redemption and count it. Call inside the order transaction, after ``evaluate_coupon(lock=True)``."""
     with transaction.atomic():

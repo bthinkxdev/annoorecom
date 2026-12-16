@@ -30,7 +30,7 @@ def build_policy(*, framing: str, upgrade_insecure: bool) -> str:
         f"frame-src 'self' {' '.join(VIDEO)}",
         "object-src 'none'",
         "base-uri 'self'",
-        "form-action 'self'",
+        "form-action 'self' https://checkout.stripe.com",   # the checkout form's POST ends in a redirect to Stripe
         f"frame-ancestors {framing}",
     ]
     if upgrade_insecure:

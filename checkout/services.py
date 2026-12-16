@@ -1,19 +1,23 @@
-"""Write operations and business rules for the checkout app (COD, multi-vendor).
+"""Write operations and business rules for the checkout app (multi-vendor).
 
 Flow:
   1. ``create_checkout_session`` — one DRAFT session per cart.
   2. ``start_checkout_reservation`` — opening checkout holds stock for N minutes
      (site setting, default 15) and returns the expiry for the on-page countdown.
-  3. ``place_order`` — one atomic transaction that re-validates the hold, deducts stock
-     exactly once, creates the parent order, splits it into one vendor order per vendor
-     (own delivery charge + VAT treatment), snapshots commission, and creates the COD
+  3. ``place_order`` — one atomic transaction that creates the parent order, splits it into
+     one vendor order per vendor (own delivery charge + VAT treatment) and creates the
      payment record. Idempotent: a double-submit returns the same order.
+
+     * Cash on Delivery: the order is a sale at once (stock deducted, cart emptied,
+       everyone notified).
+     * Online payment: the order is created AWAITING_PAYMENT with its stock held. It ends in
+       exactly one of ``finalize_paid_order`` (payment confirmed) or ``release_unpaid_order``.
 """
 
 from __future__ import annotations
 
 import secrets
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Optional
 
 from django.db import IntegrityError, transaction
@@ -32,12 +36,17 @@ from checkout.exceptions import CheckoutSessionError
 from checkout.models import CheckoutSession, CheckoutSessionStatus
 from core import audit, meta_pixel
 from core.models import DELIVERY_CONTACT_COLUMNS
-from orders.models import Order, OrderItem, OrderSource, OrderStatus, OrderStatusHistory, VendorOrder
+from orders.models import UNPLACED_STATUSES, Order, OrderItem, OrderSource, OrderStatus, OrderStatusHistory, VendorOrder
 from orders.services import (
     generate_order_number,
     generate_public_reference,
     vendor_order_reference,
 )
+
+#How long an online payment page stays open (Stripe's minimum is 30 minutes) and how long the stock stays held
+#for it: longer than the page, so a payment made in its last second still finds its stock.
+PAYMENT_PAGE_LIFETIME = timedelta(minutes=31)
+PAYMENT_HOLD = PAYMENT_PAGE_LIFETIME + timedelta(minutes=15)
 
 
 @transaction.atomic
@@ -167,7 +176,7 @@ def place_order(
         InsufficientStockError: stock can no longer cover the order (nothing is changed).
     """
     from core.services import get_site_settings
-    from payments.registry import get_enabled_gateways
+    from payments.registry import get_enabled_gateways, get_payment_adapter
     from payments.services import process_payment
 
     # select_for_update without joins on nullable FKs (PostgreSQL rejects FOR UPDATE on outer joins)
@@ -176,6 +185,8 @@ def place_order(
         raise CheckoutSessionError("Checkout session not found.")
 
     if session.order_id:
+        if session.order.order_status in UNPLACED_STATUSES:
+            raise CheckoutSessionError("A payment for this cart is still open. Please refresh the page and try again.")
         return session.order
     if session.status != CheckoutSessionStatus.DRAFT:
         raise CheckoutSessionError("Checkout session is not in draft status.")
@@ -184,12 +195,19 @@ def place_order(
         raise CheckoutSessionError("The selected payment method is not available.")
     if not terms_accepted:
         raise CheckoutSessionError("You must accept the terms and conditions to place an order.")
+    pay_online = get_payment_adapter(gateway_key=gateway_key).is_async
+    initial_status = OrderStatus.AWAITING_PAYMENT if pay_online else OrderStatus.PENDING
 
     cart = Cart.objects.select_related("currency").get(pk=session.cart_id)
     summary = get_cart_summary(cart=cart)
     if not summary.lines:
         raise CheckoutSessionError("Cart is empty.")
     quote = summary.quote
+    if pay_online:
+        from payments.stripe_services import MINIMUM_AMOUNT
+
+        if quote.total < MINIMUM_AMOUNT:
+            raise CheckoutSessionError(f"Card payments need a total of at least AED {MINIMUM_AMOUNT}. Please choose another payment method.")
 
     # every vendor in the order must still be selling
     for vq in quote.vendors:
@@ -230,8 +248,8 @@ def place_order(
                 idempotency_key=idempotency_key,
                 source=session.source,
                 source_vendor=session.source_vendor,
-                order_status=OrderStatus.PENDING,
-                success_at=now,
+                order_status=initial_status,
+                success_at=None if pay_online else now,
                 delivery_date=session.delivery_date,
                 subtotal=quote.items_net,
                 delivery_charge=quote.delivery_net,
@@ -255,7 +273,7 @@ def place_order(
             order=order,
             vendor=vq.vendor,
             reference=vendor_order_reference(order.order_number, index),
-            status=OrderStatus.PENDING,
+            status=initial_status,
             items_net=vq.items_net,
             items_vat=vq.items_vat,
             delivery_net=vq.delivery_net,
@@ -284,13 +302,15 @@ def place_order(
                 vat_amount=line.vat,
                 line_total=line.gross,
             )
-        create_commission_entries(vendor_order=vorder)
+        if not pay_online:
+            create_commission_entries(vendor_order=vorder)
         if coupon_application and vq.coupon is not None:
             from coupons.services import redeem_coupon
 
             redeem_coupon(application=coupon_application, order=order, vendor_order=vorder, key=coupon_key)
         OrderStatusHistory.objects.create(
-            order=order, vendor_order=vorder, from_status="", to_status=OrderStatus.PENDING, note="Order placed"
+            order=order, vendor_order=vorder, from_status="", to_status=initial_status,
+            note="Waiting for online payment" if pay_online else "Order placed",
         )
         vendor_orders.append(vorder)
 
@@ -300,32 +320,39 @@ def place_order(
         redeem_coupon(application=coupon_application, order=order, vendor_order=None, key=coupon_key)
 
     OrderStatusHistory.objects.create(
-        order=order, from_status="", to_status=OrderStatus.PENDING, note="Order placed (Cash on Delivery)"
+        order=order, from_status="", to_status=initial_status,
+        note="Waiting for online payment" if pay_online else "Order placed (Cash on Delivery)",
     )
 
-    # stock: verify the hold, deduct exactly once, commit reservations — or roll the whole order back
-    consume_reservations_and_deduct_stock(
-        session=session,
-        order=order,
-        lines=[_LineRef(l) for l in summary.lines],
-        reason=f"order:{order.order_number}",
-    )
+    lines = [_LineRef(l) for l in summary.lines]
+    if pay_online:
+        hold = reserve_for_checkout(session=session, lines=lines, until=now + PAYMENT_HOLD)
+        if not hold.ok:
+            name, _wanted, available = hold.shortages[0]
+            raise InsufficientStockError(f"'{name}' is no longer available in the requested quantity (available: {available}).")
+    else:
+        # stock: verify the hold, deduct exactly once, commit reservations — or roll the whole order back
+        consume_reservations_and_deduct_stock(
+            session=session, order=order, lines=lines, reason=f"order:{order.order_number}"
+        )
 
     session.order = order
     session.idempotency_key = idempotency_key
     session.customer_profile = customer_profile
-    session.status = CheckoutSessionStatus.COMPLETED
+    if not pay_online:
+        session.status = CheckoutSessionStatus.COMPLETED
     session.save(update_fields=["order", "idempotency_key", "customer_profile", "status", "updated_at"])
 
     process_payment(order=order, gateway_key=gateway_key)
 
-    CartItem.objects.filter(cart=cart).delete()
-    if cart.coupon_code:
-        Cart.objects.filter(pk=cart.pk).update(coupon_code="")
+    if not pay_online:
+        CartItem.objects.filter(cart=cart).delete()
+        if cart.coupon_code:
+            Cart.objects.filter(pk=cart.pk).update(coupon_code="")
 
     audit.record(
         category="order",
-        action="order.placed",
+        action="order.payment_started" if pay_online else "order.placed",
         obj=order,
         changes={
             "total": order.total_amount,
@@ -338,10 +365,99 @@ def place_order(
         },
     )
 
+    if not pay_online:
+        _announce_sale(order)
+    return order
+
+
+def _announce_sale(order: Order) -> None:
     order_pk = order.pk
     transaction.on_commit(lambda: _after_order_placed(order_pk))
     meta_pixel.dispatch_purchase_event(order)
+
+
+@transaction.atomic
+def finalize_paid_order(*, order_id: int) -> Order:
+    """
+    Turn an AWAITING_PAYMENT order into a real one, once its payment is confirmed: deduct the held
+    stock, snapshot commission, hand it to the vendors and empty what was bought from the cart.
+
+    The caller guarantees it runs once (it claims the payment record first).
+    Raises InsufficientStockError when the hold was lost and the stock has since been sold.
+    """
+    from finance.services import create_commission_entries
+
+    order = Order.objects.select_for_update().get(pk=order_id, order_status=OrderStatus.AWAITING_PAYMENT)
+    session = CheckoutSession.objects.filter(order_id=order.pk).first()
+    items = list(order.items.all())
+    consume_reservations_and_deduct_stock(
+        session=session, order=order, lines=items, reason=f"order:{order.order_number}"
+    )
+
+    order.order_status = OrderStatus.PENDING
+    order.success_at = timezone.now()
+    order.save(update_fields=["order_status", "success_at", "updated_at"])
+    OrderStatusHistory.objects.create(
+        order=order, from_status=OrderStatus.AWAITING_PAYMENT, to_status=OrderStatus.PENDING, note="Order placed (paid online)"
+    )
+    for vorder in order.vendor_orders.select_related("vendor"):
+        vorder.status = OrderStatus.PENDING
+        vorder.save(update_fields=["status", "updated_at"])
+        OrderStatusHistory.objects.create(
+            order=order, vendor_order=vorder, from_status=OrderStatus.AWAITING_PAYMENT,
+            to_status=OrderStatus.PENDING, note="Order placed",
+        )
+        create_commission_entries(vendor_order=vorder)
+
+    if session is not None:
+        session.status = CheckoutSessionStatus.COMPLETED
+        session.save(update_fields=["status", "updated_at"])
+
+    # only what was paid for leaves the cart: the customer may have added more in another tab
+    if order.cart_id:
+        for item in items:
+            line = CartItem.objects.filter(cart_id=order.cart_id, product_id=item.product_id, variant_id=item.variant_id).first()
+            if line is None:
+                continue
+            if line.quantity > item.quantity:
+                line.quantity -= item.quantity
+                line.save(update_fields=["quantity", "updated_at"])
+            else:
+                line.delete()
+        if order.coupon_code:
+            Cart.objects.filter(pk=order.cart_id, coupon_code=order.coupon_code).update(coupon_code="")
+
+    audit.record(category="order", action="order.placed", obj=order, changes={"total": order.total_amount, "paid_online": True})
+    _announce_sale(order)
     return order
+
+
+@transaction.atomic
+def release_unpaid_order(*, order_id: int, note: str) -> bool:
+    """
+    Close an AWAITING_PAYMENT order that will not be paid: release its stock hold and coupon use and free
+    the checkout session for another attempt. Returns False if the order was not waiting for payment.
+    """
+    from coupons.services import release_redemptions
+
+    closed = Order.objects.filter(pk=order_id, order_status=OrderStatus.AWAITING_PAYMENT).update(
+        order_status=OrderStatus.PAYMENT_FAILED, idempotency_key=None, updated_at=timezone.now()
+    )
+    if not closed:
+        return False
+    order = Order.objects.get(pk=order_id)
+    order.vendor_orders.update(status=OrderStatus.PAYMENT_FAILED, updated_at=timezone.now())
+    OrderStatusHistory.objects.create(
+        order=order, from_status=OrderStatus.AWAITING_PAYMENT, to_status=OrderStatus.PAYMENT_FAILED, note=note[:255]
+    )
+    release_redemptions(order=order)
+    for session in CheckoutSession.objects.filter(order_id=order_id):
+        release_session_reservations(session=session)
+        session.order = None
+        session.reservation_expires_at = None
+        session.save(update_fields=["order", "reservation_expires_at", "updated_at"])
+    audit.record(category="order", action="order.payment_not_completed", obj=order, changes={"reason": note})
+    return True
 
 
 def _after_order_placed(order_id: int) -> None:
