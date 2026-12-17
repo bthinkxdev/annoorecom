@@ -24,7 +24,7 @@ from orders.exceptions import InvalidOrderStatusTransitionError
 from orders.models import PLACED_STATUS_CHOICES, UNPLACED_STATUSES, OrderItem, OrderStatus, VendorOrder
 from orders.services import next_statuses, self_dealing_reasons, transition_vendor_order
 from vendors import services
-from vendors.forms import CollectionForm, QuickProductForm, StoreSettingsForm
+from vendors.forms import CollectionForm, StoreSettingsForm
 from vendors.models import Vendor, VendorStatus
 
 _STATUS_LABELS = dict(OrderStatus.choices)
@@ -144,25 +144,9 @@ def product_create(request: HttpRequest) -> HttpResponse:
     if request.vendor.status != VendorStatus.ACTIVE:
         messages.error(request, "Your store must be active before you can publish products.")
         return redirect("vendors:portal-home")
-    form = QuickProductForm(request.POST or None, request.FILES or None)
-    if request.method == "POST" and form.is_valid():
-        data = form.cleaned_data
-        product = services.create_quick_product(
-            vendor=request.vendor, actor=request.user, name=data["name"], price=data["price"],
-            stock_quantity=data["stock_quantity"], image=data["image"], mrp=data["mrp"],
-            category=data["category"], sku=data["sku"],
-        )
-        if product.approval_status == ApprovalStatus.PENDING:
-            messages.success(request, f"'{product.name}' added and sent for approval.")
-        else:
-            messages.success(request, f"'{product.name}' added.")
-        if "save_add_another" in request.POST:
-            return redirect("vendors:portal-product-create")
-        return redirect("vendors:portal-products")
-    return render(request, "vendors/portal/product_quick_form.html", _ctx(
-        request, "products", "Add product", form=form,
-        optional_fields=[form["category"], form["mrp"], form["sku"]],
-    ))
+    from dashboard.views.catalog import _render_quick_product_form
+
+    return _render_quick_product_form(request, portal_vendor=request.vendor)
 
 
 @vendor_required(full_access_only=True)

@@ -392,6 +392,45 @@ def _render_product_form(request, product, mode, *, portal_vendor=None):
     return render(request, "dashboard/catalog/product_form.html", context)
 
 
+def _render_quick_product_form(request, *, portal_vendor=None):
+    """The short 'Add product' screen, shared by the staff dashboard and the vendor portal."""
+    from vendors.forms import QuickProductForm
+    from vendors.services import create_quick_product
+
+    portal = portal_vendor is not None
+    list_url = "vendors:portal-products" if portal else "dashboard:product-list"
+    create_url = "vendors:portal-product-create" if portal else "dashboard:product-create"
+    initial = {}
+    if not portal and request.GET.get("vendor", "").isdigit():
+        initial["vendor"] = int(request.GET["vendor"])
+    form = QuickProductForm(request.POST or None, request.FILES or None, ask_vendor=not portal, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        product = create_quick_product(
+            vendor=portal_vendor or data["vendor"], actor=request.user, name=data["name"], price=data["price"],
+            stock_quantity=data["stock_quantity"], images=data["image"], mrp=data["mrp"],
+            category=data["category"], sku=data["sku"],
+        )
+        if product.approval_status == "pending":
+            messages.success(request, f"'{product.name}' added and sent for approval.")
+        else:
+            messages.success(request, f"'{product.name}' added.")
+        if "save_add_another" in request.POST:
+            url = reverse(create_url)
+            #staff usually add several products for the same store
+            return redirect(url if portal else f"{url}?vendor={product.vendor_id}")
+        return redirect(list_url)
+
+    return render(request, "dashboard/catalog/product_quick_form.html", {
+        "nav_section": "products",
+        "base_template": "vendors/portal/base.html" if portal else "dashboard/base.html",
+        "page_title": "Add product",
+        "form": form,
+        "optional_fields": [form["category"], form["mrp"], form["sku"]],
+        "advanced_url": None if portal else reverse("dashboard:product-create-advanced"),
+    })
+
+
 def _style(form):
     """Apply Bootstrap classes to a form's widgets (shared with generic mixin)."""
     for field in form.fields.values():
@@ -411,6 +450,13 @@ def _style(form):
 @dashboard_required
 @require_http_methods(["GET", "POST"])
 def product_create(request):
+    return _render_quick_product_form(request)
+
+
+@dashboard_required
+@require_http_methods(["GET", "POST"])
+def product_create_advanced(request):
+    """The full form, for products that need variants, specifications or SEO from the start."""
     return _render_product_form(request, None, "create")
 
 

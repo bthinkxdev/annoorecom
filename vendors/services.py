@@ -411,10 +411,10 @@ def _generate_sku(vendor: Vendor) -> str:
             return sku
 
 
-def create_quick_product(*, vendor: Vendor, actor, name: str, price, stock_quantity: int, image,
+def create_quick_product(*, vendor: Vendor, actor, name: str, price, stock_quantity: int, images,
                          mrp=None, category=None, sku: str = ""):
     """
-    One-step product creation for the vendor portal: photo, name, price and stock are all that is
+    One-step product creation: photos (the first is the cover), name, price and stock are all that is
     needed. SKU, slug, original price and category are filled in when not given (a product with no
     chosen category goes to 'Uncategorized' until the vendor or staff move it). The vendor's
     approval policy applies exactly as for the full product form.
@@ -430,7 +430,10 @@ def create_quick_product(*, vendor: Vendor, actor, name: str, price, stock_quant
             stock_quantity=stock_quantity, created_by=actor, updated_by=actor,
             approval_status=initial_approval_status(vendor=vendor, actor=actor),
         )
-        ProductImage.objects.create(product=product, image=image, alt_text=name[:255], display_order=0, is_primary=True)
+        for position, image in enumerate(images):
+            ProductImage.objects.create(
+                product=product, image=image, alt_text=name[:255], display_order=position, is_primary=position == 0
+            )
     audit.record(category="product", action="product.created", obj=product, actor=actor,
                  changes={"vendor": vendor.store_name, "price": product.base_price, "stock": product.stock_quantity,
                           "approval": product.approval_status})

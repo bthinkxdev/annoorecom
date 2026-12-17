@@ -1,0 +1,274 @@
+{% extends base_template %}
+{% block title %}Add product{% endblock %}
+{% block page_title %}Add product{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" integrity="sha384-6LFfkTKLRlzFtgx8xsWyBdKGpcMMQTkv+dB7rAbugeJAu1Ym2q1Aji1cjHBG12Xh" crossorigin="anonymous">
+<style>
+  .qp { max-width: 520px; margin: 0 auto; padding-bottom: 5.5rem; }
+  .qp-card { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 1rem; padding: 1rem; }
+  .qp .form-control, .qp .form-select { min-height: 3rem; font-size: 1rem; border-radius: .75rem; }  /* 16px+ stops iOS zoom-on-focus */
+  .qp-empty { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .qp-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; min-height: 9rem;
+             border: 2px dashed var(--bs-border-color); border-radius: .75rem; background: var(--bs-tertiary-bg);
+             color: var(--bs-body-color); font-weight: 600; }
+  .qp-pick i { font-size: 2rem; line-height: 1; color: var(--bs-primary); }
+  .qp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+  .qp-grid .qp-pick { min-height: 0; aspect-ratio: 1; font-size: .75rem; font-weight: 500; }
+  .qp-grid .qp-pick i { font-size: 1.5rem; }
+  .qp-thumb { position: relative; aspect-ratio: 1; border-radius: .75rem; overflow: hidden; background: var(--bs-tertiary-bg); }
+  .qp-thumb > button:first-child { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; }
+  .qp-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .qp-remove { position: absolute; top: 0; inset-inline-end: 0; width: 2.25rem; height: 2.25rem; border: 0; padding: 0; background: none;
+               display: flex; align-items: center; justify-content: center; }
+  .qp-remove i { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff;
+                 display: flex; align-items: center; justify-content: center; }
+  .qp-cover { position: absolute; bottom: .35rem; inset-inline-start: .35rem; padding: .1rem .5rem; border-radius: 1rem;
+              background: rgba(0,0,0,.6); color: #fff; font-size: .7rem; pointer-events: none; }
+  .qp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; background: var(--bs-body-bg);
+            border-top: 1px solid var(--bs-border-color); padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); }
+  .qp-bar .btn { display: block; width: 100%; max-width: 520px; margin: 0 auto; min-height: 3rem; border-radius: 2rem; font-weight: 600; }
+  .crop-stage { height: 60vh; background: #111; }
+  .crop-stage img { display: block; max-width: 100%; }
+  @media (min-width: 992px) { .qp-bar { left: var(--bs-sidebar-width, 0); } }
+</style>
+{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="qp" id="quickForm" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="qp-card">
+    {% if form.vendor %}
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="{{ form.vendor.id_for_label }}">Store</label>
+      {{ form.vendor }}
+      {% for e in form.vendor.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="mb-3">
+      {# without JavaScript this is a normal multiple-file input; with it, the picker below fills it #}
+      {{ form.image }}
+      <div id="photoPicker" hidden>
+        <div class="qp-grid" id="photoGrid" hidden></div>
+        <div class="qp-empty" id="photoEmpty">
+          <button type="button" class="qp-pick" data-pick="srcGallery"><i class="ti ti-photo-plus"></i>Upload photos</button>
+          <button type="button" class="qp-pick" data-pick="srcCamera"><i class="ti ti-camera"></i>Take photo</button>
+        </div>
+        <input type="file" id="srcGallery" accept="image/*" multiple hidden>
+        <input type="file" id="srcCamera" accept="image/*" capture="environment" hidden>
+      </div>
+      <div class="text-danger small mt-1" id="photoError" role="alert">{% for e in form.image.errors %}{{ e }} {% endfor %}</div>
+      {% if form.errors and not form.image.errors %}<div class="text-danger small mt-1">Please add your photos again.</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="visually-hidden" for="{{ form.name.id_for_label }}">Product name</label>
+      {{ form.name }}
+      {% for e in form.name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="row g-2">
+      <div class="col-7">
+        <label class="visually-hidden" for="{{ form.price.id_for_label }}">Price (AED)</label>
+        <div class="input-group">
+          <span class="input-group-text">AED</span>
+          {{ form.price }}
+        </div>
+        {% for e in form.price.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="col-5">
+        <label class="visually-hidden" for="{{ form.stock_quantity.id_for_label }}">Stock</label>
+        {{ form.stock_quantity }}
+        {% for e in form.stock_quantity.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+
+    <details class="mt-3" {% if form.mrp.errors or form.sku.errors or form.category.errors %}open{% endif %}>
+      <summary class="py-2 text-secondary">More options</summary>
+      <div class="pt-2">
+        {% for f in optional_fields %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+          {{ f }}
+          {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+          {% for e in f.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <button type="submit" name="save_add_another" value="1" class="btn btn-link px-0" data-submit>Save &amp; add another</button>
+          {% if advanced_url %}<a href="{{ advanced_url }}">Advanced form (variants, SEO)</a>{% endif %}
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="qp-bar"><button type="submit" class="btn btn-primary" data-submit>Save product</button></div>
+</form>
+
+<div class="modal fade" id="cropModal" tabindex="-1" aria-label="Crop photo" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h2 class="modal-title fs-6">Crop photo</h2>
+        <div class="btn-group btn-group-sm ms-auto me-2" role="group" aria-label="Crop shape">
+          <button type="button" class="btn btn-outline-secondary" data-ratio="1">Square</button>
+          <button type="button" class="btn btn-outline-secondary" data-ratio="0.8">4:5</button>
+          <button type="button" class="btn btn-outline-secondary" data-ratio="free">Free</button>
+        </div>
+      </div>
+      <div class="modal-body p-0"><div class="crop-stage"><img id="cropImg" alt=""></div></div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn-light" id="rotateBtn" aria-label="Rotate"><i class="ti ti-rotate-clockwise-2"></i></button>
+        <div>
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="useBtn">Use photo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" integrity="sha384-jrOgQzBlDeUNdmQn3rUt/PZD+pdcRBdWd/HWRqRo+n2OR2QtGyjSaJC0GiCeH+ir" crossorigin="anonymous"></script>
+<script>
+(function () {
+  var MAX_PX = 1200, MAX_PHOTOS = {{ form.MAX_PHOTOS }};
+  var form = document.getElementById("quickForm"), target = form.querySelector('input[name="image"]');
+  var grid = document.getElementById("photoGrid"), empty = document.getElementById("photoEmpty"), error = document.getElementById("photoError");
+  var modalEl = document.getElementById("cropModal"), modal = new bootstrap.Modal(modalEl), img = document.getElementById("cropImg");
+  var photos = [], cropper = null, cropping = null, busy = 0;
+
+  target.hidden = true;
+  document.getElementById("photoPicker").hidden = false;
+  form.elements.name.placeholder = "Product name";
+  form.elements.price.placeholder = "Price";
+  form.elements.stock_quantity.placeholder = "Stock";
+
+  // phone photos are far larger than the upload limit, so they are shrunk before they are attached
+  function shrink(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file), source = new Image();
+      source.onload = function () {
+        var scale = Math.min(1, MAX_PX / Math.max(source.width, source.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(source.width * scale); canvas.height = Math.round(source.height * scale);
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = "high"; ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function (blob) { resolve(blob ? asJpeg(blob, file.name) : file); }, "image/jpeg", 0.88);
+      };
+      source.onerror = function () { URL.revokeObjectURL(url); resolve(file); };   // unreadable here: the server decides
+      source.src = url;
+    });
+  }
+  function asJpeg(blob, name) {
+    return new File([blob], (name || "photo").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  }
+
+  function sync() {
+    var dt = new DataTransfer();
+    photos.forEach(function (p) { dt.items.add(p.file); });
+    target.files = dt.files;
+    render();
+  }
+  function tile(input, icon, label) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "qp-pick"; b.dataset.pick = input;
+    b.innerHTML = '<i class="ti ' + icon + '"></i>' + label;
+    return b;
+  }
+  function render() {
+    grid.replaceChildren();
+    photos.forEach(function (photo, i) {
+      var cell = document.createElement("div"); cell.className = "qp-thumb";
+      var open = document.createElement("button"); open.type = "button"; open.setAttribute("aria-label", "Crop photo " + (i + 1));
+      var preview = document.createElement("img"); preview.alt = ""; preview.src = photo.url;
+      open.appendChild(preview);
+      open.addEventListener("click", function () { crop(photo); });
+      var remove = document.createElement("button"); remove.type = "button"; remove.className = "qp-remove";
+      remove.setAttribute("aria-label", "Remove photo " + (i + 1)); remove.innerHTML = '<i class="ti ti-x"></i>';
+      remove.addEventListener("click", function () {
+        URL.revokeObjectURL(photo.url); photos.splice(photos.indexOf(photo), 1); sync();
+      });
+      cell.append(open, remove);
+      if (i === 0) {
+        var badge = document.createElement("span"); badge.className = "qp-cover"; badge.textContent = "Cover";
+        cell.appendChild(badge);
+      }
+      grid.appendChild(cell);
+    });
+    if (photos.length < MAX_PHOTOS) grid.append(tile("srcGallery", "ti-photo-plus", "Add more"), tile("srcCamera", "ti-camera", "Camera"));
+    grid.hidden = !photos.length; empty.hidden = !!photos.length;
+  }
+
+  form.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pick]");
+    if (b) document.getElementById(b.dataset.pick).click();
+  });
+  ["srcGallery", "srcCamera"].forEach(function (id) {
+    var input = document.getElementById(id);
+    input.addEventListener("change", function () {
+      var picked = Array.from(input.files || []), room = MAX_PHOTOS - photos.length - busy;
+      input.value = "";
+      error.textContent = picked.length > room ? "You can add up to " + MAX_PHOTOS + " photos." : "";
+      picked = picked.slice(0, Math.max(0, room));
+      busy += picked.length;
+      Promise.all(picked.map(shrink)).then(function (files) {
+        busy -= picked.length;
+        files.forEach(function (file) { photos.push({ file: file, url: URL.createObjectURL(file) }); });
+        sync();
+      });
+    });
+  });
+
+  function crop(photo) {
+    if (!window.Cropper) return;
+    cropping = photo; img.src = photo.url; modal.show();
+  }
+  modalEl.addEventListener("shown.bs.modal", function () {
+    if (cropper) cropper.destroy();
+    cropper = new Cropper(img, { aspectRatio: 1, viewMode: 1, autoCropArea: 1, dragMode: "move", background: false });
+    modalEl.querySelectorAll("[data-ratio]").forEach(function (b) { b.classList.toggle("active", b.dataset.ratio === "1"); });
+  });
+  modalEl.addEventListener("hidden.bs.modal", function () {
+    if (cropper) { cropper.destroy(); cropper = null; }
+    cropping = null; img.removeAttribute("src");
+  });
+  modalEl.querySelectorAll("[data-ratio]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      modalEl.querySelectorAll("[data-ratio]").forEach(function (o) { o.classList.toggle("active", o === b); });
+      cropper.setAspectRatio(b.dataset.ratio === "free" ? NaN : parseFloat(b.dataset.ratio));
+    });
+  });
+  document.getElementById("rotateBtn").addEventListener("click", function () { cropper.rotate(90); });
+  document.getElementById("useBtn").addEventListener("click", function () {
+    var photo = cropping;
+    cropper.getCroppedCanvas({ maxWidth: MAX_PX, maxHeight: MAX_PX, fillColor: "#fff", imageSmoothingQuality: "high" }).toBlob(function (blob) {
+      if (!blob || !photo) return;
+      URL.revokeObjectURL(photo.url);
+      photo.file = asJpeg(blob, photo.file.name); photo.url = URL.createObjectURL(photo.file);
+      sync(); modal.hide();
+    }, "image/jpeg", 0.88);
+  });
+
+  form.addEventListener("submit", function (e) {
+    if (busy) { e.preventDefault(); return; }
+    var store = form.elements.vendor, ready = (!store || store.value) && photos.length && form.checkValidity();
+    if (!ready) {
+      e.preventDefault();
+      if (store && !store.value) { store.focus(); store.reportValidity(); }
+      else if (!photos.length) { error.textContent = "Add a photo of the product."; empty.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      else {
+        var invalid = form.querySelector(":invalid");
+        if (invalid && invalid.closest("details")) invalid.closest("details").open = true;
+        form.reportValidity();
+      }
+      return;
+    }
+    // no double submits on slow mobile networks; deferred so the clicked button's name/value still posts
+    setTimeout(function () { form.querySelectorAll("[data-submit]").forEach(function (b) { b.disabled = true; }); }, 0);
+  });
+})();
+</script>
+{% endblock %}

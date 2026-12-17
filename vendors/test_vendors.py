@@ -375,7 +375,7 @@ class ProductApprovalPolicyTests(TestCase):
 
     def test_staff_uploads_for_a_manual_vendor_are_auto_approved(self):
         self.client.force_login(self.admin)
-        r = self.client.post(reverse("dashboard:product-create"), {
+        r = self.client.post(reverse("dashboard:product-create-advanced"), {
             "vendor": self.manual.pk, "name": "Staff Upload", "sku": "STAFF-1", "category": make_category().pk,
             "base_price": "10.00", "mrp": "10.00", "purchase_price": "5.00", "stock_quantity": "4",
             "is_active": "on", "is_store_visible": "on", "is_marketplace_visible": "on",
@@ -388,6 +388,62 @@ class ProductApprovalPolicyTests(TestCase):
         self.assertEqual(p.vendor, self.manual)                     # vendor remains the owner, not the staff member
         self.assertEqual(p.created_by, self.admin)
         self.assertEqual(p.approval_status, ApprovalStatus.APPROVED)
+
+
+class QuickAddProductTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        self.vendor = make_vendor(slug="quick-v", approval_mode="manual")
+        self.fields = {"name": "Oud Box", "price": "20", "stock_quantity": "3"}
+
+    def test_several_photos_are_saved_in_order_with_the_first_as_cover(self):
+        self.client.force_login(self.vendor.user)
+        photos = [png(), png(), png()]
+        r = self.client.post(reverse("vendors:portal-product-create"), {**self.fields, "image": photos})
+        self.assertRedirects(r, reverse("vendors:portal-products"))
+        images = Product.objects.get(name="Oud Box").images.order_by("display_order")
+        self.assertEqual(list(images.values_list("display_order", "is_primary")), [(0, True), (1, False), (2, False)])
+
+    def test_too_many_photos_or_one_bad_file_creates_nothing(self):
+        self.client.force_login(self.vendor.user)
+        url = reverse("vendors:portal-product-create")
+        too_many = self.client.post(url, {**self.fields, "image": [png() for _ in range(9)]})
+        self.assertIn("image", too_many.context["form"].errors)
+        bad = SimpleUploadedFile("x.jpg", b"not an image", content_type="image/jpeg")
+        mixed = self.client.post(url, {**self.fields, "image": [png(), bad]})
+        self.assertIn("image", mixed.context["form"].errors)
+        self.assertFalse(Product.objects.filter(name="Oud Box").exists())
+
+    def test_vendor_is_not_asked_for_a_store(self):
+        self.client.force_login(self.vendor.user)
+        r = self.client.get(reverse("vendors:portal-product-create"))
+        self.assertNotIn("vendor", r.context["form"].fields)
+
+    def test_staff_get_the_same_screen_with_a_store_picker(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("dashboard:product-create"))
+        self.assertTemplateUsed(r, "dashboard/catalog/product_quick_form.html")
+        self.assertIn("vendor", r.context["form"].fields)
+        self.assertContains(r, reverse("dashboard:product-create-advanced"))
+
+    def test_staff_must_choose_the_store(self):
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("dashboard:product-create"), {**self.fields, "image": png()})
+        self.assertIn("vendor", r.context["form"].errors)
+        self.assertFalse(Product.objects.filter(name="Oud Box").exists())
+
+    def test_staff_product_belongs_to_the_chosen_store_and_is_approved(self):
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("dashboard:product-create"), {**self.fields, "image": png(), "vendor": self.vendor.pk})
+        self.assertRedirects(r, reverse("dashboard:product-list"))
+        p = Product.objects.get(name="Oud Box")
+        self.assertEqual((p.vendor, p.created_by, p.approval_status), (self.vendor, self.admin, ApprovalStatus.APPROVED))
+
+    def test_staff_add_another_keeps_the_store_selected(self):
+        self.client.force_login(self.admin)
+        url = reverse("dashboard:product-create")
+        r = self.client.post(url, {**self.fields, "image": png(), "vendor": self.vendor.pk, "save_add_another": "1"})
+        self.assertRedirects(r, f"{url}?vendor={self.vendor.pk}")
 
 
 class VisibilityTests(TestCase):

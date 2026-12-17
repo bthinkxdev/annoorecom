@@ -224,12 +224,12 @@ class ProductFormRequiredPriceGateTests(TestCase):
         return data
 
     def test_no_variants_and_blank_prices_is_rejected(self) -> None:
-        response = self.client.post(reverse("dashboard:product-create"), data=self._base_post())
+        response = self.client.post(reverse("dashboard:product-create-advanced"), data=self._base_post())
         self.assertEqual(response.status_code, 200)  # re-renders the form with errors
         self.assertFalse(Product.objects.filter(sku="SKU-PRICE-1").exists())
 
     def test_no_variants_with_prices_is_accepted(self) -> None:
-        response = self.client.post(reverse("dashboard:product-create"), data=self._base_post(
+        response = self.client.post(reverse("dashboard:product-create-advanced"), data=self._base_post(
             base_price="100.00", mrp="120.00", purchase_price="60.00", stock_quantity="10",
         ))
         self.assertRedirects(response, reverse("dashboard:product-list"))

@@ -93,12 +93,38 @@ class VendorRegistrationForm(_Styled):
         return 1
 
 
-class QuickProductForm(_Styled):
-    """Vendor 'add product' in four fields (photo, name, price, stock); everything else is optional."""
+class _MultiplePhotoInput(forms.FileInput):
+    allow_multiple_selected = True
 
-    image = forms.ImageField(
-        label="Photo", widget=forms.FileInput(attrs={"accept": "image/*"}),
-        error_messages={"required": "Add a photo of the product."},
+
+class _PhotosField(forms.ImageField):
+    """One or more product photos; cleans to a list, each file validated like any other image upload."""
+
+    def __init__(self, *, max_photos: int, **kwargs):
+        self.max_photos = max_photos
+        kwargs.setdefault("widget", _MultiplePhotoInput(attrs={"accept": "image/*"}))
+        super().__init__(**kwargs)
+
+    def clean(self, data, initial=None):
+        files = list(data) if isinstance(data, (list, tuple)) else [data] if data else []
+        if not files:
+            raise forms.ValidationError(self.error_messages["required"], code="required")
+        if len(files) > self.max_photos:
+            raise forms.ValidationError(f"You can add up to {self.max_photos} photos.")
+        clean_one = super().clean
+        return [_validate_image(clean_one(upload, initial)) for upload in files]
+
+
+class QuickProductForm(_Styled):
+    """
+    'Add product' in four fields (photos, name, price, stock); everything else is optional.
+    Staff (``ask_vendor=True``) also pick the store; for a vendor the store is never read from the request.
+    """
+
+    MAX_PHOTOS = 8
+
+    image = _PhotosField(
+        max_photos=MAX_PHOTOS, label="Photos", error_messages={"required": "Add a photo of the product."},
     )
     name = forms.CharField(label="Product name", max_length=255)
     price = forms.DecimalField(label="Price (AED)", min_value=Decimal("0.01"), max_digits=12, decimal_places=2)
@@ -113,17 +139,20 @@ class QuickProductForm(_Styled):
     )
     sku = forms.CharField(label="SKU", required=False, max_length=64, help_text="Left blank, one is generated.")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, ask_vendor: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
+        if ask_vendor:
+            self.fields["vendor"] = forms.ModelChoiceField(
+                queryset=Vendor.objects.order_by("store_name"), empty_label="Choose a store", label="Store",
+                widget=forms.Select(attrs={"class": "form-select"}),
+                error_messages={"required": "Choose the store this product belongs to."},
+            )
         self.fields["category"].queryset = Category.objects.filter(is_active=True).order_by("name")
         self.fields["category"].widget.attrs["class"] = "form-select"
         self.fields["name"].widget.attrs.update(autocomplete="off", enterkeyhint="next")
         self.fields["price"].widget.attrs.update(inputmode="decimal", enterkeyhint="next")
         self.fields["stock_quantity"].widget.attrs.update(inputmode="numeric", enterkeyhint="done")
         self.fields["mrp"].widget.attrs["inputmode"] = "decimal"
-
-    def clean_image(self):
-        return _validate_image(self.cleaned_data["image"])
 
     def clean_sku(self):
         sku = self.cleaned_data["sku"].strip()
