@@ -152,6 +152,15 @@ def product_create(request: HttpRequest) -> HttpResponse:
 @vendor_required(full_access_only=True)
 @require_http_methods(["GET", "POST"])
 def product_update(request: HttpRequest, pk: int) -> HttpResponse:
+    from dashboard.views.catalog import _render_quick_product_form
+
+    product = get_object_or_404(Product, pk=pk, vendor=request.vendor)
+    return _render_quick_product_form(request, product, portal_vendor=request.vendor)
+
+
+@vendor_required(full_access_only=True)
+@require_http_methods(["GET", "POST"])
+def product_update_advanced(request: HttpRequest, pk: int) -> HttpResponse:
     from dashboard.views.catalog import _render_product_form
 
     product = get_object_or_404(Product, pk=pk, vendor=request.vendor)

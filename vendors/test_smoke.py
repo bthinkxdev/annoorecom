@@ -84,6 +84,7 @@ class PageSmokeTests(TestCase):
             reverse("dashboard:vendor-update", args=[self.vendor.pk]),
             reverse("dashboard:finance-vendor", args=[self.vendor.pk]),
             reverse("dashboard:product-update", args=[self.product.pk]),
+            reverse("dashboard:product-update-advanced", args=[self.product.pk]),
             reverse("dashboard:staff-update", args=[self.admin.pk]),
             reverse("dashboard:commission-list") + f"?vendor={self.vendor.pk}",
             reverse("dashboard:order-list") + f"?vendor={self.vendor.pk}&status=delivered&source=marketplace&q=x",

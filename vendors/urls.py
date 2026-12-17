@@ -33,6 +33,7 @@ urlpatterns = [
     path("vendor/products/", portal.product_list, name="portal-products"),
     path("vendor/products/new/", portal.product_create, name="portal-product-create"),
     path("vendor/products/<int:pk>/edit/", portal.product_update, name="portal-product-update"),
+    path("vendor/products/<int:pk>/edit/advanced/", portal.product_update_advanced, name="portal-product-update-advanced"),
     path("vendor/products/<int:pk>/toggle-active/", portal.product_toggle_active, name="portal-product-toggle"),
     path("vendor/collections/", portal.collection_list, name="portal-collections"),
     path("vendor/collections/new/", portal.collection_edit, name="portal-collection-create"),

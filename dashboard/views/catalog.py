@@ -216,6 +216,37 @@ def _audit_product_changes(product, *, request, was_new, previous):
         audit.record(category="product", action=action, obj=product, actor=request.user, changes=diff)
 
 
+def _after_product_saved(request, product, *, portal, was_new, previous):
+    """Audit trail, notifications and the success message, the same for the short and the full form."""
+    _audit_product_changes(product, request=request, was_new=was_new, previous=previous)
+    if not was_new and not portal and (previous.get("vendor_id") or "") != str(product.vendor_id or ""):
+        from notifications.services import create_notification
+        from notifications.tasks import dispatch_email
+        from vendors.models import Vendor
+
+        remark = request.POST.get("vendor_change_remark", "").strip()
+        suffix = f" Remark: {remark}" if remark else ""
+        old_vendor = Vendor.objects.select_related("user").filter(pk=previous.get("vendor_id")).first()
+        for vendor, title, msg in (
+            (old_vendor, f"Product '{product.name}' reassigned", f"This product was moved from your store.{suffix}"),
+            (product.vendor, f"Product '{product.name}' assigned to you", f"Admin assigned this product to your store.{suffix}"),
+        ):
+            if vendor and vendor.user_id:
+                create_notification(user=vendor.user, title=title, body=msg)
+            if vendor and vendor.email:
+                try:
+                    dispatch_email.delay(email=vendor.email, subject=title, message=msg)
+                except Exception:
+                    pass
+    if portal and product.approval_status == "pending":
+        from vendors.services import notify_product_submitted
+
+        notify_product_submitted(product)
+        messages.success(request, f"Product '{product.name}' saved and sent for approval.")
+    else:
+        messages.success(request, f"Product '{product.name}' saved successfully.")
+
+
 def _render_product_form(request, product, mode, *, portal_vendor=None):
     """
     Shared product form for the staff dashboard and the vendor portal.
@@ -325,33 +356,7 @@ def _render_product_form(request, product, mode, *, portal_vendor=None):
                 )
                 return redirect(list_url)
 
-            _audit_product_changes(product, request=request, was_new=was_new, previous=previous)
-            if not was_new and not portal and (previous.get("vendor_id") or "") != str(product.vendor_id or ""):
-                from notifications.services import create_notification
-                from notifications.tasks import dispatch_email
-                from vendors.models import Vendor
-
-                remark = request.POST.get("vendor_change_remark", "").strip()
-                suffix = f" Remark: {remark}" if remark else ""
-                old_vendor = Vendor.objects.select_related("user").filter(pk=previous.get("vendor_id")).first()
-                for v, title, msg in (
-                    (old_vendor, f"Product '{product.name}' reassigned", f"This product was moved from your store.{suffix}"),
-                    (product.vendor, f"Product '{product.name}' assigned to you", f"Admin assigned this product to your store.{suffix}"),
-                ):
-                    if v and v.user_id:
-                        create_notification(user=v.user, title=title, body=msg)
-                    if v and v.email:
-                        try:
-                            dispatch_email.delay(email=v.email, subject=title, message=msg)
-                        except Exception:
-                            pass
-            if portal and product.approval_status == "pending":
-                from vendors.services import notify_product_submitted
-
-                notify_product_submitted(product)
-                messages.success(request, f"Product '{product.name}' saved and sent for approval.")
-            else:
-                messages.success(request, f"Product '{product.name}' saved successfully.")
+            _after_product_saved(request, product, portal=portal, was_new=was_new, previous=previous)
             return redirect(list_url)
 
     else:
@@ -392,42 +397,78 @@ def _render_product_form(request, product, mode, *, portal_vendor=None):
     return render(request, "dashboard/catalog/product_form.html", context)
 
 
-def _render_quick_product_form(request, *, portal_vendor=None):
-    """The short 'Add product' screen, shared by the staff dashboard and the vendor portal."""
+def _render_quick_product_form(request, product=None, *, portal_vendor=None):
+    """The short add / edit product screen, shared by the staff dashboard and the vendor portal."""
     from vendors.forms import QuickProductForm
-    from vendors.services import create_quick_product
+    from vendors.services import create_quick_product, save_product_photos
 
     portal = portal_vendor is not None
+    namespace, prefix = ("vendors", "portal-product") if portal else ("dashboard", "product")
     list_url = "vendors:portal-products" if portal else "dashboard:product-list"
-    create_url = "vendors:portal-product-create" if portal else "dashboard:product-create"
     initial = {}
-    if not portal and request.GET.get("vendor", "").isdigit():
+    if product is None and not portal and request.GET.get("vendor", "").isdigit():
         initial["vendor"] = int(request.GET["vendor"])
-    form = QuickProductForm(request.POST or None, request.FILES or None, ask_vendor=not portal, initial=initial)
+    form = QuickProductForm(
+        request.POST or None, request.FILES or None, ask_vendor=not portal, product=product, initial=initial
+    )
+    #what the stock was when the page was opened: see below
+    stock_was = request.POST.get("stock_was", "") if request.method == "POST" else getattr(product, "stock_quantity", "")
+
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
-        product = create_quick_product(
-            vendor=portal_vendor or data["vendor"], actor=request.user, name=data["name"], price=data["price"],
-            stock_quantity=data["stock_quantity"], images=data["image"], mrp=data["mrp"],
-            category=data["category"], sku=data["sku"],
-        )
-        if product.approval_status == "pending":
-            messages.success(request, f"'{product.name}' added and sent for approval.")
-        else:
-            messages.success(request, f"'{product.name}' added.")
-        if "save_add_another" in request.POST:
-            url = reverse(create_url)
-            #staff usually add several products for the same store
-            return redirect(url if portal else f"{url}?vendor={product.vendor_id}")
+        if product is None:
+            product = create_quick_product(
+                vendor=portal_vendor or data["vendor"], actor=request.user, name=data["name"], price=data["price"],
+                stock_quantity=data["stock_quantity"], images=data["image"], mrp=data["mrp"],
+                category=data["category"], sku=data["sku"],
+            )
+            if product.approval_status == "pending":
+                messages.success(request, f"'{product.name}' added and sent for approval.")
+            else:
+                messages.success(request, f"'{product.name}' added.")
+            if "save_add_another" in request.POST:
+                url = reverse(f"{namespace}:{prefix}-create")
+                #staff usually add several products for the same store
+                return redirect(url if portal else f"{url}?vendor={product.vendor_id}")
+            return redirect(list_url)
+
+        previous = _snapshot_product(product)
+        product.name = data["name"]
+        product.category = data["category"] or product.category
+        product.sku = data["sku"] or product.sku
+        if not portal:
+            product.vendor = data["vendor"]
+        fields = ["name", "category", "sku", "vendor", "updated_by", "approval_status", "rejection_reason", "updated_at"]
+        if not form.has_variants:
+            product.base_price = data["price"]
+            product.mrp = data["mrp"] or data["price"]
+            fields += ["base_price", "mrp"]
+            #an untouched stock field is not written back, or it would undo sales made while the page was open
+            if str(data["stock_quantity"]) != stock_was:
+                product.stock_quantity = data["stock_quantity"]
+                fields.append("stock_quantity")
+        _apply_ownership_and_approval(product, request=request, portal_vendor=portal_vendor, was_new=False, previous=previous)
+        with transaction.atomic():
+            product.save(update_fields=fields)
+            save_product_photos(product=product, photos=data["photos"])
+        _after_product_saved(request, product, portal=portal, was_new=False, previous=previous)
         return redirect(list_url)
 
+    editing = product is not None
     return render(request, "dashboard/catalog/product_quick_form.html", {
         "nav_section": "products",
         "base_template": "vendors/portal/base.html" if portal else "dashboard/base.html",
-        "page_title": "Add product",
+        "page_title": "Edit product" if editing else "Add product",
+        "product": product,
         "form": form,
-        "optional_fields": [form["category"], form["mrp"], form["sku"]],
-        "advanced_url": None if portal else reverse("dashboard:product-create-advanced"),
+        "stock_was": stock_was,
+        "existing_photos": [{"id": photo.pk, "url": photo.image.url} for photo in form.existing_photos],
+        "needs_review": editing and portal and portal_vendor.requires_manual_product_approval,
+        "optional_fields": [form[name] for name in ("category", "mrp", "sku") if name in form.fields],
+        "advanced_url": (
+            reverse(f"{namespace}:{prefix}-update-advanced", args=[product.pk]) if editing
+            else None if portal else reverse("dashboard:product-create-advanced")
+        ),
     })
 
 
@@ -463,8 +504,14 @@ def product_create_advanced(request):
 @dashboard_required
 @require_http_methods(["GET", "POST"])
 def product_update(request, pk):
-    product = get_object_or_404(Product, pk=pk)
-    return _render_product_form(request, product, "edit")
+    return _render_quick_product_form(request, get_object_or_404(Product, pk=pk))
+
+
+@dashboard_required
+@require_http_methods(["GET", "POST"])
+def product_update_advanced(request, pk):
+    """The full form: variants, specifications, SEO, visibility."""
+    return _render_product_form(request, get_object_or_404(Product, pk=pk), "edit")
 
 
 @dashboard_required

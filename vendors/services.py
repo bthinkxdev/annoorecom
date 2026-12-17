@@ -442,6 +442,22 @@ def create_quick_product(*, vendor: Vendor, actor, name: str, price, stock_quant
     return product
 
 
+def save_product_photos(*, product, photos) -> None:
+    """Make ``photos`` (kept ProductImage rows and new uploads, in order) the product's photos; the first is the cover."""
+    from catalog.models import ProductImage
+
+    kept = [photo.pk for photo in photos if isinstance(photo, ProductImage)]
+    product.images.exclude(pk__in=kept).delete()
+    for position, photo in enumerate(photos):
+        if isinstance(photo, ProductImage):
+            photo.display_order, photo.is_primary = position, position == 0
+            photo.save(update_fields=["display_order", "is_primary", "updated_at"])
+        else:
+            ProductImage.objects.create(
+                product=product, image=photo, alt_text=product.name[:255], display_order=position, is_primary=position == 0
+            )
+
+
 @transaction.atomic
 def approve_product(*, product, actor):
     from catalog.models import ApprovalStatus

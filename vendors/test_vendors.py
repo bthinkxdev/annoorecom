@@ -14,7 +14,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from catalog.models import ApprovalStatus, Product
+from catalog.models import ApprovalStatus, Product, ProductVariant
 from core.models import AuditLog
 from core.roles import ensure_role_groups
 from core.services import get_site_settings
@@ -354,7 +354,7 @@ class ProductApprovalPolicyTests(TestCase):
     def test_editing_a_live_product_of_a_manual_vendor_goes_back_for_review(self):
         p = make_product(self.manual, price="30.00")
         self.client.force_login(self.manual.user)
-        r = self.client.get(reverse("vendors:portal-product-update", kwargs={"pk": p.pk}))
+        r = self.client.get(reverse("vendors:portal-product-update-advanced", kwargs={"pk": p.pk}))
         self.assertEqual(r.status_code, 200)
         form = r.context["form"]
         data = {k: (v if v is not None else "") for k, v in form.initial.items()}
@@ -367,7 +367,7 @@ class ProductApprovalPolicyTests(TestCase):
         })
         for k in ("brand", "size_chart", "hsn_code", "color", "meta_title", "meta_description", "og_image"):
             data.pop(k, None) if data.get(k) in (None, "") else None
-        r = self.client.post(reverse("vendors:portal-product-update", kwargs={"pk": p.pk}), data)
+        r = self.client.post(reverse("vendors:portal-product-update-advanced", kwargs={"pk": p.pk}), data)
         self.assertEqual(r.status_code, 302, getattr(r, "context", None) and r.context["form"].errors)
         p.refresh_from_db()
         self.assertEqual(p.approval_status, ApprovalStatus.PENDING)
@@ -444,6 +444,112 @@ class QuickAddProductTests(TestCase):
         url = reverse("dashboard:product-create")
         r = self.client.post(url, {**self.fields, "image": png(), "vendor": self.vendor.pk, "save_add_another": "1"})
         self.assertRedirects(r, f"{url}?vendor={self.vendor.pk}")
+
+
+class QuickEditProductTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
+        self.vendor = make_vendor(slug="edit-v", approval_mode="auto")
+        self.client.force_login(self.vendor.user)
+        self.client.post(reverse("vendors:portal-product-create"), {
+            "name": "Oud Box", "price": "20", "stock_quantity": "3", "image": [png(), png(), png()],
+        })
+        self.product = Product.objects.get(name="Oud Box")
+        self.photos = list(self.product.images.order_by("display_order"))
+        self.url = reverse("vendors:portal-product-update", kwargs={"pk": self.product.pk})
+
+    def save(self, url=None, **over):
+        data = {"name": "Oud Box", "price": "20", "stock_quantity": "3", "stock_was": "3",
+                "photo_order": ",".join(f"e{p.pk}" for p in self.photos)}
+        data.update(over)
+        r = self.client.post(url or self.url, data)
+        self.product.refresh_from_db()
+        return r
+
+    def test_opens_the_same_screen_filled_in(self):
+        r = self.client.get(self.url)
+        self.assertTemplateUsed(r, "dashboard/catalog/product_quick_form.html")
+        self.assertEqual(r.context["form"].initial["name"], "Oud Box")
+        self.assertEqual([p["id"] for p in r.context["existing_photos"]], [p.pk for p in self.photos])
+        self.assertContains(r, reverse("vendors:portal-product-update-advanced", kwargs={"pk": self.product.pk}))
+        self.assertNotContains(r, "save_add_another")
+
+    def test_changing_the_details_keeps_the_photos_and_the_link(self):
+        slug = self.product.slug
+        r = self.save(name="Oud Gift Box", price="25", stock_quantity="9")
+        self.assertRedirects(r, reverse("vendors:portal-products"))
+        p = self.product
+        self.assertEqual((p.name, p.base_price, p.mrp, p.stock_quantity, p.slug), ("Oud Gift Box", Decimal("25"), Decimal("25"), 9, slug))
+        self.assertEqual(list(p.images.order_by("display_order")), self.photos)
+        self.assertTrue(AuditLog.objects.filter(action="product.price_changed", object_id=str(p.pk)).exists())
+
+    def test_remove_a_photo_and_put_a_new_one_first(self):
+        first, second, third = self.photos
+        self.save(image=png(), photo_order=f"n0,e{third.pk},e{first.pk}")
+        images = list(self.product.images.order_by("display_order"))
+        self.assertEqual([i.pk for i in images[1:]], [third.pk, first.pk])
+        self.assertNotIn(images[0].pk, [p.pk for p in self.photos])
+        self.assertEqual([i.is_primary for i in images], [True, False, False])
+        self.assertFalse(self.product.images.filter(pk=second.pk).exists())
+
+    def test_the_last_photo_cannot_be_removed(self):
+        r = self.save(photo_order="")
+        self.assertIn("image", r.context["form"].errors)
+        self.assertEqual(self.product.images.count(), 3)
+
+    def test_a_photo_of_another_product_cannot_be_claimed(self):
+        other = make_product(make_vendor(slug="edit-other"))
+        foreign = other.images.create(image="products/images/theirs.jpg")
+        r = self.save(photo_order=f"e{foreign.pk}")
+        self.assertIn("image", r.context["form"].errors)
+        self.assertTrue(other.images.filter(pk=foreign.pk).exists())
+        self.assertEqual(self.product.images.count(), 3)
+
+    def test_untouched_stock_does_not_undo_a_sale_made_while_the_page_was_open(self):
+        Product.objects.filter(pk=self.product.pk).update(stock_quantity=2)
+        self.save(name="Renamed")
+        self.assertEqual((self.product.name, self.product.stock_quantity), ("Renamed", 2))
+
+    def test_a_discount_is_kept(self):
+        self.save(mrp="40")
+        self.assertEqual(self.product.mrp, Decimal("40"))
+
+    def test_own_sku_is_fine_but_someone_elses_is_not(self):
+        self.assertEqual(self.save(sku=self.product.sku).status_code, 302)
+        taken = make_product(make_vendor(slug="edit-sku")).sku
+        self.assertIn("sku", self.save(sku=taken).context["form"].errors)
+
+    def test_price_and_stock_of_a_product_with_variants_are_left_alone(self):
+        ProductVariant.objects.create(
+            product=self.product, variant_type="Size", name="Large",
+            base_price=Decimal("30"), mrp=Decimal("30"), purchase_price=Decimal("1"), stock_quantity=4,
+        )
+        self.product.refresh_from_db()
+        before = (self.product.base_price, self.product.stock_quantity)
+        form = self.client.get(self.url).context["form"]
+        self.assertFalse({"price", "stock_quantity", "mrp"} & set(form.fields))
+        self.assertRedirects(self.save(name="With sizes", price="1", stock_quantity="999"), reverse("vendors:portal-products"))
+        self.assertEqual((self.product.base_price, self.product.stock_quantity), before)
+
+    def test_manual_approval_vendor_goes_back_for_review(self):
+        services.set_approval_mode(vendor=self.vendor, mode="manual", actor=self.admin)
+        self.assertContains(self.client.get(self.url), "goes back to the admin for approval")
+        self.save(price="21")
+        self.assertEqual(self.product.approval_status, ApprovalStatus.PENDING)
+
+    def test_vendor_cannot_move_the_product_to_another_store(self):
+        other = make_vendor(slug="edit-thief")
+        self.save(vendor=other.pk)
+        self.assertEqual(self.product.vendor, self.vendor)
+
+    def test_staff_can_move_the_product_to_another_store(self):
+        other = make_vendor(slug="edit-target")
+        self.client.force_login(self.admin)
+        url = reverse("dashboard:product-update", args=[self.product.pk])
+        r = self.save(url=url, vendor=other.pk)
+        self.assertRedirects(r, reverse("dashboard:product-list"))
+        self.assertEqual(self.product.vendor, other)
+        self.assertTrue(AuditLog.objects.filter(action="product.reassigned", object_id=str(self.product.pk)).exists())
 
 
 class VisibilityTests(TestCase):
@@ -574,7 +680,8 @@ class PortalIsolationTests(TestCase):
     def test_other_vendors_order_and_product_are_404(self):
         self.assertEqual(self.client.get(reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_b.pk})).status_code, 404)
         self.assertEqual(self.client.post(reverse("vendors:portal-order-transition", kwargs={"pk": self.vo_b.pk}), {"new_status": "confirmed"}).status_code, 404)
-        self.assertEqual(self.client.get(reverse("vendors:portal-product-update", kwargs={"pk": self.pb.pk})).status_code, 404)
+        for name in ("vendors:portal-product-update", "vendors:portal-product-update-advanced"):
+            self.assertEqual(self.client.get(reverse(name, kwargs={"pk": self.pb.pk})).status_code, 404, name)
         self.vo_b.refresh_from_db()
         self.assertEqual(self.vo_b.status, OrderStatus.PENDING)
 
@@ -860,7 +967,7 @@ class CollectionTests(TestCase):
     def test_product_form_lets_vendor_assign_collections_and_category_is_required(self):
         c = self.Collection.objects.create(vendor=self.a, name="Picks", slug="picks")
         self.client.force_login(self.a.user)
-        page = self.client.get(reverse("vendors:portal-product-update", kwargs={"pk": self.pa1.pk}))
+        page = self.client.get(reverse("vendors:portal-product-update-advanced", kwargs={"pk": self.pa1.pk}))
         self.assertContains(page, "Store collections")
         self.assertIn("category", page.context["form"].fields)
         self.assertTrue(page.context["form"].fields["category"].required)

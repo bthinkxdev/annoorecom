@@ -1,6 +1,6 @@
 {% extends base_template %}
-{% block title %}Add product{% endblock %}
-{% block page_title %}Add product{% endblock %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" integrity="sha384-6LFfkTKLRlzFtgx8xsWyBdKGpcMMQTkv+dB7rAbugeJAu1Ym2q1Aji1cjHBG12Xh" crossorigin="anonymous">
 <style>
@@ -36,6 +36,9 @@
 <form method="post" enctype="multipart/form-data" class="qp" id="quickForm" novalidate>
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  {% if product.rejection_reason %}<div class="alert alert-danger">Not approved: {{ product.rejection_reason }}</div>{% endif %}
+  {% if needs_review %}<div class="alert alert-warning small">After you save, this product goes back to the admin for approval.</div>{% endif %}
+  {% if product %}<input type="hidden" name="stock_was" value="{{ stock_was }}">{% endif %}
 
   <div class="qp-card">
     {% if form.vendor %}
@@ -59,7 +62,7 @@
         <input type="file" id="srcCamera" accept="image/*" capture="environment" hidden>
       </div>
       <div class="text-danger small mt-1" id="photoError" role="alert">{% for e in form.image.errors %}{{ e }} {% endfor %}</div>
-      {% if form.errors and not form.image.errors %}<div class="text-danger small mt-1">Please add your photos again.</div>{% endif %}
+      {% if form.errors and not form.image.errors and request.FILES %}<div class="text-danger small mt-1">Please add your new photos again.</div>{% endif %}
     </div>
 
     <div class="mb-3">
@@ -67,6 +70,9 @@
       {{ form.name }}
       {% for e in form.name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
     </div>
+    {% if form.has_variants %}
+    <p class="small text-secondary mb-0">This product has variants. Price and stock are set on each variant, in the <a href="{{ advanced_url }}">advanced form</a>.</p>
+    {% else %}
     <div class="row g-2">
       <div class="col-7">
         <label class="visually-hidden" for="{{ form.price.id_for_label }}">Price (AED)</label>
@@ -82,6 +88,7 @@
         {% for e in form.stock_quantity.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
       </div>
     </div>
+    {% endif %}
 
     <details class="mt-3" {% if form.mrp.errors or form.sku.errors or form.category.errors %}open{% endif %}>
       <summary class="py-2 text-secondary">More options</summary>
@@ -95,7 +102,7 @@
         </div>
         {% endfor %}
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <button type="submit" name="save_add_another" value="1" class="btn btn-link px-0" data-submit>Save &amp; add another</button>
+          {% if not product %}<button type="submit" name="save_add_another" value="1" class="btn btn-link px-0" data-submit>Save &amp; add another</button>{% endif %}
           {% if advanced_url %}<a href="{{ advanced_url }}">Advanced form (variants, SEO)</a>{% endif %}
         </div>
       </div>
@@ -127,22 +134,32 @@
     </div>
   </div>
 </div>
+{{ existing_photos|json_script:"existingPhotos" }}
 {% endblock %}
 {% block extra_js %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" integrity="sha384-jrOgQzBlDeUNdmQn3rUt/PZD+pdcRBdWd/HWRqRo+n2OR2QtGyjSaJC0GiCeH+ir" crossorigin="anonymous"></script>
 <script>
 (function () {
-  var MAX_PX = 1200, MAX_PHOTOS = {{ form.MAX_PHOTOS }};
+  var MAX_PX = 1200, MAX_PHOTOS = {{ form.max_photos }}, editing = {{ product|yesno:"true,false" }};
   var form = document.getElementById("quickForm"), target = form.querySelector('input[name="image"]');
   var grid = document.getElementById("photoGrid"), empty = document.getElementById("photoEmpty"), error = document.getElementById("photoError");
   var modalEl = document.getElementById("cropModal"), modal = new bootstrap.Modal(modalEl), img = document.getElementById("cropImg");
-  var photos = [], cropper = null, cropping = null, busy = 0;
+  // a photo is { url, id } when it is already on the product, and { url, file } when it is new
+  var photos = JSON.parse(document.getElementById("existingPhotos").textContent);
+  var photoRequired = !editing || photos.length > 0, cropper = null, cropping = null, busy = 0;
+  var order = null;
+  if (editing) {
+    order = document.createElement("input"); order.type = "hidden"; order.name = "photo_order";
+    form.appendChild(order);
+  }
 
   target.hidden = true;
   document.getElementById("photoPicker").hidden = false;
   form.elements.name.placeholder = "Product name";
-  form.elements.price.placeholder = "Price";
-  form.elements.stock_quantity.placeholder = "Stock";
+  if (form.elements.price) {
+    form.elements.price.placeholder = "Price";
+    form.elements.stock_quantity.placeholder = "Stock";
+  }
 
   // phone photos are far larger than the upload limit, so they are shrunk before they are attached
   function shrink(file) {
@@ -167,9 +184,12 @@
   }
 
   function sync() {
-    var dt = new DataTransfer();
-    photos.forEach(function (p) { dt.items.add(p.file); });
+    var dt = new DataTransfer(), tokens = [];
+    photos.forEach(function (p) {
+      if (p.file) { tokens.push("n" + dt.items.length); dt.items.add(p.file); } else tokens.push("e" + p.id);
+    });
     target.files = dt.files;
+    if (order) order.value = tokens.join(",");
     render();
   }
   function tile(input, icon, label) {
@@ -247,18 +267,21 @@
     cropper.getCroppedCanvas({ maxWidth: MAX_PX, maxHeight: MAX_PX, fillColor: "#fff", imageSmoothingQuality: "high" }).toBlob(function (blob) {
       if (!blob || !photo) return;
       URL.revokeObjectURL(photo.url);
-      photo.file = asJpeg(blob, photo.file.name); photo.url = URL.createObjectURL(photo.file);
+      photo.file = asJpeg(blob, photo.file && photo.file.name); photo.url = URL.createObjectURL(photo.file);
       sync(); modal.hide();
     }, "image/jpeg", 0.88);
   });
 
+  sync();
+
   form.addEventListener("submit", function (e) {
     if (busy) { e.preventDefault(); return; }
-    var store = form.elements.vendor, ready = (!store || store.value) && photos.length && form.checkValidity();
+    var store = form.elements.vendor, missingPhoto = photoRequired && !photos.length;
+    var ready = (!store || store.value) && !missingPhoto && form.checkValidity();
     if (!ready) {
       e.preventDefault();
       if (store && !store.value) { store.focus(); store.reportValidity(); }
-      else if (!photos.length) { error.textContent = "Add a photo of the product."; empty.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      else if (missingPhoto) { error.textContent = "Add a photo of the product."; empty.scrollIntoView({ behavior: "smooth", block: "center" }); }
       else {
         var invalid = form.querySelector(":invalid");
         if (invalid && invalid.closest("details")) invalid.closest("details").open = true;

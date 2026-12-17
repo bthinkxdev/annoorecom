@@ -51,6 +51,7 @@ urlpatterns = [
     path("product/create/", catalog.product_create, name="product-create"),
     path("product/create/advanced/", catalog.product_create_advanced, name="product-create-advanced"),
     path("product/<int:pk>/edit/", catalog.product_update, name="product-update"),
+    path("product/<int:pk>/edit/advanced/", catalog.product_update_advanced, name="product-update-advanced"),
     path("product/<int:pk>/home-toggle/", catalog.product_home_toggle, name="product-home-toggle"),
     path("product/<int:pk>/delete/", catalog.ProductDeleteView.as_view(), name="product-delete"),
     path("review/", catalog.ReviewListView.as_view(), name="review-list"),

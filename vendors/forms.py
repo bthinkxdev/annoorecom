@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from django import forms
 from django.contrib.auth.password_validation import validate_password
+from django.db.models import Q
 
 from catalog.models import Category, Product
 from core.models import Emirate
@@ -108,7 +109,9 @@ class _PhotosField(forms.ImageField):
     def clean(self, data, initial=None):
         files = list(data) if isinstance(data, (list, tuple)) else [data] if data else []
         if not files:
-            raise forms.ValidationError(self.error_messages["required"], code="required")
+            if self.required:
+                raise forms.ValidationError(self.error_messages["required"], code="required")
+            return []
         if len(files) > self.max_photos:
             raise forms.ValidationError(f"You can add up to {self.max_photos} photos.")
         clean_one = super().clean
@@ -117,8 +120,12 @@ class _PhotosField(forms.ImageField):
 
 class QuickProductForm(_Styled):
     """
-    'Add product' in four fields (photos, name, price, stock); everything else is optional.
+    Add or edit a product in four fields (photos, name, price, stock); everything else is optional.
     Staff (``ask_vendor=True``) also pick the store; for a vendor the store is never read from the request.
+
+    When editing (``product`` given), ``cleaned_data["photos"]`` is the product's new photo list in display
+    order: kept ``ProductImage`` rows and newly uploaded files. The page sends that order as ``photo_order``
+    ("e<image id>" or "n<upload index>"); without it, existing photos are kept and uploads are appended.
     """
 
     MAX_PHOTOS = 8
@@ -139,24 +146,45 @@ class QuickProductForm(_Styled):
     )
     sku = forms.CharField(label="SKU", required=False, max_length=64, help_text="Left blank, one is generated.")
 
-    def __init__(self, *args, ask_vendor: bool = False, **kwargs):
+    def __init__(self, *args, ask_vendor: bool = False, product: Product | None = None, **kwargs):
+        if product is not None:
+            kwargs["initial"] = {
+                "vendor": product.vendor_id, "name": product.name, "price": product.base_price,
+                "stock_quantity": product.stock_quantity, "category": product.category_id, "sku": product.sku,
+                # only a real discount is shown; otherwise the original price simply follows the price
+                "mrp": product.mrp if product.mrp > product.base_price else None,
+            }
         super().__init__(*args, **kwargs)
+        self.product = product
+        self.existing_photos = list(product.images.order_by("display_order", "pk")) if product else []
+        self.max_photos = max(self.MAX_PHOTOS, len(self.existing_photos))
+        self.has_variants = product is not None and product.variants.exists()
+        if self.has_variants:                       # price and stock belong to the variants
+            for name in ("price", "stock_quantity", "mrp"):
+                del self.fields[name]
+        if product is not None:
+            self.fields["image"].required = False
         if ask_vendor:
             self.fields["vendor"] = forms.ModelChoiceField(
                 queryset=Vendor.objects.order_by("store_name"), empty_label="Choose a store", label="Store",
                 widget=forms.Select(attrs={"class": "form-select"}),
                 error_messages={"required": "Choose the store this product belongs to."},
             )
-        self.fields["category"].queryset = Category.objects.filter(is_active=True).order_by("name")
+        categories = Q(is_active=True)
+        if product is not None:
+            categories |= Q(pk=product.category_id)
+        self.fields["category"].queryset = Category.objects.filter(categories).order_by("name")
         self.fields["category"].widget.attrs["class"] = "form-select"
         self.fields["name"].widget.attrs.update(autocomplete="off", enterkeyhint="next")
-        self.fields["price"].widget.attrs.update(inputmode="decimal", enterkeyhint="next")
-        self.fields["stock_quantity"].widget.attrs.update(inputmode="numeric", enterkeyhint="done")
-        self.fields["mrp"].widget.attrs["inputmode"] = "decimal"
+        if not self.has_variants:
+            self.fields["price"].widget.attrs.update(inputmode="decimal", enterkeyhint="next")
+            self.fields["stock_quantity"].widget.attrs.update(inputmode="numeric", enterkeyhint="done")
+            self.fields["mrp"].widget.attrs["inputmode"] = "decimal"
 
     def clean_sku(self):
         sku = self.cleaned_data["sku"].strip()
-        if sku and Product.objects.filter(sku__iexact=sku).exists():
+        others = Product.objects.all() if self.product is None else Product.objects.exclude(pk=self.product.pk)
+        if sku and others.filter(sku__iexact=sku).exists():
             raise forms.ValidationError("This SKU is already used.")
         return sku
 
@@ -165,7 +193,27 @@ class QuickProductForm(_Styled):
         price, mrp = cleaned.get("price"), cleaned.get("mrp")
         if price is not None and mrp is not None and mrp < price:
             self.add_error("mrp", "Original price can't be lower than the price.")
+        if self.product is not None and "image" in cleaned:
+            cleaned["photos"] = self._ordered_photos(cleaned["image"])
         return cleaned
+
+    def _ordered_photos(self, uploads):
+        order = self.data.get("photo_order")
+        if order is None:
+            photos = [*self.existing_photos, *uploads]
+        else:
+            available = {f"e{photo.pk}": photo for photo in self.existing_photos}
+            available.update({f"n{index}": upload for index, upload in enumerate(uploads)})
+            tokens = [token for token in order.split(",") if token]
+            if len(tokens) != len(set(tokens)) or any(token not in available for token in tokens):
+                self.add_error("image", "The photos have changed since this page was opened. Please reload and try again.")
+                return []
+            photos = [available[token] for token in tokens]
+        if self.existing_photos and not photos:
+            self.add_error("image", "Keep at least one photo of the product.")
+        elif len(photos) > self.max_photos:
+            self.add_error("image", f"You can have up to {self.max_photos} photos.")
+        return photos
 
 
 class VendorLoginForm(_Styled):
