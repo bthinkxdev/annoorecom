@@ -7,11 +7,13 @@
 <p class="mb-0 text-secondary">
   Placed {{ order.created_at|date:"M d, Y H:i" }} &middot; {{ order.get_source_display }}
   {% if order.source_vendor %}({{ order.source_vendor.store_name }}){% endif %}
-  &middot; Tracking ref <code>{{ order.public_reference }}</code>
+  {% if is_placed %}&middot; Tracking ref <code>{{ order.public_reference }}</code>{% endif %}
 </p>
 {% endblock %}
 {% block page_actions %}
+{% if is_placed %}
 <a href="{% url 'dashboard:order-invoice' order.pk %}" class="btn btn-outline-secondary me-2" target="_blank"><i class="ti ti-file-invoice me-1"></i>Invoice</a>
+{% endif %}
 <a href="{% url 'dashboard:order-list' %}" class="btn btn-light"><i class="ti ti-arrow-left me-1"></i>Back to orders</a>
 {% endblock %}
 

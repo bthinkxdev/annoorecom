@@ -13,7 +13,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from dashboard.access import dashboard_required
 from orders.exceptions import InvalidOrderStatusTransitionError, OrderNotEditableError
 from orders.forms import OrderAddressForm
-from orders.models import Order, OrderSource, OrderStatus, VendorOrder
+from orders.models import UNPLACED_STATUSES, Order, OrderSource, OrderStatus, VendorOrder
 from orders.services import (
     self_dealing_reasons,
     ADDRESS_EDITABLE_STATUSES,
@@ -36,9 +36,15 @@ def order_list(request: HttpRequest) -> HttpResponse:
     )
     qs = qs.order_by(Coalesce("success_at", "created_at").desc(), "-created_at")
 
+    tab = request.GET.get("tab", "").strip()
     status = request.GET.get("status", "").strip()
-    # unpaid card checkouts are not orders yet: staff see them only by filtering for them
-    qs = qs.filter(order_status=status) if status else qs.placed()
+    if tab == "abandoned":
+        qs = qs.filter(order_status__in=UNPLACED_STATUSES)
+        if status:
+            qs = qs.filter(order_status=status)
+    else:
+        # unpaid card checkouts are not orders yet: staff see them only by filtering for them
+        qs = qs.filter(order_status=status) if status else qs.placed()
     vendor_id = request.GET.get("vendor", "").strip()
     if vendor_id.isdigit():
         qs = qs.filter(vendor_orders__vendor_id=int(vendor_id)).distinct()
@@ -105,6 +111,7 @@ def order_list(request: HttpRequest) -> HttpResponse:
         "payment_statuses": PaymentStatus.choices,
         "vendors": Vendor.objects.order_by("store_name"),
         "sources": OrderSource.choices,
+        "current_tab": tab,
         "current_status": status,
         "current_vendor": vendor_id,
         "current_source": source,
@@ -137,6 +144,7 @@ def order_detail(request: HttpRequest, pk: int) -> HttpResponse:
         "nav_section": "orders",
         "page_title": f"Order {order.order_number}",
         "order": order,
+        "is_placed": order.order_status not in UNPLACED_STATUSES,
         "vendor_orders": vendor_orders,
         "history": order.status_history.select_related("changed_by", "vendor_order").all(),
         "payments": order.payment_transactions.select_related("currency").prefetch_related("refunds"),

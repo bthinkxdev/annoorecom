@@ -10,9 +10,18 @@
 
 {% block content %}
 {% include "dashboard/partials/_active_filters.html" %}
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item">
+    <a class="nav-link {% if current_tab != 'abandoned' %}active{% endif %}" href="{% url 'dashboard:order-list' %}">Orders</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if current_tab == 'abandoned' %}active{% endif %}" href="?tab=abandoned">Abandoned</a>
+  </li>
+</ul>
 <div class="row">
   <div class="col-12">
     <form method="get" class="row g-2 align-items-center mb-3">
+      {% if current_tab == 'abandoned' %}<input type="hidden" name="tab" value="abandoned" />{% endif %}
       <div class="col-12 col-md-3">
         <input type="text" name="q" value="{{ search_query }}" class="form-control"
                placeholder="Order #, tracking ref, customer name..." />
@@ -63,7 +72,7 @@
             <tr>
               <td><input type="checkbox" class="form-check-input order-checkbox" name="order_ids" value="{{ order.pk }}"></td>
               <td><a href="{% url 'dashboard:order-detail' order.pk %}">{{ order.order_number }}</a>
-                <div class="small text-secondary">{{ order.public_reference|default:"" }}</div></td>
+                {% if current_tab != 'abandoned' %}<div class="small text-secondary">{{ order.public_reference|default:"" }}</div>{% endif %}</td>
               <td>{{ order.customer_display_name }}
                 {% if order.is_guest_order %}<span class="badge bg-secondary-subtle text-secondary">Guest</span>{% endif %}</td>
               <td>{% for vo in order.vendor_orders.all %}<span class="badge bg-light text-dark border">{{ vo.vendor.store_name }}</span> {% endfor %}</td>
@@ -77,7 +86,9 @@
               <td>{{ order.total_amount|floatformat:2 }}</td>
               <td>{{ order.created_at|date:"M d, Y H:i" }}</td>
               <td class="text-end text-nowrap">
+                {% if current_tab != 'abandoned' %}
                 <a href="{% url 'dashboard:order-invoice' order.pk %}" class="btn btn-sm btn-light" target="_blank" title="Invoice"><i class="ti ti-file-invoice"></i></a>
+                {% endif %}
                 <a href="{% url 'dashboard:order-detail' order.pk %}" class="btn btn-sm btn-light" title="View"><i class="ti ti-eye"></i></a>
               </td>
             </tr>
