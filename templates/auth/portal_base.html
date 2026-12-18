@@ -29,6 +29,14 @@
     .pa-card .btn-pa { background: var(--pa-accent); border: 0; color: #fff; padding: .75rem 1rem; border-radius: 10px; font-weight: 600; width: 100%; }
     .pa-card .btn-pa:hover { filter: brightness(1.08); color: #fff; }
     .pa-card a { color: var(--pa-accent); text-decoration: none; font-weight: 500; }
+    .pa-pw { position: relative; }
+    .pa-pw .form-control { padding-right: 3rem; }
+    .pa-pw-btn { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; background: none; color: #64748b; border-radius: 10px; cursor: pointer; }
+    .pa-pw-btn:hover { color: var(--pa-accent); }
+    .pa-pw-btn:focus-visible { outline: 2px solid var(--pa-accent); outline-offset: -2px; }
+    .pa-pw-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .pa-pw-btn .pa-pw-off, .pa-pw-btn[aria-pressed="true"] .pa-pw-on { display: none; }
+    .pa-pw-btn[aria-pressed="true"] .pa-pw-off { display: block; }
     .pa-switch { margin-top: 28px; padding-top: 18px; border-top: 1px solid #e2e8f0; font-size: .85rem; color: #64748b; }
     .pa-role { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; background: rgba(255,255,255,.15); border-radius: 999px; padding: 4px 12px; margin-bottom: 18px; }
     @media (max-width: 860px) { .pa { grid-template-columns: 1fr; } .pa-brand { padding: 28px 24px; } .pa-brand ul, .pa-brand .legal { display: none; } .pa-brand h1 { font-size: 1.4rem; } }
@@ -53,5 +61,30 @@
   </main>
 </div>
 {% block scripts %}{% endblock %}
+<script>
+(function () {
+  var ICON = '<svg class="pa-pw-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+           + '<svg class="pa-pw-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.4 10.4 0 0 1 12 19c-6.4 0-10-7-10-7a18.6 18.6 0 0 1 5.06-5.94M9.9 5.24A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>';
+  document.querySelectorAll('.pa-card input[type="password"]').forEach(function (input) {
+    var wrap = document.createElement('div');
+    wrap.className = 'pa-pw';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pa-pw-btn';
+    btn.setAttribute('aria-label', 'Show password');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = ICON;
+    btn.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+    wrap.appendChild(btn);
+  });
+})();
+</script>
 </body>
 </html>
