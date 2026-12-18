@@ -699,7 +699,7 @@ class PortalIsolationTests(TestCase):
     def test_each_order_row_is_one_link_to_the_order_with_no_eye_button(self):
         html = self.client.get(reverse("vendors:portal-orders")).content.decode()
         detail = reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_a.pk})
-        self.assertIn('<tr class="row-link">', html)
+        self.assertIn('<tr class="row-link position-relative">', html)
         self.assertEqual(html.count(f'href="{detail}"'), 1)
         self.assertIn(f'class="stretched-link" href="{detail}"', html)
         self.assertNotIn("ti-eye", html)
