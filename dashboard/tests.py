@@ -472,3 +472,22 @@ class DynamicContactPhoneTests(TestCase):
             )
             self.assertFalse(form.is_valid(), bad)
             self.assertIn("contact_phone", form.errors)
+
+
+class OrderListRowLinkTests(TestCase):
+    """The admin orders list opens an order by tapping its row; the checkbox and the invoice button still work on their own."""
+
+    def test_each_row_is_one_link_to_the_order_with_controls_lifted_above_it(self):
+        from vendors.testing import make_cart, make_product, make_vendor, place_cod_order
+
+        order = place_cod_order(make_cart([(make_product(make_vendor(slug="row-link-v")), 1)]))
+        self.client.force_login(User.objects.create_superuser("row-link-admin", "row-link-admin@example.com", "testpass12345"))
+        html = self.client.get(reverse("dashboard:order-list")).content.decode()
+        detail = reverse("dashboard:order-detail", args=[order.pk])
+        self.assertIn('<tr class="row-link position-relative">', html)
+        self.assertEqual(html.count(f'href="{detail}"'), 1)
+        self.assertIn(f'class="stretched-link" href="{detail}"', html)
+        self.assertNotIn("ti-eye", html)
+        self.assertIn(reverse("dashboard:order-invoice", args=[order.pk]), html)
+        self.assertRegex(html, r'class="[^"]*order-checkbox position-relative z-2[^"]*"')
+        self.assertRegex(html, r'class="btn btn-sm btn-light position-relative z-2"[^>]*title="Invoice"')
