@@ -724,6 +724,11 @@ class PortalIsolationTests(TestCase):
         self.assertIn(row, html)
         self.assertIn(f'<a class="stretched-link" href="{reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_a.pk})}">', html)
 
+    def test_earnings_commission_rows_open_the_order(self):
+        html = self.client.get(reverse("vendors:portal-earnings")).content.decode()
+        self.assertIn('<tr class="row-link position-relative">', html)
+        self.assertIn(f'<a class="stretched-link" href="{reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_a.pk})}">', html)
+
     def test_other_vendors_order_and_product_are_404(self):
         self.assertEqual(self.client.get(reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_b.pk})).status_code, 404)
         self.assertEqual(self.client.post(reverse("vendors:portal-order-transition", kwargs={"pk": self.vo_b.pk}), {"new_status": "confirmed"}).status_code, 404)

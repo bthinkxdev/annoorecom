@@ -144,10 +144,11 @@
       </div>
       <div class="card-body p-0">
         {% for p in top_products %}
-        <div class="list-row position-relative">
+        {% if perms.core.manage_products or is_super_admin %}{% url 'dashboard:product-update' p.id as open_url %}{% endif %}
+        <div class="list-row{% if open_url %} position-relative{% endif %}">
           {% if p.image %}<img src="{{ p.image }}" class="thumb" alt="">{% else %}<span class="thumb thumb-fallback">{{ p.name|first|upper }}</span>{% endif %}
           <div class="list-main">
-            <p class="list-title"><a class="stretched-link text-reset" href="{% url 'dashboard:product-update' p.id %}">{{ p.name }}</a></p>
+            <p class="list-title">{% if open_url %}<a class="stretched-link text-reset" href="{{ open_url }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</p>
             <p class="list-meta">{{ currency_symbol }} {{ p.revenue|floatformat:0 }} · {{ p.units }} sold</p>
           </div>
           <span class="share-badge">{{ p.share }}%</span>
@@ -167,10 +168,11 @@
       </div>
       <div class="card-body p-0">
         {% for prod in low_stock %}
-        <div class="list-row position-relative">
+        {% if perms.core.manage_products or is_super_admin %}{% url 'dashboard:product-update' prod.id as open_url %}{% endif %}
+        <div class="list-row{% if open_url %} position-relative{% endif %}">
           {% if prod.image %}<img src="{{ prod.image }}" class="thumb" alt="">{% else %}<span class="thumb thumb-fallback">{{ prod.name|first|upper }}</span>{% endif %}
           <div class="list-main">
-            <p class="list-title"><a class="stretched-link text-reset" href="{% url 'dashboard:product-update' prod.id %}">{{ prod.name }}</a></p>
+            <p class="list-title">{% if open_url %}<a class="stretched-link text-reset" href="{{ open_url }}">{{ prod.name }}</a>{% else %}{{ prod.name }}{% endif %}</p>
             <p class="list-meta">SKU: {{ prod.sku }}</p>
           </div>
           <div class="text-end">
@@ -193,10 +195,11 @@
       </div>
       <div class="card-body p-0">
         {% for order in recent_orders %}
-        <div class="list-row position-relative">
+        {% if perms.core.manage_orders or is_super_admin %}{% url 'dashboard:order-detail' order.pk as open_url %}{% endif %}
+        <div class="list-row{% if open_url %} position-relative{% endif %}">
           <span class="thumb thumb-fallback">{{ order.customer_profile|default:"G"|stringformat:"s"|first|upper }}</span>
           <div class="list-main">
-            <a href="{% url 'dashboard:order-detail' order.pk %}" class="list-title link stretched-link">{{ order.order_number }}</a>
+            {% if open_url %}<a href="{{ open_url }}" class="list-title link stretched-link">{{ order.order_number }}</a>{% else %}<span class="list-title">{{ order.order_number }}</span>{% endif %}
             <p class="list-meta">{{ order.customer_profile|default:"Guest" }} · {{ currency_symbol }} {{ order.total_amount|floatformat:0 }}</p>
           </div>
           <span class="pill {{ order.order_status|status_pill }}">{{ order.get_order_status_display }}</span>

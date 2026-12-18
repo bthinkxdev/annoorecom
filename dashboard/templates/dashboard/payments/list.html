@@ -38,8 +38,9 @@
         <thead class="table-light"><tr><th>Order</th><th>Gateway</th><th>Amount</th><th>Status</th><th>Reference</th><th>Date</th></tr></thead>
         <tbody>
           {% for pay in objects %}
-          <tr class="row-link position-relative">
-            <td><a class="stretched-link" href="{% url 'dashboard:order-detail' pay.order_id %}">{{ pay.order.order_number }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td>
+          {% if perms.core.manage_orders or is_super_admin %}{% url 'dashboard:order-detail' pay.order_id as open_url %}{% endif %}
+          <tr{% if open_url %} class="row-link position-relative"{% endif %}>
+            <td>{% if open_url %}<a class="stretched-link" href="{{ open_url }}">{{ pay.order.order_number }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i>{% else %}{{ pay.order.order_number }}{% endif %}</td>
             <td>{{ pay.gateway_key }}</td>
             <td>{{ pay.amount|floatformat:2 }} {{ pay.currency.code }}</td>
             <td><span class="badge bg-secondary-subtle text-secondary">{{ pay.get_status_display }}</span></td>

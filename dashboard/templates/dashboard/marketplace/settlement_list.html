@@ -6,7 +6,7 @@
   {% for v in vendors %}<option value="{{ v.pk }}" {% if current_vendor == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.store_name }}</option>{% endfor %}</select></div></form>
 <div class="card table-responsive"><table class="table mb-0 align-middle">
   <thead class="table-light"><tr><th>Date</th><th>Vendor</th><th>Method</th><th>Reference</th><th>Recorded by</th><th>Notes</th><th class="text-end">Amount (AED)</th></tr></thead>
-  <tbody>{% for s in objects %}<tr><td>{{ s.payment_date|date:"d M Y" }}</td><td>{{ s.vendor.store_name }}</td><td>{{ s.get_payment_method_display }}</td><td>{{ s.transaction_reference|default:"—" }}</td><td>{{ s.recorded_by|default:"—" }}</td><td>{{ s.notes|truncatechars:40 }}</td><td class="text-end">{{ s.amount|floatformat:2 }}</td></tr>
+  <tbody>{% for s in objects %}<tr class="row-link position-relative"><td><a class="stretched-link text-reset" href="{% url 'dashboard:finance-vendor' s.vendor_id %}">{{ s.payment_date|date:"d M Y" }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td><td>{{ s.vendor.store_name }}</td><td>{{ s.get_payment_method_display }}</td><td>{{ s.transaction_reference|default:"—" }}</td><td>{{ s.recorded_by|default:"—" }}</td><td>{{ s.notes|truncatechars:40 }}</td><td class="text-end">{{ s.amount|floatformat:2 }}</td></tr>
   {% empty %}<tr><td colspan="7" class="text-center text-secondary py-5">No settlements recorded.</td></tr>{% endfor %}</tbody></table></div>
 {% include "dashboard/partials/_pagination.html" %}
 {% endblock %}

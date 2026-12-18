@@ -559,6 +559,40 @@ class RowLinkListTests(TestCase):
         self.assertIn(f'<a class="stretched-link text-reset" href="{reverse("dashboard:finance-vendor", args=[self.vendor.pk])}">', self._html("dashboard:finance-list"))
         self.assertIn(vo.reference, self._html("dashboard:vendor-detail", self.vendor.pk))
 
+    def test_settlement_and_commission_rows_open_the_vendor_ledger_and_the_order(self):
+        import datetime
+
+        from finance.models import CommissionEntry, Settlement, SettlementMethod
+
+        Settlement.objects.create(vendor=self.vendor, amount="10.00", payment_method=SettlementMethod.choices[0][0], payment_date=datetime.date.today())
+        ledger = reverse("dashboard:finance-vendor", args=[self.vendor.pk])
+        html = self._html("dashboard:settlement-list")
+        self.assertIn(self.ROW, html)
+        self.assertIn(f'<a class="stretched-link text-reset" href="{ledger}">', html)
+        self.assertTrue(CommissionEntry.objects.filter(vendor_order__vendor=self.vendor).exists())
+        html = self._html("dashboard:commission-list")
+        self.assertIn(self.ROW, html)
+        self.assertIn(f'<a class="stretched-link" href="{reverse("dashboard:order-detail", args=[self.order.pk])}">', html)
+
+    def test_finance_staff_see_no_order_links_they_are_not_allowed_to_open(self):
+        from django.contrib.auth.models import Group
+
+        from core.roles import ensure_role_groups
+
+        ensure_role_groups()
+        finance = User.objects.create_user("rl-finance", "rl-finance@example.com", "testpass12345")
+        finance.groups.add(Group.objects.get(name="Finance Staff"))
+        self.client.force_login(finance)
+        order_url = reverse("dashboard:order-detail", args=[self.order.pk])
+        for name in ("dashboard:commission-list", "dashboard:home"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 200, name)
+            html = response.content.decode()
+            self.assertNotIn(order_url, html, name)
+            self.assertNotIn("row-link", html, name)
+        # but the pages they are allowed to open stay tap-to-open
+        self.assertIn(self.ROW, self.client.get(reverse("dashboard:finance-list")).content.decode())
+
     def test_home_cards_link_products_by_id(self):
         from dashboard import selectors
 

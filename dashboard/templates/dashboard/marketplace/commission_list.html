@@ -15,7 +15,7 @@
 </form>
 <div class="card table-responsive"><table class="table mb-0 align-middle text-nowrap">
   <thead class="table-light"><tr><th>Vendor</th><th>Order</th><th>Product</th><th class="text-end">Base (net)</th><th>Rule</th><th class="text-end">Commission</th><th>Status</th></tr></thead>
-  <tbody>{% for c in objects %}<tr><td>{{ c.vendor_order.vendor.store_name }}</td><td>{{ c.vendor_order.reference }}</td><td>{{ c.order_item.display_name }} &times; {{ c.order_item.quantity }}</td>
+  <tbody>{% for c in objects %}{% if perms.core.manage_orders or is_super_admin %}{% url 'dashboard:order-detail' c.vendor_order.order_id as open_url %}{% endif %}<tr{% if open_url %} class="row-link position-relative"{% endif %}><td>{{ c.vendor_order.vendor.store_name }}{% if open_url %}<i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i>{% endif %}</td><td>{% if open_url %}<a class="stretched-link" href="{{ open_url }}">{{ c.vendor_order.reference }}</a>{% else %}{{ c.vendor_order.reference }}{% endif %}</td><td>{{ c.order_item.display_name }} &times; {{ c.order_item.quantity }}</td>
     <td class="text-end">{{ c.order_item.line_net|floatformat:2 }}</td><td>{{ c.rate|floatformat:2 }}{% if c.commission_type == 'percent' %}%{% else %} AED/unit{% endif %}</td>
     <td class="text-end">{{ c.amount|floatformat:2 }}</td><td><span class="badge {{ c.status|order_status_badge }}">{{ c.get_status_display }}</span></td></tr>
   {% empty %}<tr><td colspan="7" class="text-center text-secondary py-5">No commission records.</td></tr>{% endfor %}</tbody></table></div>

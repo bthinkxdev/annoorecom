@@ -19,7 +19,7 @@
     </div>
     <div class="card mb-3"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Recent vendor orders</h3></div>
       <div class="table-responsive"><table class="table mb-0"><thead class="table-light"><tr><th>Order</th><th>Status</th><th class="text-end">Total</th></tr></thead><tbody>
-      {% for vo in recent_orders %}<tr class="row-link position-relative"><td><a class="stretched-link" href="{% url 'dashboard:order-detail' vo.order_id %}">{{ vo.reference }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td><td><span class="badge {{ vo.status|order_status_badge }}">{{ vo.get_status_display }}</span></td><td class="text-end">{{ vo.total|floatformat:2 }}</td></tr>
+      {% for vo in recent_orders %}{% if perms.core.manage_orders or is_super_admin %}{% url 'dashboard:order-detail' vo.order_id as open_url %}{% endif %}<tr{% if open_url %} class="row-link position-relative"{% endif %}><td>{% if open_url %}<a class="stretched-link" href="{{ open_url }}">{{ vo.reference }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i>{% else %}{{ vo.reference }}{% endif %}</td><td><span class="badge {{ vo.status|order_status_badge }}">{{ vo.get_status_display }}</span></td><td class="text-end">{{ vo.total|floatformat:2 }}</td></tr>
       {% empty %}<tr><td colspan="3" class="text-center text-secondary py-4">No orders yet.</td></tr>{% endfor %}</tbody></table></div></div>
     <div class="card"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Business details</h3></div><div class="card-body">
       <dl class="row mb-0 small">

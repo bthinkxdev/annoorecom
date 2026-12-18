@@ -18,7 +18,7 @@
       {% empty %}<tr><td colspan="4" class="text-center text-secondary py-4">No settlements yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
   <div class="col-lg-6"><div class="card"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Commission deductions</h3></div>
     <div class="table-responsive"><table class="table mb-0"><thead class="table-light"><tr><th>Order</th><th>Rate</th><th>Status</th><th class="text-end">Amount</th></tr></thead><tbody>
-      {% for c in commissions %}<tr><td>{{ c.vendor_order.reference }}</td><td>{{ c.rate|floatformat:2 }}{% if c.commission_type == 'percent' %}%{% else %} AED/unit{% endif %}</td>
+      {% for c in commissions %}<tr class="row-link position-relative"><td><a class="stretched-link" href="{% url 'vendors:portal-order-detail' c.vendor_order_id %}">{{ c.vendor_order.reference }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td><td>{{ c.rate|floatformat:2 }}{% if c.commission_type == 'percent' %}%{% else %} AED/unit{% endif %}</td>
         <td><span class="badge {{ c.status|order_status_badge }}">{{ c.get_status_display }}</span></td><td class="text-end">{{ c.amount|floatformat:2 }}</td></tr>
       {% empty %}<tr><td colspan="4" class="text-center text-secondary py-4">No commission records yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
 </div>
