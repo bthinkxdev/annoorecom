@@ -261,3 +261,33 @@ class InvoiceStaysEnglishTests(TestCase):
             html = render_to_string("shared/_invoice_body.html", {"order": order, "site_settings": None})
         self.assertIn("Khalas Dates", html)
         self.assertNotIn("تمر خلاص", html)
+
+
+class StaffScreensStayEnglishTests(TestCase):
+    ARABIC_LETTERS = re.compile(r"[\u0600-\u06FF]")
+
+    def setUp(self):
+        from vendors.testing import make_cart, place_cod_order
+
+        self.vendor = make_vendor(slug="ar-staff")
+        order = place_cod_order(make_cart([(make_product(self.vendor), 1)]))
+        self.vendor_order = order.vendor_orders.get(vendor=self.vendor)
+        self.client = _arabic_client(Client())
+        self.client.force_login(self.vendor.user)
+
+    def test_vendor_portal_is_english_for_a_visitor_who_chose_arabic(self):
+        response = self.client.get(reverse("vendors:portal-orders"))
+        self.assertEqual(response["Content-Language"], "en")
+        self.assertContains(response, self.vendor_order.reference)
+        self.assertIsNone(self.ARABIC_LETTERS.search(response.content.decode()), "Arabic text leaked into the vendor portal")
+
+    def test_vendor_login_and_django_admin_are_english_too(self):
+        self.client.logout()
+        for url in (reverse("vendors:login"), reverse("admin:login")):
+            self.assertEqual(self.client.get(url)["Content-Language"], "en", url)
+
+    def test_the_storefront_is_still_arabic_for_the_same_visitor(self):
+        self.client.get(reverse("vendors:portal-orders"))
+        response = self.client.get(reverse("core:faq"))
+        self.assertEqual(response["Content-Language"], "ar")
+        self.assertEqual(self.client.cookies[settings.LANGUAGE_COOKIE_NAME].value, "ar")

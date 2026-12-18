@@ -696,6 +696,14 @@ class PortalIsolationTests(TestCase):
         self.assertIn(self.pa.name, html)
         self.assertNotIn(self.pb.name, html)
 
+    def test_each_order_row_is_one_link_to_the_order_with_no_eye_button(self):
+        html = self.client.get(reverse("vendors:portal-orders")).content.decode()
+        detail = reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_a.pk})
+        self.assertIn('<tr class="row-link">', html)
+        self.assertEqual(html.count(f'href="{detail}"'), 1)
+        self.assertIn(f'class="stretched-link" href="{detail}"', html)
+        self.assertNotIn("ti-eye", html)
+
     def test_other_vendors_order_and_product_are_404(self):
         self.assertEqual(self.client.get(reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_b.pk})).status_code, 404)
         self.assertEqual(self.client.post(reverse("vendors:portal-order-transition", kwargs={"pk": self.vo_b.pk}), {"new_status": "confirmed"}).status_code, 404)

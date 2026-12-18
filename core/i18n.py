@@ -9,10 +9,32 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from django.utils import translation
 from django.utils.translation import get_language
 
 ARABIC = "ar"
 AED_SYMBOL_AR = "د.إ"
+
+# Staff screens are English-only. Without this an Arabic storefront choice leaks into them
+# (Arabic month names in dates, translated status labels, ...).
+STAFF_PATH_PREFIXES = ("/vendor/", "/dashboard/", "/admin/", "/reports/")
+
+
+class StaffEnglishMiddleware:
+    """Keep the vendor portal, admin dashboard and Django admin in English whatever language the visitor chose.
+
+    Runs right after ``LocaleMiddleware`` and only changes the active translation for this request; the
+    visitor's saved language is left alone, so the storefront is still Arabic when they go back to it.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path_info.startswith(STAFF_PATH_PREFIXES):
+            translation.activate("en")
+            request.LANGUAGE_CODE = "en"
+        return self.get_response(request)
 
 
 def is_arabic() -> bool:

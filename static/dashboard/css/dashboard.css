@@ -846,3 +846,15 @@ a {
   .table.text-nowrap { white-space: normal !important; }
 }
 
+/* ---- Clickable rows: the whole row (a card on phones) opens its record via the .stretched-link inside it ---- */
+.table tbody tr.row-link { position: relative; cursor: pointer; }
+.row-link-chevron { display: none; }
+@media (min-width: 993px) and (hover: hover) {
+  .table tbody tr.row-link:hover > td { background: #f8f9fa; }
+}
+@media (max-width: 992px) {
+  .table:not(.repeater) tbody tr.row-link:active { background: #f2f4f7; transform: scale(0.992); }
+  .table:not(.repeater) tbody tr.row-link:not(.empty-row-card) td:first-child .td-content { display: flex; align-items: center; }
+  .row-link-chevron { display: inline-block; margin-left: auto; color: #98a2b3; font-size: 1rem; }
+}
+
