@@ -20,6 +20,7 @@ class Category(TimeStampedModel):
         verbose_name="Name",
         help_text="Display name of the category.",
     )
+    name_ar = models.CharField(max_length=120, blank=True, default="", verbose_name="Name (Arabic)")
     slug = models.SlugField(
         max_length=120,
         unique=True,
@@ -40,6 +41,7 @@ class Category(TimeStampedModel):
         verbose_name="Description",
         help_text="Short intro shown under the category title on its listing page.",
     )
+    description_ar = models.TextField(blank=True, default="", verbose_name="Description (Arabic)")
     icon_image = models.ImageField(
         upload_to="categories/icons/",
         blank=True,
@@ -90,6 +92,7 @@ class Brand(TimeStampedModel):
     """Product brand for filtering and brand pages."""
 
     name = models.CharField(max_length=120, verbose_name="Name")
+    name_ar = models.CharField(max_length=120, blank=True, default="", verbose_name="Name (Arabic)")
     slug = models.SlugField(
         max_length=120,
         unique=True,
@@ -172,8 +175,10 @@ class Collection(TimeStampedModel):
         "vendors.Vendor", on_delete=models.CASCADE, related_name="collections", verbose_name="Vendor"
     )
     name = models.CharField(max_length=120, verbose_name="Collection name")
+    name_ar = models.CharField(max_length=120, blank=True, default="", verbose_name="Collection name (Arabic)")
     slug = models.SlugField(max_length=140, verbose_name="Slug")
     description = models.TextField(blank=True)
+    description_ar = models.TextField(blank=True, default="", verbose_name="Description (Arabic)")
     image = models.ImageField(upload_to="collections/", blank=True, null=True)
     is_active = models.BooleanField(default=True, db_index=True)
     display_order = models.PositiveIntegerField(default=0)
@@ -273,6 +278,7 @@ class Product(TimeStampedModel):
     )
 
     name = models.CharField(max_length=255, verbose_name="Name")
+    name_ar = models.CharField(max_length=255, blank=True, default="", verbose_name="Name (Arabic)")
     slug = models.SlugField(
         max_length=255,
         unique=True,
@@ -356,7 +362,9 @@ class Product(TimeStampedModel):
         verbose_name="Stock quantity",
     )
     meta_title = models.CharField(max_length=70, blank=True, verbose_name="Meta title")
+    meta_title_ar = models.CharField(max_length=70, blank=True, default="", verbose_name="Meta title (Arabic)")
     meta_description = models.CharField(max_length=160, blank=True, verbose_name="Meta description")
+    meta_description_ar = models.CharField(max_length=160, blank=True, default="", verbose_name="Meta description (Arabic)")
     og_image = models.ImageField(
         upload_to="seo/products/",
         blank=True,
@@ -523,6 +531,7 @@ class ProductVariant(TimeStampedModel):
         verbose_name="Variant type",
     )
     name = models.CharField(max_length=120, verbose_name="Variant Name")
+    name_ar = models.CharField(max_length=120, blank=True, default="", verbose_name="Variant name (Arabic)")
     base_price = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -611,6 +620,7 @@ class ProductImage(TimeStampedModel):
         blank=True,
         verbose_name="Alt text",
     )
+    alt_text_ar = models.CharField(max_length=255, blank=True, default="", verbose_name="Alt text (Arabic)")
     display_order = models.PositiveIntegerField(
         default=0,
         verbose_name="Display order",
@@ -805,11 +815,13 @@ class ProductSpecification(TimeStampedModel):
         verbose_name="Specification Name",
         help_text="e.g., Weight, Dimensions, Battery Life, Voltage",
     )
+    name_ar = models.CharField(max_length=120, blank=True, default="", verbose_name="Specification name (Arabic)")
     value = models.CharField(
         max_length=1024,
         verbose_name="Specification Value",
         help_text="e.g., 2.5 kg, 12V, Lithium-Ion",
     )
+    value_ar = models.CharField(max_length=1024, blank=True, default="", verbose_name="Specification value (Arabic)")
     display_order = models.PositiveIntegerField(
         default=0,
         verbose_name="Display order",

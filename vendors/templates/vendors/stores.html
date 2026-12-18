@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n catalog_tags %}
+{% load storefront_tags %}
 {% block title %}{% trans "Stores" %} | AnNoor{% endblock %}
 {% block content %}
 <div class="container an-dir">
@@ -31,8 +32,8 @@
   <div class="an-dir__grid">
     {% for s in stores %}
     <a href="{{ s.get_absolute_url }}" class="an-scard">
-      <span class="an-scard__logo">{% if s.logo %}<img src="{{ s.logo.url }}" alt="" loading="lazy">{% else %}{{ s.store_name|slice:":1"|upper }}{% endif %}</span>
-      <span class="an-scard__name">{{ s.store_name }}</span>
+      <span class="an-scard__logo">{% if s.logo %}<img src="{{ s.logo.url }}" alt="" loading="lazy">{% else %}{{ s|loc:"store_name"|slice:":1"|upper }}{% endif %}</span>
+      <span class="an-scard__name">{{ s|loc:"store_name" }}</span>
       {% if s.place %}<span class="an-scard__place">{{ s.place }}</span>{% endif %}
       {% include "includes/vendor_rating.html" with vendor=s %}
       <span class="an-verified"><svg aria-hidden="true"><use href="#i-check-circle"/></svg>{% trans "Verified" %}</span>

@@ -1,4 +1,4 @@
-<section class="inv">
+{% load i18n %}{# Tax invoices are English whatever language the viewer browses in. #}{% language "en" %}<section class="inv">
   <div class="head">
     <div>
       {% if site_settings.logo %}<img class="logo" src="{{ site_settings.logo.url }}" alt=""><br>{% endif %}
@@ -49,4 +49,4 @@
     <tr class="tot"><td>Total payable (AED)</td><td class="r">{{ order.total_amount|floatformat:2 }}</td></tr>
   </table>
   <p class="muted note">Payment: {{ order.payment_method_display }} &middot; {{ order.payment_status_display }}. Amounts in UAE dirhams (AED), VAT included in the total.</p>
-</section>
+</section>{% endlanguage %}

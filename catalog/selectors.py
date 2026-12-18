@@ -42,6 +42,7 @@ from catalog.models import (
 PLP_CARD_FIELDS: tuple[str, ...] = (
     "id",
     "name",
+    "name_ar",
     "slug",
     "sku",
     "base_price",
@@ -58,7 +59,7 @@ PLP_CARD_FIELDS: tuple[str, ...] = (
 )
 
 HOMEPAGE_RAIL_LIMIT = 12
-CATEGORY_TREE_CACHE_KEY = "catalog:category_tree:v1"
+CATEGORY_TREE_CACHE_KEY = "catalog:category_tree:v2"
 CATEGORY_TREE_TTL = 300
 DEFAULT_CURRENCY_CACHE_KEY = "core:default_currency:v1"
 DEFAULT_CURRENCY_TTL = 300
@@ -276,7 +277,7 @@ def _apply_plp_filters(
     if collection_id := active.get("collection_id"):
         queryset = queryset.filter(collections__id=collection_id, collections__is_active=True)
     if search := active.get("q"):
-        queryset = queryset.filter(name__icontains=search)
+        queryset = queryset.filter(Q(name__icontains=search) | Q(name_ar__icontains=search))
     if brand_ids := active.get("brand_ids"):
         queryset = queryset.filter(brand_id__in=brand_ids)
     if color := active.get("color"):
@@ -426,7 +427,7 @@ def get_plp_facets(*, filters: Optional[dict[str, Any]] = None, store: Optional[
     brands = list(
         faceted("brand_ids")
         .filter(brand__isnull=False)
-        .values("brand_id", "brand__name")
+        .values("brand_id", "brand__name", "brand__name_ar")
         .annotate(count=Count("pk"))
         .order_by("brand__name")
     )
@@ -438,12 +439,14 @@ def get_plp_facets(*, filters: Optional[dict[str, Any]] = None, store: Optional[
         .annotate(count=Count("pk"), label=Min("color"))
         .order_by("color_key")
     )
-    brand_options = [{"pk": b["brand_id"], "name": b["brand__name"], "count": b["count"]} for b in brands]
+    brand_options = [
+        {"pk": b["brand_id"], "name": b["brand__name"], "name_ar": b["brand__name_ar"], "count": b["count"]} for b in brands
+    ]
     if missing := set(filters.get("brand_ids", [])) - {b["pk"] for b in brand_options}:
         from catalog.models import Brand
 
         brand_options.extend(
-            {"pk": b.pk, "name": b.name, "count": 0} for b in Brand.objects.filter(pk__in=missing).order_by("name")
+            {"pk": b.pk, "name": b.name, "name_ar": b.name_ar, "count": 0} for b in Brand.objects.filter(pk__in=missing).order_by("name")
         )
     return {
         "brands": brand_options,
@@ -654,16 +657,16 @@ def get_search_suggestions(*, query: str, limit: int = 8) -> dict[str, list]:
 
     clean_query = query.strip()
     products = list(
-        Product.objects.marketplace().filter(name__icontains=clean_query)
+        Product.objects.marketplace().filter(Q(name__icontains=clean_query) | Q(name_ar__icontains=clean_query))
         .select_related("category", "vendor")
         .prefetch_related(_primary_image_prefetch(), _variants_prefetch())
         .only(*PLP_CARD_FIELDS)[:limit]
     )
 
-    brands = list(Brand.objects.filter(name__icontains=clean_query)[:5])
+    brands = list(Brand.objects.filter(Q(name__icontains=clean_query) | Q(name_ar__icontains=clean_query))[:5])
     stores = list(
         Vendor.objects.filter(
-            store_name__icontains=clean_query,
+            Q(store_name__icontains=clean_query) | Q(store_name_ar__icontains=clean_query),
             status="active",
             store_visible=True,
         )[:5]
@@ -807,7 +810,7 @@ def get_plp_filter_options() -> dict:
     
     subcategories_map = {}
     for cat in categories:
-        subcategories_map[cat.pk] = [{"pk": child.pk, "name": child.name} for child in cat.children.all() if child.is_active]
+        subcategories_map[cat.pk] = [{"pk": child.pk, "name": child.name, "name_ar": child.name_ar} for child in cat.children.all() if child.is_active]
         
     return {
         "categories": categories,
@@ -846,7 +849,7 @@ def get_products_by_ids(*, product_ids: list[int]) -> list[Product]:
         return []
     return list(
         Product.objects.publicly_visible().filter(pk__in=product_ids).only(
-            "id", "name", "slug", "base_price"
+            "id", "name", "name_ar", "slug", "base_price"
         )
     )
 

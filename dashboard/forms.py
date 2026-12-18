@@ -31,6 +31,7 @@ from cms.models import (
     PolicyDocument,
     SectionLayout,
 )
+from core.forms import ArabicFieldsMixin
 from core.models import SiteSettings, Currency
 
 from marketing.models import NewsletterSubscriber
@@ -62,7 +63,7 @@ def _sku_taken(sku: str, *, product_pk=None, variant_pk=None) -> bool:
     )
 
 
-class ProductForm(SlugAutoMixin):
+class ProductForm(ArabicFieldsMixin, SlugAutoMixin):
     class Meta:
         model = Product
         fields = [
@@ -71,6 +72,7 @@ class ProductForm(SlugAutoMixin):
             "is_marketplace_visible",
             "approval_status",
             "name",
+            "name_ar",
             "slug",
             "sku",
             "hsn_code",
@@ -89,7 +91,9 @@ class ProductForm(SlugAutoMixin):
             "is_bestseller",
             "is_new_arrival",
             "meta_title",
+            "meta_title_ar",
             "meta_description",
+            "meta_description_ar",
             "og_image",
             "weight",
             "length",
@@ -158,14 +162,16 @@ class ProductForm(SlugAutoMixin):
         return cleaned
 
 
-class CategoryForm(SlugAutoMixin):
+class CategoryForm(ArabicFieldsMixin, SlugAutoMixin):
     class Meta:
         model = Category
         fields = [
             "name",
+            "name_ar",
             "slug",
             "parent",
             "description",
+            "description_ar",
             "icon_image",
             "banner_image",
             "display_order",
@@ -182,10 +188,10 @@ class CategoryForm(SlugAutoMixin):
 
 
 
-class BrandForm(SlugAutoMixin):
+class BrandForm(ArabicFieldsMixin, SlugAutoMixin):
     class Meta:
         model = Brand
-        fields = ["name", "slug", "logo", "is_featured"]
+        fields = ["name", "name_ar", "slug", "logo", "is_featured"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -209,10 +215,10 @@ class ReviewForm(forms.ModelForm):
         fields = ["moderation_status"]
 
 
-class ProductVariantForm(forms.ModelForm):
+class ProductVariantForm(ArabicFieldsMixin, forms.ModelForm):
     class Meta:
         model = ProductVariant
-        fields = ["variant_type", "name", "base_price", "mrp", "purchase_price", "sku_suffix", "stock_quantity", "low_stock_threshold", "is_default"]
+        fields = ["variant_type", "name", "name_ar", "base_price", "mrp", "purchase_price", "sku_suffix", "stock_quantity", "low_stock_threshold", "is_default"]
         widgets = {
             "variant_type": forms.TextInput(attrs={
                 "list": "variant-type-list",
@@ -312,10 +318,10 @@ ProductVariantFormSet = forms.inlineformset_factory(
     can_delete=True,
 )
 
-class ProductImageForm(forms.ModelForm):
+class ProductImageForm(ArabicFieldsMixin, forms.ModelForm):
     class Meta:
         model = ProductImage
-        fields = ["image", "alt_text", "display_order", "is_primary"]
+        fields = ["image", "alt_text", "alt_text_ar", "display_order", "is_primary"]
         error_messages = {
             "image": {"required": "Image file is required."},
             "alt_text": {"required": "Alt text is required."},
@@ -334,10 +340,10 @@ ProductImageFormSet = forms.inlineformset_factory(
     extra=0,
     can_delete=True,
 )
-class ProductSpecificationForm(forms.ModelForm):
+class ProductSpecificationForm(ArabicFieldsMixin, forms.ModelForm):
     class Meta:
         model = ProductSpecification
-        fields = ["name", "value", "display_order"]
+        fields = ["name", "name_ar", "value", "value_ar", "display_order"]
         error_messages = {
             "name": {"required": "Specification name is required."},
             "value": {"required": "Value is required."},
@@ -406,7 +412,7 @@ def clean_site_link(value: str, label: str = "Link") -> str:
     raise forms.ValidationError(f"{label} must be a site path starting with '/' (for example /shop/) or a full https:// address.")
 
 
-class HomepageSectionForm(forms.ModelForm):
+class HomepageSectionForm(ArabicFieldsMixin, forms.ModelForm):
     """
     Create/edit one homepage section. Only the controls the section type supports (see
     ``cms.homepage_registry``) are present; everything else keeps the instance's stored value.
@@ -434,7 +440,7 @@ class HomepageSectionForm(forms.ModelForm):
     class Meta:
         model = HomepageSection
         fields = [
-            "title", "subtitle", "is_active", "starts_at", "ends_at", "view_all_url", "dedupe",
+            "title", "title_ar", "subtitle", "subtitle_ar", "is_active", "starts_at", "ends_at", "view_all_url", "dedupe",
             "categories", "vendors", "products", "desktop_banner", "mobile_banner", "layout", "item_limit", "rule",
         ]
         widgets = {
@@ -477,7 +483,7 @@ class HomepageSectionForm(forms.ModelForm):
             ]
             self.initial.setdefault("cards_text", "\n".join(lines))
 
-        keep = {"title", "subtitle", "is_active", "starts_at", "ends_at", "view_all_url", "dedupe"}
+        keep = {"title", "title_ar", "subtitle", "subtitle_ar", "is_active", "starts_at", "ends_at", "view_all_url", "dedupe"}
         if spec.kind not in ("products", "tabs", "category_blocks"):
             keep.discard("dedupe")
         if spec.type == HomepageSectionType.HERO_SLIDER or (spec.kind in ("reviews", "static") and spec.type != HomepageSectionType.MARKETING_FEATURES):
@@ -583,10 +589,10 @@ class HomepageSectionForm(forms.ModelForm):
         return instance
 
 
-class HeroSlideForm(forms.ModelForm):
+class HeroSlideForm(ArabicFieldsMixin, forms.ModelForm):
     class Meta:
         model = HeroSlide
-        fields = ["title", "image", "video", "poster", "display_order", "is_active"]
+        fields = ["title", "title_ar", "image", "video", "poster", "display_order", "is_active"]
 
     def clean_image(self):
         image = self.cleaned_data.get("image")
@@ -629,14 +635,17 @@ class HeroSlideForm(forms.ModelForm):
         return poster
 
 
-class BlogPostForm(SlugAutoMixin):
+class BlogPostForm(ArabicFieldsMixin, SlugAutoMixin):
     class Meta:
         model = BlogPost
         fields = [
             "title",
+            "title_ar",
             "slug",
             "excerpt",
+            "excerpt_ar",
             "body",
+            "body_ar",
             "is_published",
             "publish_at",
             "meta_title",
@@ -650,13 +659,15 @@ class BlogPostForm(SlugAutoMixin):
         self.fields["slug"].required = False
 
 
-class PageForm(SlugAutoMixin):
+class PageForm(ArabicFieldsMixin, SlugAutoMixin):
     class Meta:
         model = Page
         fields = [
             "title",
+            "title_ar",
             "slug",
             "body",
+            "body_ar",
             "is_published",
             "publish_at",
             "meta_title",
@@ -670,23 +681,25 @@ class PageForm(SlugAutoMixin):
         self.fields["slug"].required = False
 
 
-class FAQItemForm(forms.ModelForm):
+class FAQItemForm(ArabicFieldsMixin, forms.ModelForm):
     class Meta:
         model = FAQItem
-        fields = ["question", "answer", "display_order", "is_published", "publish_at"]
+        fields = ["question", "question_ar", "answer", "answer_ar", "display_order", "is_published", "publish_at"]
         widgets = {"publish_at": _DATETIME}
 
 
-class PolicyDocumentForm(SlugAutoMixin):
+class PolicyDocumentForm(ArabicFieldsMixin, SlugAutoMixin):
     class Meta:
         model = PolicyDocument
         fields = [
             "title",
+            "title_ar",
             "slug",
             "policy_type",
             "version",
             "effective_date",
             "body",
+            "body_ar",
             "is_published",
             "publish_at",
             "meta_title",

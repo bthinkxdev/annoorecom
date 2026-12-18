@@ -18,6 +18,7 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404
 
 from core import meta_pixel
+from core.i18n import localized
 from core.net import client_ip, safe_back
 from core.throttle import throttle
 from core.forms import ContactInquiryForm
@@ -79,8 +80,8 @@ def policy_view(request: HttpRequest, slug: str) -> HttpResponse:
         raise Http404("Policy not found")
     context = seo_context(
         request=request,
-        title=f"{policy.title} | Annoor",
-        description=policy.meta_description or policy.title,
+        title=f"{localized(policy, 'title')} | Annoor",
+        description=policy.meta_description or localized(policy, "title"),
         obj=policy,
     )
     context["policy"] = policy
@@ -214,8 +215,8 @@ def blog_detail_view(request: HttpRequest, slug: str) -> HttpResponse:
     context = seo_context(
         request=request,
         obj=blog,
-        title=f"{blog.title} | Annoor",
-        description=blog.meta_description or blog.excerpt or blog.title,
+        title=f"{localized(blog, 'title')} | Annoor",
+        description=blog.meta_description or localized(blog, "excerpt") or localized(blog, "title"),
     )
     context["page"] = blog
     return render(request, "core/page.html", context)
@@ -230,8 +231,8 @@ def page_view(request: HttpRequest, slug: str) -> HttpResponse:
     context = seo_context(
         request=request,
         obj=page,
-        title=f"{page.title} | Annoor",
-        description=page.meta_description or page.title,
+        title=f"{localized(page, 'title')} | Annoor",
+        description=page.meta_description or localized(page, "title"),
     )
     context["page"] = page
     return render(request, "core/page.html", context)

@@ -9,6 +9,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db.models import Q
 
 from catalog.models import Category, Product
+from core.forms import ArabicFieldsMixin
 from core.models import Emirate
 from core.validators import normalize_uae_mobile
 from finance.models import CommissionType
@@ -145,11 +146,16 @@ class QuickProductForm(_Styled):
         queryset=Category.objects.none(), required=False, empty_label="Choose later", label="Category",
     )
     sku = forms.CharField(label="SKU", required=False, max_length=64, help_text="Left blank, one is generated.")
+    name_ar = forms.CharField(
+        label="Product name in Arabic", required=False, max_length=255,
+        widget=forms.TextInput(attrs={"dir": "rtl", "lang": "ar", "autocomplete": "off"}),
+        help_text="Shown to customers browsing in Arabic. Leave empty to show the English name.",
+    )
 
     def __init__(self, *args, ask_vendor: bool = False, product: Product | None = None, **kwargs):
         if product is not None:
             kwargs["initial"] = {
-                "vendor": product.vendor_id, "name": product.name, "price": product.base_price,
+                "vendor": product.vendor_id, "name": product.name, "name_ar": product.name_ar, "price": product.base_price,
                 "stock_quantity": product.stock_quantity, "category": product.category_id, "sku": product.sku,
                 # only a real discount is shown; otherwise the original price simply follows the price
                 "mrp": product.mrp if product.mrp > product.base_price else None,
@@ -239,16 +245,18 @@ class SetPasswordForm(_Styled):
         return cleaned
 
 
-class StoreSettingsForm(forms.ModelForm):
+class StoreSettingsForm(ArabicFieldsMixin, forms.ModelForm):
     """Vendor-editable store identity and selling rules."""
 
     class Meta:
         model = Vendor
         fields = [
             "store_name",
+            "store_name_ar",
             "emirate",
             "city",
             "description",
+            "description_ar",
             "logo",
             "banner",
             "store_email",
@@ -260,7 +268,7 @@ class StoreSettingsForm(forms.ModelForm):
             "prices_include_vat",
         ]
         labels = {"charges_vat": "My business is VAT registered (add VAT to orders)"}
-        widgets = {"description": forms.Textarea(attrs={"rows": 4})}
+        widgets = {"description": forms.Textarea(attrs={"rows": 4}), "description_ar": forms.Textarea(attrs={"rows": 4})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -319,7 +327,7 @@ class StaffVendorForm(_Styled):
         return _validate_image(self.cleaned_data.get("banner"))
 
 
-class VendorAdminForm(forms.ModelForm):
+class VendorAdminForm(ArabicFieldsMixin, forms.ModelForm):
     """Super Admin / staff edit of a vendor (policy fields included)."""
 
     class Meta:
@@ -330,7 +338,9 @@ class VendorAdminForm(forms.ModelForm):
             "phone",
             "trn",
             "store_name",
+            "store_name_ar",
             "description",
+            "description_ar",
             "logo",
             "banner",
             "store_email",
@@ -346,7 +356,7 @@ class VendorAdminForm(forms.ModelForm):
             "charges_vat",
             "prices_include_vat",
         ]
-        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+        widgets = {"description": forms.Textarea(attrs={"rows": 3}), "description_ar": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, can_set_policy: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -364,7 +374,7 @@ class VendorAdminForm(forms.ModelForm):
                 w.attrs["class"] = (css + " form-control").strip()
 
 
-class CollectionForm(forms.ModelForm):
+class CollectionForm(ArabicFieldsMixin, forms.ModelForm):
     """A vendor collection: name, optional image, and which of the vendor's own products belong to it."""
 
     products = forms.ModelMultipleChoiceField(
@@ -375,8 +385,8 @@ class CollectionForm(forms.ModelForm):
         from catalog.models import Collection as _Collection
 
         model = _Collection
-        fields = ["name", "description", "image", "display_order", "is_active"]
-        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+        fields = ["name", "name_ar", "description", "description_ar", "image", "display_order", "is_active"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 3}), "description_ar": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, vendor, **kwargs):
         super().__init__(*args, **kwargs)
@@ -387,7 +397,7 @@ class CollectionForm(forms.ModelForm):
         self.fields["products"].queryset = Product.objects.filter(vendor=vendor).order_by("name")
         if self.instance.pk:
             self.fields["products"].initial = list(self.instance.products.values_list("pk", flat=True))
-        for name in ("name", "description", "image", "display_order"):
+        for name in ("name", "name_ar", "description", "description_ar", "image", "display_order"):
             self.fields[name].widget.attrs["class"] = "form-control"
         self.fields["is_active"].widget.attrs["class"] = "form-check-input"
 

@@ -21,7 +21,7 @@
       <span>{{ order.created_at|date:"d M Y" }}</span>
       <span>{% trans "Total" %}: <strong>{% money_label order.total_amount order.currency %}</strong></span>
     </div>
-    <div class="an-order__vendors">{% trans "Sold by" %}: {% for vo in order.vendor_orders.all %}{{ vo.vendor.store_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+    <div class="an-order__vendors">{% trans "Sold by" %}: {% for vo in order.vendor_orders.all %}{{ vo.vendor|loc:"store_name" }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
     <div class="an-order__actions">
       <a href="{% url 'orders:detail' order_id=order.pk %}" class="btn btn-annoor btn-sm">{% trans "View Details" %}</a>
       <a href="{% url 'orders:tracking' order_id=order.pk %}" class="btn an-btn-line btn-sm">{% trans "Track" %}</a>

@@ -350,7 +350,9 @@ class OrderItem(TimeStampedModel):
         verbose_name="Variant",
     )
     product_name = models.CharField(max_length=255, blank=True, default="")
+    product_name_ar = models.CharField(max_length=255, blank=True, default="", verbose_name="Product name (snapshot) (Arabic)")
     variant_name = models.CharField(max_length=120, blank=True, default="", verbose_name="Variant name (snapshot)")
+    variant_name_ar = models.CharField(max_length=120, blank=True, default="", verbose_name="Variant name (snapshot) (Arabic)")
     variant_sku = models.CharField(max_length=96, blank=True, default="", verbose_name="Variant SKU (snapshot)")
     quantity = models.PositiveIntegerField(verbose_name="Quantity")
     unit_price = models.DecimalField(
@@ -386,7 +388,14 @@ class OrderItem(TimeStampedModel):
 
     @property
     def display_name(self) -> str:
-        return self.product_name or getattr(self.product, "name", "")
+        """The product's name as the customer should read it: the Arabic one while browsing in Arabic, if known."""
+        from core.i18n import is_arabic, localized
+
+        if is_arabic():
+            arabic = self.product_name_ar or getattr(self.product, "name_ar", "")
+            if arabic:
+                return arabic
+        return self.product_name or localized(self.product, "name")
 
 
 

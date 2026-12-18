@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n static %}
+{% load storefront_tags %}
 
 {% block title %}{{ seo_title|default:"Shop | Annoor" }}{% endblock %}
 
@@ -10,8 +11,8 @@
       <li class="breadcrumb-item"><a href="{% url 'cms:homepage' %}">{% trans "Home" %}</a></li>
       {% if active_category %}
       <li class="breadcrumb-item"><a href="{% url 'catalog:plp' %}">{% trans "Shop" %}</a></li>
-      {% if active_category.parent and active_category.parent.is_active %}<li class="breadcrumb-item"><a href="{% url 'catalog:plp-category' category_slug=active_category.parent.slug %}">{{ active_category.parent.name }}</a></li>{% endif %}
-      <li class="breadcrumb-item active" aria-current="page">{{ active_category.name }}</li>
+      {% if active_category.parent and active_category.parent.is_active %}<li class="breadcrumb-item"><a href="{% url 'catalog:plp-category' category_slug=active_category.parent.slug %}">{{ active_category.parent|loc:"name" }}</a></li>{% endif %}
+      <li class="breadcrumb-item active" aria-current="page">{{ active_category|loc:"name" }}</li>
       {% else %}
       <li class="breadcrumb-item active" aria-current="page">{% trans "Shop" %}</li>
       {% endif %}
@@ -20,8 +21,8 @@
 
   <header class="an-plp-head">
     <div class="an-plp-head__text">
-      <h1 class="an-plp-head__title">{% if active_category %}{{ active_category.name }}{% elif filters.q %}{% blocktrans with q=filters.q %}Results for &ldquo;{{ q }}&rdquo;{% endblocktrans %}{% else %}{% trans "Shop All" %}{% endif %}</h1>
-      {% if active_category.description %}<p class="an-plp-head__desc">{{ active_category.description }}</p>{% endif %}
+      <h1 class="an-plp-head__title">{% if active_category %}{{ active_category|loc:"name" }}{% elif filters.q %}{% blocktrans with q=filters.q %}Results for &ldquo;{{ q }}&rdquo;{% endblocktrans %}{% else %}{% trans "Shop All" %}{% endif %}</h1>
+      {% if active_category.description %}<p class="an-plp-head__desc">{{ active_category|loc:"description" }}</p>{% endif %}
     </div>
     {% if active_category.banner_image %}
     <div class="an-plp-head__banner"><img src="{{ active_category.banner_image.url }}" alt="" width="1200" height="320" fetchpriority="high"></div>
@@ -34,7 +35,7 @@
     {% if root.is_active %}<a href="{% url 'catalog:plp-category' category_slug=root.slug %}" class="an-subcat {% if active_category.pk == root.pk %}is-active{% endif %}"><span class="an-subcat__ico" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><span class="an-subcat__name">{% trans "All" %}</span></a>{% endif %}
     {% endwith %}
     {% for sub in subcategories %}
-    <a href="{% url 'catalog:plp-category' category_slug=sub.slug %}" class="an-subcat {% if active_category.pk == sub.pk %}is-active{% endif %}"><span class="an-subcat__ico" aria-hidden="true">{% if sub.icon_image %}<img src="{{ sub.icon_image.url }}" alt="" loading="lazy">{% else %}{{ sub.name|slice:":1"|upper }}{% endif %}</span><span class="an-subcat__name">{{ sub.name }}</span></a>
+    <a href="{% url 'catalog:plp-category' category_slug=sub.slug %}" class="an-subcat {% if active_category.pk == sub.pk %}is-active{% endif %}"><span class="an-subcat__ico" aria-hidden="true">{% if sub.icon_image %}<img src="{{ sub.icon_image.url }}" alt="" loading="lazy">{% else %}{{ sub|loc:"name"|slice:":1"|upper }}{% endif %}</span><span class="an-subcat__name">{{ sub|loc:"name" }}</span></a>
     {% endfor %}
   </nav>
   {% endif %}

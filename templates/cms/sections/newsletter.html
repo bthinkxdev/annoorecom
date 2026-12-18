@@ -1,9 +1,10 @@
 {% load i18n %}
+{% load storefront_tags %}
 <section class="container an-section" id="newsletter" aria-labelledby="an-sec-{{ block.section.id }}-title">
   <div class="an-band an-band--news">
     <div>
       <h2 id="an-sec-{{ block.section.id }}-title">{% trans block.title %}</h2>
-      <p>{% if block.subtitle %}{{ block.subtitle }}{% else %}{% trans "Subscribe for offers, new arrivals and store news." %}{% endif %}</p>
+      <p>{% if block.subtitle %}{{ block|loc:"subtitle" }}{% else %}{% trans "Subscribe for offers, new arrivals and store news." %}{% endif %}</p>
     </div>
     <form class="an-news" method="post" action="{% url 'marketing:newsletter-subscribe' %}">
       {% csrf_token %}

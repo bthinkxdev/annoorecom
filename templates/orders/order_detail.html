@@ -24,7 +24,7 @@
     <section class="an-panel an-vendor" aria-labelledby="vendor-{{ vo.pk }}">
       <div class="an-vendor__head">
         <div>
-          <a id="vendor-{{ vo.pk }}" href="{{ vo.vendor.get_absolute_url }}" class="an-vendor__name">{{ vo.vendor.store_name }}</a>
+          <a id="vendor-{{ vo.pk }}" href="{{ vo.vendor.get_absolute_url }}" class="an-vendor__name">{{ vo.vendor|loc:"store_name" }}</a>
           <span class="an-vendor__ref">{{ vo.reference }}</span>
           <div class="an-vendor__contact">
             {% if vo.vendor.place %}<span class="text-muted">{{ vo.vendor.place }}</span>{% endif %}
@@ -41,22 +41,22 @@
         <li class="an-item">
           <div>
             <span class="an-item__name">{{ item.display_name }}</span>
-            {% if item.variant_name %}<span class="an-item__sub d-block">{{ item.variant_name }}</span>{% endif %}
+            {% if item.variant_name %}<span class="an-item__sub d-block">{{ item|loc:"variant_name" }}</span>{% endif %}
             {% if vo.status == 'delivered' %}
             <button type="button" class="btn btn-sm btn-outline-annoor mt-2" data-bs-toggle="modal" data-bs-target="#reviewModal{{ item.product_id }}">{% trans "Write a Review" %}</button>
             {% endif %}
           </div>
-          <div class="an-item__price">AED {{ item.line_total|floatformat:2 }}<span class="an-item__qty">&times; {{ item.quantity }}</span></div>
+          <div class="an-item__price">{% aed %} {{ item.line_total|floatformat:2 }}<span class="an-item__qty">&times; {{ item.quantity }}</span></div>
         </li>
         {% endfor %}
       </ul>
 
       <div class="an-totals">
-        {% if vo.discount_total %}<div class="an-discount-row"><span>{% trans "Coupon" %} {{ vo.coupon_code }} ({% trans "already deducted from the items" %})</span><span>&minus; AED {{ vo.discount_total|floatformat:2 }}</span></div>{% endif %}
-        <div><span>{% trans "VAT" %}</span><span>AED {{ vo.vat_amount|floatformat:2 }}</span></div>
-        <div><span>{% trans "Delivery" %}</span><span>{% if vo.delivery_gross == 0 %}{% trans "Free" %}{% else %}AED {{ vo.delivery_gross|floatformat:2 }}{% endif %}</span></div>
-        {% if vo.platform_discount %}<div class="an-discount-row"><span>{% trans "Marketplace coupon" %}</span><span>&minus; AED {{ vo.platform_discount|floatformat:2 }}</span></div>{% endif %}
-        <div class="an-totals__sum"><span>{% trans "Subtotal" %}</span><span>AED {{ vo.amount_due|floatformat:2 }}</span></div>
+        {% if vo.discount_total %}<div class="an-discount-row"><span>{% trans "Coupon" %} {{ vo.coupon_code }} ({% trans "already deducted from the items" %})</span><span>&minus; {% aed %} {{ vo.discount_total|floatformat:2 }}</span></div>{% endif %}
+        <div><span>{% trans "VAT" %}</span><span>{% aed %} {{ vo.vat_amount|floatformat:2 }}</span></div>
+        <div><span>{% trans "Delivery" %}</span><span>{% if vo.delivery_gross == 0 %}{% trans "Free" %}{% else %}{% aed %} {{ vo.delivery_gross|floatformat:2 }}{% endif %}</span></div>
+        {% if vo.platform_discount %}<div class="an-discount-row"><span>{% trans "Marketplace coupon" %}</span><span>&minus; {% aed %} {{ vo.platform_discount|floatformat:2 }}</span></div>{% endif %}
+        <div class="an-totals__sum"><span>{% trans "Subtotal" %}</span><span>{% aed %} {{ vo.amount_due|floatformat:2 }}</span></div>
       </div>
       {% if vo.tracking_reference %}<div class="an-courier">{% trans "Courier" %}: {{ vo.courier_name }} {{ vo.tracking_reference }}</div>{% endif %}
     </section>
@@ -87,11 +87,11 @@
     <section class="an-panel">
       <div class="an-panel__head"><h2>{% trans "Payment Summary" %}</h2></div>
       <div class="an-panel__body">
-        <div class="an-summary-row"><span>{% trans "Products (excl. VAT)" %}</span><span>AED {{ order.subtotal|floatformat:2 }}</span></div>
-        {% if order.discount_total %}<div class="an-summary-row an-discount-row"><span>{% trans "Coupon discount (incl. VAT)" %}</span><span>&minus; AED {{ order.discount_total|floatformat:2 }}</span></div>{% endif %}
-        <div class="an-summary-row"><span>{% trans "Delivery (excl. VAT)" %}</span><span>AED {{ order.delivery_charge|floatformat:2 }}</span></div>
-        <div class="an-summary-row"><span>{% trans "VAT" %}</span><span>AED {{ order.vat_total|floatformat:2 }}</span></div>
-        <div class="an-summary-row an-summary-row--total"><span>{% trans "Total" %}</span><span>AED {{ order.total_amount|floatformat:2 }}</span></div>
+        <div class="an-summary-row"><span>{% trans "Products (excl. VAT)" %}</span><span>{% aed %} {{ order.subtotal|floatformat:2 }}</span></div>
+        {% if order.discount_total %}<div class="an-summary-row an-discount-row"><span>{% trans "Coupon discount (incl. VAT)" %}</span><span>&minus; {% aed %} {{ order.discount_total|floatformat:2 }}</span></div>{% endif %}
+        <div class="an-summary-row"><span>{% trans "Delivery (excl. VAT)" %}</span><span>{% aed %} {{ order.delivery_charge|floatformat:2 }}</span></div>
+        <div class="an-summary-row"><span>{% trans "VAT" %}</span><span>{% aed %} {{ order.vat_total|floatformat:2 }}</span></div>
+        <div class="an-summary-row an-summary-row--total"><span>{% trans "Total" %}</span><span>{% aed %} {{ order.total_amount|floatformat:2 }}</span></div>
         <p class="small text-muted mt-3 mb-0">{{ order.payment_method_display }} &middot; {{ order.payment_status_display }}</p>
       </div>
     </section>

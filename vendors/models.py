@@ -144,8 +144,10 @@ class Vendor(TimeStampedModel):
 
     # --- store
     store_name = models.CharField(max_length=150, verbose_name="Store name")
+    store_name_ar = models.CharField(max_length=150, blank=True, default="", verbose_name="Store name (Arabic)")
     slug = models.SlugField(max_length=80, unique=True, verbose_name="Store URL slug")
     description = models.TextField(blank=True, verbose_name="Store description")
+    description_ar = models.TextField(blank=True, default="", verbose_name="Store description (Arabic)")
     logo = models.ImageField(upload_to="vendors/logos/", blank=True, null=True)
     banner = models.ImageField(upload_to="vendors/banners/", blank=True, null=True)
     store_email = models.EmailField(blank=True, verbose_name="Store contact email")

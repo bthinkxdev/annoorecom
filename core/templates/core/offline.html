@@ -1,12 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Offline | Annoor{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Offline | Annoor" %}{% endblock %}
 {% block content %}
 <div class="container an-info">
   <div class="an-error">
     <div class="an-error__code" aria-hidden="true"><svg><use href="#i-bolt"/></svg></div>
-    <h1>You're offline</h1>
-    <p>Annoor needs a connection to browse products and place orders. Check your connection and try again.</p>
-    <div class="an-error__actions"><button type="button" class="btn btn-annoor" onclick="location.reload()">Try again</button></div>
+    <h1>{% trans "You're offline" %}</h1>
+    <p>{% trans "Annoor needs a connection to browse products and place orders. Check your connection and try again." %}</p>
+    <div class="an-error__actions"><button type="button" class="btn btn-annoor" onclick="location.reload()">{% trans "Try again" %}</button></div>
   </div>
 </div>
 {% endblock %}

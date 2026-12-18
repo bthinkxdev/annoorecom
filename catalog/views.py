@@ -31,6 +31,7 @@ from catalog.selectors import (
     record_product_view,
 )
 from core import meta_pixel
+from core.i18n import localized
 from core.net import safe_back
 from core.throttle import throttle
 from core.seo import build_plp_canonical_url, build_product_json_ld, resolve_meta_title, seo_context
@@ -226,14 +227,16 @@ def plp_view(request: HttpRequest, category_slug: str | None = None, store=None,
 
     active_cat = resolved_cat if resolved_cat else None
     title = (
-        resolve_meta_title(obj=active_cat, fallback="Shop All | Annoor")
+        resolve_meta_title(obj=active_cat, fallback=_("Shop All | Annoor"))
         if active_cat
-        else "Shop All | Annoor"
+        else _("Shop All | Annoor")
     )
     if active_cat:
-        description = active_cat.description.strip()[:160] or f"Browse {active_cat.name} — products from many vendors."
+        description = localized(active_cat, "description").strip()[:160] or _(
+            "Browse %(name)s — products from many vendors."
+        ) % {"name": localized(active_cat, "name")}
     else:
-        description = "Browse Annoor — Shop many stores in one place."
+        description = _("Browse Annoor — Shop many stores in one place.")
 
     context = seo_context(
         request=request,
@@ -363,8 +366,8 @@ def pdp_view(request: HttpRequest, slug: str, store=None) -> HttpResponse:
     context = seo_context(
         request=request,
         obj=product,
-        title=f"{product.name} | Annoor",
-        description=f"{product.name} — Premium gym wear and active wear from Annoor",
+        title=f"{localized(product, 'name')} | Annoor",
+        description=_("%(name)s — buy online from Annoor.") % {"name": localized(product, "name")},
     )
     context["mpx_events"] = [
         meta_pixel.event(

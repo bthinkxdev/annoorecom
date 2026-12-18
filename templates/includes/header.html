@@ -1,4 +1,5 @@
 {% load i18n static %}
+{% load storefront_tags %}
 <header class="an-header">
   {# ---------- Desktop: utility bar ---------- #}
   <div class="an-util d-none d-lg-block">
@@ -18,7 +19,7 @@
           </select>
         </form>
         <a class="an-util__item" href="{% url 'core:help' %}"><svg aria-hidden="true"><use href="#i-help"/></svg>{% trans "Help & Support" %}</a>
-        <span class="an-util__item">AED</span>
+        <span class="an-util__item">{% aed %}</span>
         <span class="an-util__item">{% include "includes/language_switch.html" %}</span>
       </div>
     </div>
@@ -36,8 +37,8 @@
         <div class="dropdown-menu an-browse__menu">
           {% for cat in category_tree %}
           <div class="an-browse__group">
-            <a class="an-browse__root" href="{% url 'catalog:plp-category' category_slug=cat.slug %}">{{ cat.name }}</a>
-            {% for child in cat.children.all %}<a href="{% url 'catalog:plp-category' category_slug=child.slug %}">{{ child.name }}</a>{% endfor %}
+            <a class="an-browse__root" href="{% url 'catalog:plp-category' category_slug=cat.slug %}">{{ cat|loc:"name" }}</a>
+            {% for child in cat.children.all %}<a href="{% url 'catalog:plp-category' category_slug=child.slug %}">{{ child|loc:"name" }}</a>{% endfor %}
           </div>
           {% empty %}<span class="dropdown-item-text text-muted">{% trans "Categories are coming soon." %}</span>{% endfor %}
         </div>
@@ -107,7 +108,7 @@
     {% for cat in category_tree %}
     <li>
       <a class="dropdown-item" href="{% url 'catalog:plp-category' category_slug=cat.slug %}">
-        {{ cat.name }}
+        {{ cat|loc:"name" }}
       </a>
     </li>
     {% endfor %}

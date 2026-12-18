@@ -200,7 +200,7 @@ class PlpSortAndFilterTests(PlpBase):
     def test_ticked_brand_without_matches_stays_listed(self) -> None:
         nike = Brand.objects.create(name="Nike", slug="nike")
         facets = get_plp_facets(filters={"brand_ids": [nike.pk]})
-        self.assertEqual(facets["brands"], [{"pk": nike.pk, "name": "Nike", "count": 0}])
+        self.assertEqual(facets["brands"], [{"pk": nike.pk, "name": "Nike", "name_ar": "", "count": 0}])
 
     def test_price_filter_uses_effective_variant_price(self) -> None:
         variant_priced = make_product(self.vendor, name="Variant priced", category=self.category, price="0.00")

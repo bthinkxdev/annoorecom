@@ -31,6 +31,7 @@ from checkout.services import (
     update_checkout_session,
 )
 from core import meta_pixel, throttle
+from core.i18n import localized
 from core.net import client_ip
 from core.validators import EMIRATES, MOBILE_ERROR, PINCODE_ERROR, format_uae_mobile, normalize_postal_code
 from orders.models import UNPLACED_STATUSES, OrderSource, OrderStatus
@@ -533,7 +534,7 @@ def coupon_apply_view(request: HttpRequest) -> HttpResponse:
     except CouponError as exc:
         messages.error(request, str(exc))
     else:
-        store_label = application.coupon.vendor.store_name if application.coupon.vendor else _("Marketplace")
+        store_label = localized(application.coupon.vendor, "store_name") if application.coupon.vendor else _("Marketplace")
         messages.success(request, _("Coupon %(code)s applied: AED %(amount)s off %(store)s items.") % {
             "code": application.coupon.code, "amount": application.discount, "store": store_label,
         })

@@ -125,7 +125,7 @@ class FormTests(BuilderBase):
         response = self.client.get(self.create_url(T.REVIEWS))  # supports only the item limit
         html = response.content.decode()
         fields = response.context["form"].fields
-        self.assertEqual(set(fields), {"title", "subtitle", "is_active", "starts_at", "ends_at", "view_all_url", "dedupe", "item_limit"})
+        self.assertEqual(set(fields), {"title", "title_ar", "subtitle", "subtitle_ar", "is_active", "starts_at", "ends_at", "view_all_url", "dedupe", "item_limit"})
         for name in ("desktop_banner", "categories", "vendors", "products", "rule", "layout", "cards_text"):
             self.assertNotIn(f'name="{name}"', html)
         self.assertIn('name="item_limit"', html)

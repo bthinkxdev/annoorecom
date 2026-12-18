@@ -92,6 +92,7 @@ class HomepageSection(TimeStampedModel):
         verbose_name="Section type",
     )
     title = models.CharField(max_length=200, blank=True, verbose_name="Title")
+    title_ar = models.CharField(max_length=200, blank=True, default="", verbose_name="Title (Arabic)")
     display_order = models.PositiveIntegerField(
         default=0, db_index=True, verbose_name="Display order"
     )
@@ -99,6 +100,7 @@ class HomepageSection(TimeStampedModel):
     config = models.JSONField(default=dict, blank=True, verbose_name="Configuration")
 
     subtitle = models.CharField(max_length=200, blank=True, verbose_name="Subtitle")
+    subtitle_ar = models.CharField(max_length=200, blank=True, default="", verbose_name="Subtitle (Arabic)")
     layout = models.CharField(max_length=10, choices=SectionLayout.choices, default=SectionLayout.GRID)
     item_limit = models.PositiveSmallIntegerField(
         null=True, blank=True, verbose_name="Items to show", help_text="Blank = the section type's default."
@@ -150,6 +152,7 @@ class HeroSlide(TimeStampedModel):
         verbose_name="Title",
         help_text="Shown over the banner when set. Also used as media alt text.",
     )
+    title_ar = models.CharField(max_length=200, blank=True, default="", verbose_name="Title (Arabic)")
     image = models.ImageField(
         upload_to="cms/hero/images/",
         blank=True,
@@ -206,9 +209,12 @@ class BlogPost(TimeStampedModel, SEOModel, PublishableModel):
     """CMS blog article."""
 
     title = models.CharField(max_length=255)
+    title_ar = models.CharField(max_length=255, blank=True, default="", verbose_name="Title (Arabic)")
     slug = SEOModel.slug_field()
     body = models.TextField()
+    body_ar = models.TextField(blank=True, default="", verbose_name="Body (Arabic)")
     excerpt = models.TextField(blank=True)
+    excerpt_ar = models.TextField(blank=True, default="", verbose_name="Excerpt (Arabic)")
 
     class Meta:
         ordering = ["-publish_at", "-created_at"]
@@ -232,8 +238,10 @@ class Page(TimeStampedModel, SEOModel, PublishableModel):
     """Static CMS page (About, Contact, etc.)."""
 
     title = models.CharField(max_length=255)
+    title_ar = models.CharField(max_length=255, blank=True, default="", verbose_name="Title (Arabic)")
     slug = SEOModel.slug_field()
     body = models.TextField()
+    body_ar = models.TextField(blank=True, default="", verbose_name="Body (Arabic)")
 
     class Meta:
         ordering = ["title"]
@@ -257,7 +265,9 @@ class FAQItem(TimeStampedModel, PublishableModel):
     """Frequently asked question."""
 
     question = models.CharField(max_length=255)
+    question_ar = models.CharField(max_length=255, blank=True, default="", verbose_name="Question (Arabic)")
     answer = models.TextField()
+    answer_ar = models.TextField(blank=True, default="", verbose_name="Answer (Arabic)")
     display_order = models.PositiveIntegerField(default=0, db_index=True)
 
     class Meta:
@@ -274,8 +284,10 @@ class PolicyDocument(TimeStampedModel, SEOModel, PublishableModel):
     """Legal/policy document (privacy, terms, etc.)."""
 
     title = models.CharField(max_length=255)
+    title_ar = models.CharField(max_length=255, blank=True, default="", verbose_name="Title (Arabic)")
     slug = SEOModel.slug_field()
     body = models.TextField()
+    body_ar = models.TextField(blank=True, default="", verbose_name="Body (Arabic)")
     policy_type = models.CharField(max_length=40, db_index=True, default="general")
     version = models.CharField(max_length=20, default="1.0")
     effective_date = models.DateField(default=timezone.localdate)

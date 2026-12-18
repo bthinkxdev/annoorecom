@@ -43,7 +43,7 @@
         <a href="{% url 'core:about-us' %}">{% trans "About Us" %}</a>
         <a href="{% url 'core:blog' %}">{% trans "Blog" %}</a>
         <a href="{% url 'core:terms-of-service' %}">{% trans "Terms & Conditions" %}</a>
-        {% for p in cms_pages %}<a href="{% url 'core:page' p.slug %}">{{ p.title|title }}</a>{% endfor %}
+        {% for p in cms_pages %}<a href="{% url 'core:page' p.slug %}">{{ p|loc:"title"|title }}</a>{% endfor %}
       </nav>
 
       <div class="an-footer__sub">
@@ -64,7 +64,7 @@
     {% published_policies as footer_policies %}
     {% if footer_policies %}
     <ul class="an-footer__policies" aria-label="{% trans 'Policies' %}">
-      {% for p in footer_policies %}<li><a href="{% url 'core:policy' p.slug %}">{{ p.title }}</a></li>{% endfor %}
+      {% for p in footer_policies %}<li><a href="{% url 'core:policy' p.slug %}">{{ p|loc:"title" }}</a></li>{% endfor %}
     </ul>
     {% endif %}
 

@@ -10,16 +10,18 @@ from django.http import HttpRequest
 from django.urls import translate_url
 from django.utils.translation import get_language
 
+from core.i18n import localized
+
 
 def resolve_meta_title(*, obj: Any, fallback: str) -> str:
     """Return meta_title from an SEOModel-capable object or fallback."""
-    title = (getattr(obj, "meta_title", None) or "").strip()
+    title = (localized(obj, "meta_title") or "").strip()
     return (title or fallback)[:70]
 
 
 def resolve_meta_description(*, obj: Any, fallback: str) -> str:
     """Return meta_description from an SEOModel-capable object or fallback."""
-    description = (getattr(obj, "meta_description", None) or "").strip()
+    description = (localized(obj, "meta_description") or "").strip()
     return (description or fallback)[:160]
 
 
@@ -126,7 +128,7 @@ def build_product_json_ld(
     data: dict[str, Any] = {
         "@context": "https://schema.org",
         "@type": "Product",
-        "name": product.name,
+        "name": localized(product, "name"),
         "sku": product.sku,
         "url": request.build_absolute_uri(reverse("catalog:pdp", kwargs={"slug": product.slug})),
         "offers": {
@@ -142,7 +144,7 @@ def build_product_json_ld(
     if image_url:
         data["image"] = image_url
 
-    description = resolve_meta_description(obj=product, fallback=product.name)
+    description = resolve_meta_description(obj=product, fallback=localized(product, "name"))
     if description:
         data["description"] = description
 

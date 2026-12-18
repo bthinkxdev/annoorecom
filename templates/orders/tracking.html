@@ -1,5 +1,6 @@
 {% extends "accounts/account_base.html" %}
 {% load i18n %}
+{% load storefront_tags %}
 
 {% block title %}{% trans "Order tracking" %} - {{ order.order_number }} | Annoor{% endblock %}
 
@@ -16,7 +17,7 @@
 <section class="an-panel an-vendor" aria-labelledby="track-vendor-{{ vo.pk }}">
   <div class="an-vendor__head">
     <div>
-      <span id="track-vendor-{{ vo.pk }}" class="an-vendor__name">{{ vo.vendor.store_name }}</span>
+      <span id="track-vendor-{{ vo.pk }}" class="an-vendor__name">{{ vo.vendor|loc:"store_name" }}</span>
       <span class="an-vendor__ref">{{ vo.reference }}</span>
     </div>
     <span class="an-status an-status--{{ vo.status }}">{{ vo.get_status_display }}</span>

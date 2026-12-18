@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load storefront_tags %}
 
 {% block title %}{% trans "Order" %} {{ order.public_reference }} | Annoor{% endblock %}
 
@@ -17,7 +18,7 @@
   <section class="an-panel an-vendor" aria-labelledby="gv-{{ vo.pk }}">
     <div class="an-vendor__head">
       <div>
-        <span id="gv-{{ vo.pk }}" class="an-vendor__name">{{ vo.vendor.store_name }}</span>
+        <span id="gv-{{ vo.pk }}" class="an-vendor__name">{{ vo.vendor|loc:"store_name" }}</span>
         <div class="an-vendor__contact">
           {% if vo.vendor.place %}<span class="text-muted">{{ vo.vendor.place }}</span>{% endif %}
           {% with phone=vo.vendor.store_phone|default:vo.vendor.phone %}{% if phone %}<a href="tel:{{ phone }}">{{ phone }}</a>{% endif %}{% endwith %}
@@ -28,7 +29,7 @@
     <ul class="an-items">
       {% for item in vo.items.all %}
       <li class="an-item">
-        <div><span class="an-item__name">{{ item.display_name }}</span>{% if item.variant_name %}<span class="an-item__sub d-block">{{ item.variant_name }}</span>{% endif %}</div>
+        <div><span class="an-item__name">{{ item.display_name }}</span>{% if item.variant_name %}<span class="an-item__sub d-block">{{ item|loc:"variant_name" }}</span>{% endif %}</div>
         <div class="an-item__price"><span class="an-item__qty">&times; {{ item.quantity }}</span></div>
       </li>
       {% endfor %}
@@ -56,7 +57,7 @@
       <h2 class="an-form__section">{% trans "Delivering to" %}</h2>
       <p class="mb-0">{{ masked.first_name }} &middot; {{ masked.city }}{% if masked.state %}, {{ masked.state }}{% endif %}
         {% if masked.phone %}<br><span class="text-muted small">{{ masked.phone }}</span>{% endif %}</p>
-      <div class="an-summary-row an-summary-row--total"><span>{% trans "Total (VAT included)" %}</span><span>AED {{ order.total_amount|floatformat:2 }}</span></div>
+      <div class="an-summary-row an-summary-row--total"><span>{% trans "Total (VAT included)" %}</span><span>{% aed %} {{ order.total_amount|floatformat:2 }}</span></div>
       <p class="small text-muted mb-0">{{ order.payment_method_display }}</p>
     </div>
   </section>

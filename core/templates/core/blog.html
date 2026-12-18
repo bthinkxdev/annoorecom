@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load storefront_tags %}
 
 {% block title %}{{ seo_title }}{% endblock %}
 
@@ -22,11 +23,11 @@
   <div class="an-blog">
     {% for blog in blogs %}
     <article class="an-post">
-      {% if blog.og_image %}<div class="an-post__media"><img src="{{ blog.og_image.url }}" alt="{{ blog.title }}" loading="lazy"></div>{% endif %}
+      {% if blog.og_image %}<div class="an-post__media"><img src="{{ blog.og_image.url }}" alt="{{ blog|loc:"title" }}" loading="lazy"></div>{% endif %}
       <div class="an-post__body">
-        <h2><a href="{{ blog.get_absolute_url }}">{{ blog.title }}</a></h2>
+        <h2><a href="{{ blog.get_absolute_url }}">{{ blog|loc:"title" }}</a></h2>
         <p class="an-post__date">{{ blog.publish_at|date:"j F Y" }}</p>
-        <p class="an-post__excerpt">{% if blog.excerpt %}{{ blog.excerpt }}{% else %}{{ blog.body|striptags|truncatewords:20 }}{% endif %}</p>
+        <p class="an-post__excerpt">{% if blog.excerpt %}{{ blog|loc:"excerpt" }}{% else %}{{ blog|loc:"body"|striptags|truncatewords:20 }}{% endif %}</p>
       </div>
     </article>
     {% endfor %}

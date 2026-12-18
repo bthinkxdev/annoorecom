@@ -1,5 +1,6 @@
 {% load i18n %}
 {% load static %}
+{% load storefront_tags %}
 {% if summary and summary.lines %}
 {% if error and not error_item_id %}
 <div class="alert alert-danger an-drawer__alert" role="alert">{{ error }}</div>
@@ -11,19 +12,19 @@
       <div class="an-line__thumb">
         {% with line.product.primary_images|first as primary_image %}
         {% if primary_image %}
-        <img src="{{ primary_image.image.url }}" alt="{{ line.product.name }}" loading="lazy">
+        <img src="{{ primary_image.image.url }}" alt="{{ line.product|loc:"name" }}" loading="lazy">
         {% else %}
-        <img src="{% static 'img/product-placeholder.svg' %}" alt="{{ line.product.name }}" loading="lazy">
+        <img src="{% static 'img/product-placeholder.svg' %}" alt="{{ line.product|loc:"name" }}" loading="lazy">
         {% endif %}
         {% endwith %}
       </div>
       <div class="an-line__info">
-        <a href="{% url 'catalog:pdp' slug=line.product.slug %}{% if line.variant %}?variant_id={{ line.variant.id }}{% endif %}" class="an-line__name">{{ line.product.name }}</a>
-        {% if line.variant %}<span class="an-line__variant">{{ line.variant.name }}</span>{% endif %}
+        <a href="{% url 'catalog:pdp' slug=line.product.slug %}{% if line.variant %}?variant_id={{ line.variant.id }}{% endif %}" class="an-line__name">{{ line.product|loc:"name" }}</a>
+        {% if line.variant %}<span class="an-line__variant">{{ line.variant|loc:"name" }}</span>{% endif %}
         {% if line.item.variant_updated_notice %}
-        <span class="an-line__err">The product variant has been updated. Please review your cart.</span>
+        <span class="an-line__err">{% trans "The product variant has been updated. Please review your cart." %}</span>
         {% endif %}
-        <span class="an-line__unit">{{ display_currency.symbol }} {{ line.unit_price_at_add }}</span>
+        <span class="an-line__unit">{{ display_currency|currency_symbol }} {{ line.unit_price_at_add }}</span>
         {% with max_stock=line.max_stock %}
         {% if line.is_unavailable %}
         <span class="an-line__err">{% trans "No longer available" %}</span>
@@ -64,10 +65,10 @@
 </div>
 <div class="an-drawer__foot">
   <dl class="an-sum__rows">
-    <div class="an-sum__row"><dt>{% trans "Products (excl. VAT)" %}</dt><dd>{{ display_currency.symbol }} {{ summary.subtotal }}</dd></div>
-    <div class="an-sum__row"><dt>{% trans "Delivery (excl. VAT)" %}</dt><dd>{{ display_currency.symbol }} {{ summary.delivery_charge }}</dd></div>
-    <div class="an-sum__row"><dt>{% trans "VAT" %}</dt><dd>{{ display_currency.symbol }} {{ summary.vat_total }}</dd></div>
-    <div class="an-sum__row an-sum__row--total"><dt>{% trans "Total" %}</dt><dd>{{ display_currency.symbol }} {{ summary.grand_total }}</dd></div>
+    <div class="an-sum__row"><dt>{% trans "Products (excl. VAT)" %}</dt><dd>{{ display_currency|currency_symbol }} {{ summary.subtotal }}</dd></div>
+    <div class="an-sum__row"><dt>{% trans "Delivery (excl. VAT)" %}</dt><dd>{{ display_currency|currency_symbol }} {{ summary.delivery_charge }}</dd></div>
+    <div class="an-sum__row"><dt>{% trans "VAT" %}</dt><dd>{{ display_currency|currency_symbol }} {{ summary.vat_total }}</dd></div>
+    <div class="an-sum__row an-sum__row--total"><dt>{% trans "Total" %}</dt><dd>{{ display_currency|currency_symbol }} {{ summary.grand_total }}</dd></div>
   </dl>
   <a href="{% url 'cart:page' %}" class="btn btn-outline-annoor">{% trans "View Cart" %}</a>
   {% if summary.has_stock_issues %}

@@ -19,6 +19,15 @@
       {% for e in form.subtitle.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>
     <div class="col-md-6">
+      <label class="form-label" for="{{ form.title_ar.id_for_label }}">Title in Arabic</label>{{ form.title_ar }}
+      <div class="form-text">{{ form.title_ar.help_text }}</div>
+      {% for e in form.title_ar.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="{{ form.subtitle_ar.id_for_label }}">Subtitle in Arabic</label>{{ form.subtitle_ar }}
+      {% for e in form.subtitle_ar.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
       <label class="form-label" for="{{ form.starts_at.id_for_label }}">Show from</label>{{ form.starts_at }}
       {% for e in form.starts_at.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>

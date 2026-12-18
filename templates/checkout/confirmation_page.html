@@ -48,23 +48,23 @@
       {% for vo in vendor_orders %}
       <div class="an-vsum">
         <div class="an-vsum__head">
-          <span class="an-vsum__store"><svg aria-hidden="true"><use href="#i-store"/></svg>{{ vo.vendor.store_name }}</span>
+          <span class="an-vsum__store"><svg aria-hidden="true"><use href="#i-store"/></svg>{{ vo.vendor|loc:"store_name" }}</span>
           <span class="an-vsum__ref">{{ vo.reference }}</span>
         </div>
         <ul class="an-confirm__items">
-          {% for item in vo.items.all %}<li><span>{{ item.display_name }}{% if item.variant_name %} ({{ item.variant_name }}){% endif %} &times; {{ item.quantity }}</span><span>AED {{ item.line_total }}</span></li>{% endfor %}
+          {% for item in vo.items.all %}<li><span>{{ item.display_name }}{% if item.variant_name %} ({{ item|loc:"variant_name" }}){% endif %} &times; {{ item.quantity }}</span><span>{% aed %} {{ item.line_total }}</span></li>{% endfor %}
         </ul>
         <dl class="an-sum__rows an-sum__rows--tight">
-          {% if vo.discount_total %}<div class="an-sum__row an-discount-row"><dt>{% trans "Coupon" %} {{ vo.coupon_code }}</dt><dd>&minus; AED {{ vo.discount_total }}</dd></div>{% endif %}
-          {% if vo.platform_discount %}<div class="an-sum__row an-discount-row"><dt>{% trans "Marketplace coupon" %}</dt><dd>&minus; AED {{ vo.platform_discount }}</dd></div>{% endif %}
-          <div class="an-sum__row an-sum__row--strong"><dt>{% trans "Delivery + VAT included" %}</dt><dd>AED {{ vo.amount_due }}</dd></div>
+          {% if vo.discount_total %}<div class="an-sum__row an-discount-row"><dt>{% trans "Coupon" %} {{ vo.coupon_code }}</dt><dd>&minus; {% aed %} {{ vo.discount_total }}</dd></div>{% endif %}
+          {% if vo.platform_discount %}<div class="an-sum__row an-discount-row"><dt>{% trans "Marketplace coupon" %}</dt><dd>&minus; {% aed %} {{ vo.platform_discount }}</dd></div>{% endif %}
+          <div class="an-sum__row an-sum__row--strong"><dt>{% trans "Delivery + VAT included" %}</dt><dd>{% aed %} {{ vo.amount_due }}</dd></div>
         </dl>
       </div>
       {% endfor %}
       {% if order.discount_total and order.coupon_code and not order.coupon_redemption.vendor_order_id %}
       <dl class="an-sum__rows an-sum__rows--tight mt-2">
-        <div class="an-sum__row an-discount-row"><dt>{% trans "Marketplace coupon" %} {{ order.coupon_code }}</dt><dd>&minus; AED {{ order.discount_total }}</dd></div>
-        <div class="an-sum__row an-sum__row--strong"><dt>{% trans "Total payable" %}</dt><dd>AED {{ order.total_amount }}</dd></div>
+        <div class="an-sum__row an-discount-row"><dt>{% trans "Marketplace coupon" %} {{ order.coupon_code }}</dt><dd>&minus; {% aed %} {{ order.discount_total }}</dd></div>
+        <div class="an-sum__row an-sum__row--strong"><dt>{% trans "Total payable" %}</dt><dd>{% aed %} {{ order.total_amount }}</dd></div>
       </dl>
       {% endif %}
       <p class="an-sum__note">{% if order.is_cash_on_delivery %}{% trans "Please keep the exact cash amount ready on delivery." %}{% else %}{% trans "Paid online. You have nothing to pay on delivery." %}{% endif %}</p>

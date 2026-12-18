@@ -2,7 +2,7 @@
 {% with display_variant=product.display_variant %}
 {% with eff_stock=product.effective_stock eff_thresh=product.effective_low_stock_threshold eff_price=product.display_price|default:product.effective_base_price eff_base=product.effective_base_price eff_mrp=product.effective_mrp %}
 {% with img_main=product.primary_images.0 img_hover=product.primary_images.1 %}
-<article class="an-card" data-product-id="{{ product.pk }}" data-product-name="{{ product.name }}"
+<article class="an-card" data-product-id="{{ product.pk }}" data-product-name="{{ product|loc:"name" }}"
   data-product-url="{% product_url product store %}"
   data-product-price="{% money_label eff_price display_currency %}"
   data-product-stock="{% if eff_stock <= 0 %}{% trans 'Out of Stock' %}{% elif eff_stock <= eff_thresh %}{% blocktrans with count=eff_stock %}Only {{ count }} left{% endblocktrans %}{% else %}{% trans 'In Stock' %}{% endif %}"
@@ -17,11 +17,11 @@
   <div class="an-card__media">
     <a href="{% product_url product store %}" tabindex="-1" aria-hidden="true">
       {% if img_main and img_main.image %}
-      <img src="{{ img_main.image.url }}" alt="{{ img_main.alt_text|default:product.name }}" width="400" height="200" loading="lazy"
+      <img src="{{ img_main.image.url }}" alt="{{ img_main|loc_alt:product }}" width="400" height="200" loading="lazy"
         onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}';">
       {% if img_hover and img_hover.image %}<img class="an-card__img-hover" src="{{ img_hover.image.url }}" alt="" width="400" height="200" loading="lazy">{% endif %}
       {% else %}
-      <img src="{% static 'img/product-placeholder.svg' %}" alt="{{ product.name }}" width="400" height="200" loading="lazy">
+      <img src="{% static 'img/product-placeholder.svg' %}" alt="{{ product|loc:"name" }}" width="400" height="200" loading="lazy">
       {% endif %}
     </a>
     <div class="an-card__tools">
@@ -40,13 +40,13 @@
   </div>
 
   <div class="an-card__body">
-    <h3 class="an-card__title"><a href="{% product_url product store %}">{{ product.name }}</a></h3>
+    <h3 class="an-card__title"><a href="{% product_url product store %}">{{ product|loc:"name" }}</a></h3>
     <div class="an-card__rating {% if not product.average_rating %}an-card__rating--none{% endif %}">
       {% if product.average_rating %}<svg aria-hidden="true"><use href="#i-star-fill"/></svg>{{ product.average_rating|floatformat:1 }}{% if product.review_count %} <small>({{ product.review_count }})</small>{% endif %}
       {% else %}{% trans "New" %}{% endif %}
     </div>
     {% if product.vendor_id %}
-    <div class="an-card__vendor"><svg aria-hidden="true"><use href="#i-store"/></svg><a href="{% url 'vendors:store-home' slug=product.vendor.slug %}">{{ product.vendor.store_name }}</a></div>
+    <div class="an-card__vendor"><svg aria-hidden="true"><use href="#i-store"/></svg><a href="{% url 'vendors:store-home' slug=product.vendor.slug %}">{{ product.vendor|loc:"store_name" }}</a></div>
     {% endif %}
     <div class="an-card__price {% if eff_mrp and eff_mrp > eff_base %}is-sale{% endif %}">
       <strong>{% money_label eff_price display_currency %}</strong>
@@ -66,7 +66,7 @@
     <div class="an-card__cta"><a href="{% url 'cart:page' %}" class="an-card__atc an-card__atc--in-cart jm-dynamic-view-cart"><span>{% trans "View Cart" %}</span></a></div>
     {% endif %}
   </div>
-  <a class="an-card__stretch" href="{% product_url product store %}" aria-label="{% blocktrans with name=product.name %}View {{ name }}{% endblocktrans %}"></a>
+  <a class="an-card__stretch" href="{% product_url product store %}" aria-label="{% blocktrans with name=product|loc:"name" %}View {{ name }}{% endblocktrans %}"></a>
 </article>
 {% endwith %}
 {% endwith %}

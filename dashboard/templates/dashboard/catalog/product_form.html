@@ -173,6 +173,7 @@
         <div class="card-body">
           <div class="row">
             <div class="col-12">{% include "dashboard/partials/_field.html" with field=form.name %}</div>
+            <div class="col-12">{% include "dashboard/partials/_field.html" with field=form.name_ar %}</div>
             <div class="col-md-4">{% include "dashboard/partials/_field.html" with field=form.sku %}</div>
             <div class="col-md-4">{% include "dashboard/partials/_field.html" with field=form.hsn_code %}</div>
             <div class="col-md-4">{% include "dashboard/partials/_field.html" with field=form.slug %}</div>
@@ -238,6 +239,8 @@
                   <td>
                     {{ vform.name }}
                     {% if vform.name.errors %}<div class="text-danger small mt-1">{{ vform.name.errors|join:", " }}</div>{% endif %}
+                    <div class="mt-1">{{ vform.name_ar }}</div>
+                    {% if vform.name_ar.errors %}<div class="text-danger small mt-1">{{ vform.name_ar.errors|join:", " }}</div>{% endif %}
                   </td>
                   <td>
                     {{ vform.base_price }}
@@ -288,7 +291,7 @@
                 {% endfor %}
               </td>
               <td>{{ variants.empty_form.variant_type }}</td>
-              <td>{{ variants.empty_form.name }}</td>
+              <td>{{ variants.empty_form.name }}<div class="mt-1">{{ variants.empty_form.name_ar }}</div></td>
               <td>{{ variants.empty_form.base_price }}</td>
               <td>{{ variants.empty_form.mrp }}</td>
               <td>{{ variants.empty_form.purchase_price }}</td>
@@ -346,6 +349,8 @@
                   <td>
                     {{ iform.alt_text }}
                     {% if iform.alt_text.errors %}<div class="text-danger small mt-1">{{ iform.alt_text.errors|join:", " }}</div>{% endif %}
+                    <div class="mt-1">{{ iform.alt_text_ar }}</div>
+                    {% if iform.alt_text_ar.errors %}<div class="text-danger small mt-1">{{ iform.alt_text_ar.errors|join:", " }}</div>{% endif %}
                   </td>
                   <td>
                     {{ iform.display_order }}
@@ -373,7 +378,7 @@
               <td class="d-none">{{ images.empty_form.id }}</td>
               <td><img src="" class="thumb d-none" data-img-preview alt=""></td>
               <td>{{ images.empty_form.image }}</td>
-              <td>{{ images.empty_form.alt_text }}</td>
+              <td>{{ images.empty_form.alt_text }}<div class="mt-1">{{ images.empty_form.alt_text_ar }}</div></td>
               <td>{{ images.empty_form.display_order }}</td>
               <td class="text-center">{{ images.empty_form.is_primary }}</td>
               <td class="text-center"><button type="button" class="btn btn-icon btn-sm btn-light text-danger"
@@ -417,12 +422,16 @@
                     {% if sform.name.errors %}
                     <div class="text-danger small mt-1">{{ sform.name.errors|join:", " }}</div>
                     {% endif %}
+                    <div class="mt-1">{{ sform.name_ar }}</div>
+                    {% if sform.name_ar.errors %}<div class="text-danger small mt-1">{{ sform.name_ar.errors|join:", " }}</div>{% endif %}
                   </td>
                   <td>
                     {{ sform.value }}
                     {% if sform.value.errors %}
                     <div class="text-danger small mt-1">{{ sform.value.errors|join:", " }}</div>
                     {% endif %}
+                    <div class="mt-1">{{ sform.value_ar }}</div>
+                    {% if sform.value_ar.errors %}<div class="text-danger small mt-1">{{ sform.value_ar.errors|join:", " }}</div>{% endif %}
                   </td>
                   <td>
                     {{ sform.display_order }}
@@ -447,8 +456,8 @@
                 {{ specifications.empty_form.id }}
                 {{ specifications.empty_form.DELETE }}
               </td>
-              <td>{{ specifications.empty_form.name }}</td>
-              <td>{{ specifications.empty_form.value }}</td>
+              <td>{{ specifications.empty_form.name }}<div class="mt-1">{{ specifications.empty_form.name_ar }}</div></td>
+              <td>{{ specifications.empty_form.value }}<div class="mt-1">{{ specifications.empty_form.value_ar }}</div></td>
               <td>{{ specifications.empty_form.display_order }}</td>
               <td class="text-center">
                 <button type="button" class="btn btn-icon btn-sm btn-light text-danger" data-row-remove>
@@ -546,6 +555,8 @@
           <div class="card-body">
             {% include "dashboard/partials/_field.html" with field=form.meta_title %}
             {% include "dashboard/partials/_field.html" with field=form.meta_description %}
+            {% include "dashboard/partials/_field.html" with field=form.meta_title_ar %}
+            {% include "dashboard/partials/_field.html" with field=form.meta_description_ar %}
             {% include "dashboard/partials/_field.html" with field=form.og_image %}
           </div>
         </div>

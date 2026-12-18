@@ -1,4 +1,5 @@
 {% load i18n catalog_tags %}
+{% load storefront_tags %}
 {# One filter panel: a sidebar card from lg up, the bottom-sheet offcanvas below (see plp_body.html). Brand/colour lists are refreshed out-of-band by product_grid.html. #}
 <form id="plp-filter-form" class="an-plp-filters" method="get" action="{{ request.path }}"
   hx-get="{{ request.path }}" hx-target="#product-grid" hx-swap="innerHTML" hx-indicator="#plp-shell"
@@ -23,14 +24,14 @@
       {% if active_category %}
       {% with root=active_category.parent|default:active_category %}
       <li><a href="{% url 'catalog:plp' %}">&larr; {% trans "All categories" %}</a></li>
-      {% if root.is_active %}<li><a href="{% url 'catalog:plp-category' category_slug=root.slug %}" class="{% if active_category.pk == root.pk %}is-active{% endif %}">{% blocktrans with name=root.name %}All {{ name }}{% endblocktrans %}</a></li>{% endif %}
+      {% if root.is_active %}<li><a href="{% url 'catalog:plp-category' category_slug=root.slug %}" class="{% if active_category.pk == root.pk %}is-active{% endif %}">{% blocktrans with name=root|loc:"name" %}All {{ name }}{% endblocktrans %}</a></li>{% endif %}
       {% for sub in subcategories %}
-      <li><a href="{% url 'catalog:plp-category' category_slug=sub.slug %}" class="{% if active_category.pk == sub.pk %}is-active{% endif %}">{{ sub.name }}</a></li>
+      <li><a href="{% url 'catalog:plp-category' category_slug=sub.slug %}" class="{% if active_category.pk == sub.pk %}is-active{% endif %}">{{ sub|loc:"name" }}</a></li>
       {% endfor %}
       {% endwith %}
       {% else %}
       {% for cat in categories %}
-      <li><a href="{% url 'catalog:plp-category' category_slug=cat.slug %}">{{ cat.name }}</a></li>
+      <li><a href="{% url 'catalog:plp-category' category_slug=cat.slug %}">{{ cat|loc:"name" }}</a></li>
       {% endfor %}
       {% endif %}
     </ul>

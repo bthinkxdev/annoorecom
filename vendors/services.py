@@ -412,7 +412,7 @@ def _generate_sku(vendor: Vendor) -> str:
 
 
 def create_quick_product(*, vendor: Vendor, actor, name: str, price, stock_quantity: int, images,
-                         mrp=None, category=None, sku: str = ""):
+                         mrp=None, category=None, sku: str = "", name_ar: str = ""):
     """
     One-step product creation: photos (the first is the cover), name, price and stock are all that is
     needed. SKU, slug, original price and category are filled in when not given (a product with no
@@ -425,14 +425,15 @@ def create_quick_product(*, vendor: Vendor, actor, name: str, price, stock_quant
         category, _ = Category.objects.get_or_create(slug="uncategorized", defaults={"name": "Uncategorized"})
     with transaction.atomic():
         product = Product.objects.create(
-            vendor=vendor, name=name, slug=_unique_product_slug(name), sku=sku or _generate_sku(vendor),
+            vendor=vendor, name=name, name_ar=name_ar, slug=_unique_product_slug(name), sku=sku or _generate_sku(vendor),
             category=category, base_price=price, mrp=mrp or price, purchase_price=Decimal("0"),
             stock_quantity=stock_quantity, created_by=actor, updated_by=actor,
             approval_status=initial_approval_status(vendor=vendor, actor=actor),
         )
         for position, image in enumerate(images):
             ProductImage.objects.create(
-                product=product, image=image, alt_text=name[:255], display_order=position, is_primary=position == 0
+                product=product, image=image, alt_text=name[:255], alt_text_ar=name_ar[:255],
+                display_order=position, is_primary=position == 0,
             )
     audit.record(category="product", action="product.created", obj=product, actor=actor,
                  changes={"vendor": vendor.store_name, "price": product.base_price, "stock": product.stock_quantity,
@@ -454,7 +455,8 @@ def save_product_photos(*, product, photos) -> None:
             photo.save(update_fields=["display_order", "is_primary", "updated_at"])
         else:
             ProductImage.objects.create(
-                product=product, image=photo, alt_text=product.name[:255], display_order=position, is_primary=position == 0
+                product=product, image=photo, alt_text=product.name[:255], alt_text_ar=product.name_ar[:255],
+                display_order=position, is_primary=position == 0,
             )
 
 

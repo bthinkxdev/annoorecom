@@ -2045,3 +2045,313 @@ msgstr[2] "بناءً على تقييمين"
 msgstr[3] "بناءً على %(counter)s تقييمات"
 msgstr[4] "بناءً على %(counter)s تقييمًا"
 msgstr[5] "بناءً على %(counter)s تقييم"
+
+msgid "%(n)s stars & up"
+msgstr "%(n)s نجوم فأكثر"
+
+msgid "%(name)s — buy online from Annoor."
+msgstr "%(name)s — اشتريه عبر الإنترنت من النور."
+
+msgid "AED %(min)s to %(max)s"
+msgstr "من %(min)s إلى %(max)s د.إ"
+
+msgid "From AED %(min)s"
+msgstr "ابتداءً من %(min)s د.إ"
+
+msgid "Up to AED %(max)s"
+msgstr "حتى %(max)s د.إ"
+
+msgid "Access denied | Annoor"
+msgstr "تعذّر الوصول | النور"
+
+msgid "Add one"
+msgstr "أضف عنوانًا"
+
+msgid "Back to home"
+msgstr "العودة إلى الرئيسية"
+
+msgid "Bestsellers"
+msgstr "الأكثر مبيعًا"
+
+msgid "Browse %(name)s — products from many vendors."
+msgstr "تصفّح %(name)s — منتجات من عدة بائعين."
+
+msgid "Browse Annoor — Shop many stores in one place."
+msgstr "تصفّح النور — تسوّق من عدة متاجر في مكان واحد."
+
+msgid "Browse products"
+msgstr "تصفّح المنتجات"
+
+msgid "Complete your order securely."
+msgstr "أتمم طلبك بأمان."
+
+msgid "Credit / Debit Card"
+msgstr "بطاقة ائتمان / خصم"
+
+msgid "Default address"
+msgstr "العنوان الافتراضي"
+
+msgid "Digit 5"
+msgstr "الرقم 5"
+
+msgid "Digit 6"
+msgstr "الرقم 6"
+
+msgid "Enter 6-Digit Code"
+msgstr "أدخل الرمز المكوّن من 6 أرقام"
+
+msgid "Enter the digits from the email."
+msgstr "أدخل الأرقام الواردة في البريد الإلكتروني."
+
+msgid ""
+"Enter your registered email address to receive a secure 6-digit password "
+"reset verification code"
+msgstr ""
+"أدخل بريدك الإلكتروني المسجّل لتصلك رسالة تحتوي على رمز تحقق آمن من 6 أرقام "
+"لإعادة تعيين كلمة المرور"
+
+msgid "If that address has an account, we've sent a 6-digit secure code to"
+msgstr "إذا كان لهذا العنوان حساب، فقد أرسلنا رمزًا آمنًا من 6 أرقام إلى"
+
+msgid "Marketplace coupon"
+msgstr "قسيمة السوق"
+
+msgid "New arrivals"
+msgstr "وصل حديثًا"
+
+msgid "No default address set."
+msgstr "لم يتم تحديد عنوان افتراضي."
+
+msgid ""
+"No homepage sections are currently enabled. Check back soon or browse our "
+"shop."
+msgstr ""
+"لا توجد أقسام مفعّلة في الصفحة الرئيسية حاليًا. عاود الزيارة قريبًا أو تصفّح"
+" متجرنا."
+
+msgid "No orders yet."
+msgstr "لا توجد طلبات بعد."
+
+msgid "Page not found | Annoor"
+msgstr "الصفحة غير موجودة | النور"
+
+msgid "Paid online. You have nothing to pay on delivery."
+msgstr "تم الدفع عبر الإنترنت. لا يوجد مبلغ مستحق عند التسليم."
+
+msgid "Passwords do not match."
+msgstr "كلمتا المرور غير متطابقتين."
+
+msgid "Pay and Place Order"
+msgstr "ادفع وأكمل الطلب"
+
+msgid "Pay by card or Cash on Delivery. Each store delivers its own items."
+msgstr "ادفع بالبطاقة أو نقدًا عند الاستلام. كل متجر يوصّل منتجاته بنفسه."
+
+msgid "Payment cancelled. You have not been charged."
+msgstr "تم إلغاء الدفع. لم يتم خصم أي مبلغ منك."
+
+msgid "Please choose a quantity between 1 and %(max)s."
+msgstr "يرجى اختيار كمية بين 1 و %(max)s."
+
+msgid "Please enter a valid email address with a complete domain."
+msgstr "يرجى إدخال بريد إلكتروني صحيح بنطاق كامل."
+
+msgid "Please enter a valid email address."
+msgstr "يرجى إدخال بريد إلكتروني صحيح."
+
+msgid "Please enter a valid, active email address."
+msgstr "يرجى إدخال بريد إلكتروني صحيح وفعّال."
+
+msgid "Please request a new code from the sign-in page."
+msgstr "يرجى طلب رمز جديد من صفحة تسجيل الدخول."
+
+msgid "Please wait a moment before requesting another code."
+msgstr "يرجى الانتظار قليلًا قبل طلب رمز آخر."
+
+msgid ""
+"Product price has been changed. Please review your order before proceeding."
+msgstr "تغيّر سعر أحد المنتجات. يرجى مراجعة طلبك قبل المتابعة."
+
+msgid "Recent orders"
+msgstr "الطلبات الأخيرة"
+
+msgid "Remove item"
+msgstr "إزالة المنتج"
+
+msgid "Search: %(q)s"
+msgstr "بحث: %(q)s"
+
+msgid "Shop All | Annoor"
+msgstr "تسوّق الكل | النور"
+
+msgid ""
+"That code has been used. Request a new one to try a different password."
+msgstr ""
+"تم استخدام هذا الرمز بالفعل. اطلب رمزًا جديدًا لتجربة كلمة مرور مختلفة."
+
+msgid "The code is incorrect or has expired."
+msgstr "الرمز غير صحيح أو انتهت صلاحيته."
+
+msgid ""
+"The full address is shown only on the device that placed the order or when "
+"signed in to its account."
+msgstr ""
+"يظهر العنوان الكامل فقط على الجهاز الذي أُجري منه الطلب أو عند تسجيل الدخول "
+"إلى حسابه."
+
+msgid ""
+"The link may be broken or the page may have been moved. Try the home page, "
+"or search for what you need."
+msgstr ""
+"قد يكون الرابط معطّلًا أو تم نقل الصفحة. جرّب الصفحة الرئيسية أو ابحث عمّا "
+"تحتاجه."
+
+msgid "The payment was not completed and you have not been charged."
+msgstr "لم تكتمل عملية الدفع ولم يتم خصم أي مبلغ منك."
+
+msgid ""
+"This account cannot sign in with an email code. Use the staff or vendor "
+"sign-in."
+msgstr ""
+"لا يمكن لهذا الحساب تسجيل الدخول برمز البريد الإلكتروني. استخدم تسجيل دخول "
+"الموظفين أو البائعين."
+
+msgid ""
+"This coupon has been used too many times from your connection. Remove it or "
+"sign in to continue."
+msgstr ""
+"تم استخدام هذه القسيمة مرات كثيرة من اتصالك. أزلها أو سجّل الدخول للمتابعة."
+
+msgid "This verification request is not valid."
+msgstr "طلب التحقق هذا غير صالح."
+
+msgid "Too many incorrect attempts. Please try again later."
+msgstr "محاولات خاطئة كثيرة. يرجى المحاولة لاحقًا."
+
+msgid "Too many incorrect attempts. Request a new code."
+msgstr "محاولات خاطئة كثيرة. اطلب رمزًا جديدًا."
+
+msgid "Too many payment attempts. Please wait a few minutes and try again."
+msgstr "محاولات دفع كثيرة. يرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى."
+
+msgid "Too many verification codes requested. Please try again later."
+msgstr "تم طلب رموز تحقق كثيرة. يرجى المحاولة لاحقًا."
+
+msgid "Unread notifications"
+msgstr "إشعارات غير مقروءة"
+
+msgid "Verified buyer"
+msgstr "مشترٍ موثّق"
+
+msgid "View all orders"
+msgstr "عرض جميع الطلبات"
+
+msgid ""
+"Visa, Mastercard, Apple Pay or Google Pay. You will pay on Stripe's secure "
+"page."
+msgstr ""
+"فيزا أو ماستركارد أو Apple Pay أو Google Pay. ستدفع على صفحة Stripe الآمنة."
+
+msgid ""
+"We are confirming your payment. You will get an email as soon as your order "
+"is placed; there is no need to pay again."
+msgstr ""
+"نقوم بتأكيد دفعتك. ستصلك رسالة بريد إلكتروني فور تسجيل طلبك، ولا حاجة للدفع "
+"مرة أخرى."
+
+msgid ""
+"We are still checking your last card payment. If you were charged, your "
+"order will appear and you will get an email; please wait before paying "
+"again."
+msgstr ""
+"ما زلنا نتحقق من آخر دفعة بالبطاقة. إذا تم خصم المبلغ فسيظهر طلبك وستصلك "
+"رسالة بريد إلكتروني؛ يرجى الانتظار قبل الدفع مرة أخرى."
+
+msgid ""
+"We are still checking your last card payment. Please wait a minute and try "
+"again."
+msgstr ""
+"ما زلنا نتحقق من آخر دفعة بالبطاقة. يرجى الانتظار دقيقة ثم المحاولة مرة "
+"أخرى."
+
+msgid "We could not find that page"
+msgstr "لم نتمكن من العثور على هذه الصفحة"
+
+msgid "We could not send the code right now. Please try again shortly."
+msgstr "تعذّر إرسال الرمز الآن. يرجى المحاولة بعد قليل."
+
+msgid "We've sent a 6-digit secure code to your email"
+msgstr "أرسلنا رمزًا آمنًا من 6 أرقام إلى بريدك الإلكتروني"
+
+msgid "Welcome back"
+msgstr "مرحبًا بعودتك"
+
+msgid "You do not have access to this page"
+msgstr "ليست لديك صلاحية الوصول إلى هذه الصفحة"
+
+msgid "Your Annoor Verification Code"
+msgstr "رمز التحقق الخاص بك من النور"
+
+msgid ""
+"Your account is not allowed to open this page. If you think this is a "
+"mistake, please contact support."
+msgstr ""
+"حسابك غير مخوّل بفتح هذه الصفحة. إذا كنت تعتقد أن هذا خطأ، يرجى التواصل مع "
+"الدعم."
+
+msgid ""
+"Your payment arrived, but we could no longer reserve your items. Your order "
+"was not placed and the full amount is being refunded to your card."
+msgstr ""
+"وصلت دفعتك، لكننا لم نعد قادرين على حجز منتجاتك. لم يتم تسجيل طلبك وسيتم رد "
+"المبلغ كاملًا إلى بطاقتك."
+
+msgid ""
+"Your verification code is: %(code)s. It is valid for %(minutes)d minutes. If"
+" you did not request it, ignore this email."
+msgstr ""
+"رمز التحقق الخاص بك: %(code)s. صالح لمدة %(minutes)d دقيقة. إذا لم تطلبه "
+"فتجاهل هذه الرسالة."
+
+msgid "Store"
+msgstr "المتجر"
+
+msgid "Security check"
+msgstr "التحقق الأمني"
+
+msgid "Offline | Annoor"
+msgstr "غير متصل | النور"
+
+msgid "You're offline"
+msgstr "أنت غير متصل بالإنترنت"
+
+msgid ""
+"Annoor needs a connection to browse products and place orders. Check your "
+"connection and try again."
+msgstr ""
+"يحتاج النور إلى اتصال بالإنترنت لتصفّح المنتجات وإتمام الطلبات. تحقّق من "
+"اتصالك وحاول مرة أخرى."
+
+msgid "Try again"
+msgstr "حاول مرة أخرى"
+
+msgid "The product variant has been updated. Please review your cart."
+msgstr "تم تحديث خيار المنتج. يرجى مراجعة سلتك."
+
+msgid "Something went wrong | Annoor"
+msgstr "حدث خطأ ما | النور"
+
+msgid "Something went wrong on our side"
+msgstr "حدث خطأ من جانبنا"
+
+msgid "We hit an unexpected problem. Please try again in a moment."
+msgstr "واجهنا مشكلة غير متوقعة. يرجى المحاولة مرة أخرى بعد قليل."
+
+msgid "%(n)s product"
+msgid_plural "%(n)s products"
+msgstr[0] "لا منتجات"
+msgstr[1] "منتج واحد"
+msgstr[2] "منتجان"
+msgstr[3] "%(n)s منتجات"
+msgstr[4] "%(n)s منتجًا"
+msgstr[5] "%(n)s منتج"

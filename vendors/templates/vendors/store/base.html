@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n static %}
+{% load storefront_tags %}
 
 {% block site_header %}
 <header class="an-sf">
@@ -14,8 +15,8 @@
   <div class="an-sf__main">
     <div class="container an-sf__main-inner">
       <a class="an-sf__brand" href="{% url 'vendors:store-home' slug=store.slug %}">
-        <span class="an-sf__logo">{% if store.logo %}<img src="{{ store.logo.url }}" alt="">{% else %}{{ store.store_name|slice:":1"|upper }}{% endif %}</span>
-        <span class="an-sf__name">{{ store.store_name }}</span>
+        <span class="an-sf__logo">{% if store.logo %}<img src="{{ store.logo.url }}" alt="">{% else %}{{ store|loc:"store_name"|slice:":1"|upper }}{% endif %}</span>
+        <span class="an-sf__name">{{ store|loc:"store_name" }}</span>
         {% include "includes/vendor_rating.html" with vendor=store %}
       </a>
       <form class="an-search an-sf__search" method="get" action="{% url 'vendors:store-home' slug=store.slug %}" role="search">
@@ -39,7 +40,7 @@
     <div class="container an-sf__nav-inner">
       <a href="{% url 'vendors:store-home' slug=store.slug %}" class="an-sf__link {% if not collection and not request.GET.q %}is-active{% endif %}">{% trans "All products" %}</a>
       {% for c in store.collections.all %}{% if c.is_active %}
-      <a href="{% url 'vendors:store-collection' slug=store.slug collection_slug=c.slug %}" class="an-sf__link {% if collection and collection.pk == c.pk %}is-active{% endif %}">{{ c.name }}</a>
+      <a href="{% url 'vendors:store-collection' slug=store.slug collection_slug=c.slug %}" class="an-sf__link {% if collection and collection.pk == c.pk %}is-active{% endif %}">{{ c|loc:"name" }}</a>
       {% endif %}{% endfor %}
     </div>
   </nav>
@@ -52,15 +53,15 @@
   <div class="container">
     <div class="an-sf-foot__grid">
       <div>
-        <h6>{{ store.store_name }}</h6>
-        {% if store.description %}<p>{{ store.description|truncatechars:220 }}</p>{% endif %}
+        <h6>{{ store|loc:"store_name" }}</h6>
+        {% if store.description %}<p>{{ store|loc:"description"|truncatechars:220 }}</p>{% endif %}
         {% if store.store_phone %}<a href="tel:{{ store.store_phone }}">{{ store.store_phone }}</a>{% endif %}
         {% if store.store_email %}<a href="mailto:{{ store.store_email }}">{{ store.store_email }}</a>{% endif %}
         {% if store.whatsapp_digits %}<a href="https://wa.me/{{ store.whatsapp_digits }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
       </div>
       <nav aria-label="{% trans 'Collections' %}">
         <h6>{% trans "Collections" %}</h6>
-        {% for c in store.collections.all %}{% if c.is_active %}<a href="{% url 'vendors:store-collection' slug=store.slug collection_slug=c.slug %}">{{ c.name }}</a>{% endif %}{% endfor %}
+        {% for c in store.collections.all %}{% if c.is_active %}<a href="{% url 'vendors:store-collection' slug=store.slug collection_slug=c.slug %}">{{ c|loc:"name" }}</a>{% endif %}{% endfor %}
       </nav>
       <nav aria-label="{% trans 'Help' %}">
         <h6>{% trans "Help" %}</h6>

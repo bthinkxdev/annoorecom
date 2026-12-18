@@ -1,9 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
+{% load i18n %}<!DOCTYPE html>
+{% get_current_language as LANG %}{% get_current_language_bidi as BIDI %}
+<html lang="{{ LANG }}" dir="{% if BIDI %}rtl{% else %}ltr{% endif %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Something went wrong | Annoor</title>
+  <title>{% trans "Something went wrong | Annoor" %}</title>
   <style>
     body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; background: #f5f7f9; color: #0f2a43; font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 13px; line-height: 1.5; text-align: center; }
     main { max-width: 440px; padding: 32px 28px; background: #fff; border: 1px solid #e3e9ed; border-radius: 14px; }
@@ -19,9 +20,9 @@
   <main>
     <div class="brand">AnNoor</div>
     <div class="code" aria-hidden="true">500</div>
-    <h1>Something went wrong on our side</h1>
-    <p>We hit an unexpected problem. Please try again in a moment.</p>
-    <a href="/">Back to home</a>
+    <h1>{% trans "Something went wrong on our side" %}</h1>
+    <p>{% trans "We hit an unexpected problem. Please try again in a moment." %}</p>
+    <a href="/">{% trans "Back to home" %}</a>
   </main>
 </body>
 </html>

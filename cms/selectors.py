@@ -10,8 +10,8 @@ HOMEPAGE_SECTIONS_CACHE_KEY = "cms:homepage_sections:active:v2"
 HOMEPAGE_SECTIONS_CACHE_TTL = 300
 
 
-PUBLISHED_POLICIES_CACHE_KEY = "cms:published_policies:v1"
-PUBLISHED_PAGES_CACHE_KEY = "cms:published_pages:v1"
+PUBLISHED_POLICIES_CACHE_KEY = "cms:published_policies:v2"
+PUBLISHED_PAGES_CACHE_KEY = "cms:published_pages:v2"
 SITE_LINKS_TTL = 300
 
 
@@ -65,6 +65,7 @@ def get_hero_slides() -> list[dict[str, Any]]:
                 "src": src,
                 "poster": slide.poster_src,
                 "title": slide.title,
+                "title_ar": slide.title_ar,
             }
         )
     return slides

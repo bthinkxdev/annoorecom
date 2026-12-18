@@ -1,10 +1,11 @@
 {% load i18n %}
+{% load storefront_tags %}
 <section class="container an-section" id="an-sec-{{ block.section.id }}" aria-labelledby="an-sec-{{ block.section.id }}-title">
   <div class="an-discover-head">
     <h2 id="an-sec-{{ block.section.id }}-title">{% trans block.title %}</h2>
     <div class="an-tabs" role="tablist" aria-label="{% trans 'Product categories' %}">
       <button type="button" class="an-tab is-active" role="tab" aria-selected="true" hx-get="{% url 'cms:discover' %}" hx-target="#an-discover-{{ block.section.id }}" hx-swap="innerHTML" hx-indicator="#an-discover-{{ block.section.id }}">{% trans "All" %}</button>
-      {% for cat in block.tabs %}<button type="button" class="an-tab" role="tab" aria-selected="false" hx-get="{% url 'cms:discover' %}?category={{ cat.slug }}" hx-target="#an-discover-{{ block.section.id }}" hx-swap="innerHTML" hx-indicator="#an-discover-{{ block.section.id }}">{{ cat.name }}</button>{% endfor %}
+      {% for cat in block.tabs %}<button type="button" class="an-tab" role="tab" aria-selected="false" hx-get="{% url 'cms:discover' %}?category={{ cat.slug }}" hx-target="#an-discover-{{ block.section.id }}" hx-swap="innerHTML" hx-indicator="#an-discover-{{ block.section.id }}">{{ cat|loc:"name" }}</button>{% endfor %}
     </div>
     {% if block.view_all_url %}<a class="an-link-all" href="{{ block.view_all_url }}">{% trans "View All Products" %} <svg width="13" height="13" class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>{% endif %}
   </div>

@@ -446,6 +446,18 @@ class QuickAddProductTests(TestCase):
         self.assertRedirects(r, f"{url}?vendor={self.vendor.pk}")
 
 
+class QuickAddArabicNameTests(TestCase):
+    def test_the_arabic_name_is_stored_on_the_product_and_its_photos(self):
+        vendor = make_vendor(slug="ar-add", approval_mode="auto")
+        self.client.force_login(vendor.user)
+        self.client.post(reverse("vendors:portal-product-create"), {
+            "name": "Oud Box", "name_ar": "صندوق عود", "price": "20", "stock_quantity": "3", "image": png(),
+        })
+        product = Product.objects.get(name="Oud Box")
+        self.assertEqual(product.name_ar, "صندوق عود")
+        self.assertEqual(product.images.get().alt_text_ar, "صندوق عود")
+
+
 class QuickEditProductTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_superuser("root", "root@example.com", GOOD_PW)
@@ -465,6 +477,13 @@ class QuickEditProductTests(TestCase):
         r = self.client.post(url or self.url, data)
         self.product.refresh_from_db()
         return r
+
+    def test_the_arabic_name_is_saved_and_can_be_changed_or_cleared(self):
+        self.save(name_ar="صندوق عود")
+        self.assertEqual(self.product.name_ar, "صندوق عود")
+        self.assertEqual(self.client.get(self.url).context["form"].initial["name_ar"], "صندوق عود")
+        self.save(name_ar="")
+        self.assertEqual(self.product.name_ar, "")
 
     def test_opens_the_same_screen_filled_in(self):
         r = self.client.get(self.url)

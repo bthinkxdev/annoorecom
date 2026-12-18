@@ -1,4 +1,5 @@
 {% load i18n %}
+{% load storefront_tags %}
 <section class="container" aria-label="{% trans 'Promotions' %}">
   <div class="an-hero-grid">
     {% if block.hero_slides %}
@@ -9,11 +10,11 @@
           {% if slide.type == 'video' %}
           <video class="an-hero__media" autoplay muted loop playsinline preload="metadata" {% if slide.poster %}poster="{{ slide.poster }}"{% endif %}><source src="{{ slide.src }}"></video>
           {% else %}
-          <img src="{{ slide.src }}" class="an-hero__media" alt="{{ slide.title|default:'AnNoor' }}" {% if forloop.first %}fetchpriority="high" loading="eager"{% else %}loading="lazy"{% endif %}>
+          <img src="{{ slide.src }}" class="an-hero__media" alt="{{ slide|loc:"title"|default:'AnNoor' }}" {% if forloop.first %}fetchpriority="high" loading="eager"{% else %}loading="lazy"{% endif %}>
           {% endif %}
           <div class="an-hero__shade"></div>
           <div class="an-hero__copy">
-            <h2 class="an-hero__title">{{ slide.title|default:"AnNoor" }}</h2>
+            <h2 class="an-hero__title">{{ slide|loc:"title"|default:"AnNoor" }}</h2>
             <a href="{% url 'catalog:plp' %}" class="an-hero__cta">{% trans "Explore Marketplace" %}<svg width="14" height="14" class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
           </div>
         </div>
@@ -40,10 +41,10 @@
     <div class="an-promos">
       {% for cat in block.promo_categories %}
       <a href="{% url 'catalog:plp-category' category_slug=cat.slug %}" class="an-promo an-promo--{{ forloop.counter }}">
-        <strong>{{ cat.name }}</strong>
-        <small>{% if cat.description %}{{ cat.description|truncatechars:34 }}{% else %}{% trans "Shop now" %}{% endif %}</small>
+        <strong>{{ cat|loc:"name" }}</strong>
+        <small>{% if cat.description %}{{ cat|loc:"description"|truncatechars:34 }}{% else %}{% trans "Shop now" %}{% endif %}</small>
         <span class="an-promo__go"><svg class="an-flip" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
-        {% if cat.icon_image %}<img class="an-promo__img" src="{{ cat.icon_image.url }}" alt="" loading="lazy">{% else %}<span class="an-promo__glyph" aria-hidden="true">{{ cat.name|slice:":1"|upper }}</span>{% endif %}
+        {% if cat.icon_image %}<img class="an-promo__img" src="{{ cat.icon_image.url }}" alt="" loading="lazy">{% else %}<span class="an-promo__glyph" aria-hidden="true">{{ cat|loc:"name"|slice:":1"|upper }}</span>{% endif %}
       </a>
       {% endfor %}
     </div>

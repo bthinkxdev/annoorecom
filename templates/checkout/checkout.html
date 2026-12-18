@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n static %}
+{% load storefront_tags %}
 
 {% block title %}{% trans "Checkout" %} | Annoor{% endblock %}
 
@@ -152,8 +153,8 @@
             {% for vq in quote.vendors %}
             <li>
               <svg aria-hidden="true"><use href="#i-truck"/></svg>
-              <span class="an-delivery__name">{{ vq.vendor.store_name }}<small>{% trans "Ships separately" %}</small></span>
-              <span class="an-delivery__fee">{% if vq.delivery_gross == 0 %}<span class="an-chip an-chip--ok">{% trans "Free" %}</span>{% else %}{{ display_currency.symbol|default:"AED" }} {{ vq.delivery_gross }}{% endif %}</span>
+              <span class="an-delivery__name">{{ vq.vendor|loc:"store_name" }}<small>{% trans "Ships separately" %}</small></span>
+              <span class="an-delivery__fee">{% if vq.delivery_gross == 0 %}<span class="an-chip an-chip--ok">{% trans "Free" %}</span>{% else %}{{ display_currency|currency_symbol|default:"AED" }} {{ vq.delivery_gross }}{% endif %}</span>
             </li>
             {% endfor %}
           </ul>
@@ -200,7 +201,7 @@
         {% for vq in quote.vendors %}
         <div class="an-vsum">
           <div class="an-vsum__head">
-            <a href="{{ vq.vendor.get_absolute_url }}"><svg aria-hidden="true"><use href="#i-store"/></svg>{{ vq.vendor.store_name }}</a>
+            <a href="{{ vq.vendor.get_absolute_url }}"><svg aria-hidden="true"><use href="#i-store"/></svg>{{ vq.vendor|loc:"store_name" }}</a>
             <span class="an-chip">{{ vq.lines|length }}</span>
           </div>
           {% for ql in vq.lines %}
@@ -211,10 +212,10 @@
               {% endwith %}
             </div>
             <div class="an-vsum__info">
-              <span class="an-vsum__name">{{ ql.product.name }}</span>
-              {% if ql.variant %}<span class="an-vsum__variant">{{ ql.variant.name }}</span>{% endif %}
-              <span class="an-vendor-line">{% trans "Sold by" %} {{ vq.vendor.store_name }}{% if vq.vendor.place %} &middot; {{ vq.vendor.place }}{% endif %}</span>
-              <span class="an-vsum__price">{{ display_currency.symbol|default:"AED" }} {{ ql.net }}</span>
+              <span class="an-vsum__name">{{ ql.product|loc:"name" }}</span>
+              {% if ql.variant %}<span class="an-vsum__variant">{{ ql.variant|loc:"name" }}</span>{% endif %}
+              <span class="an-vendor-line">{% trans "Sold by" %} {{ vq.vendor|loc:"store_name" }}{% if vq.vendor.place %} &middot; {{ vq.vendor.place }}{% endif %}</span>
+              <span class="an-vsum__price">{{ display_currency|currency_symbol|default:"AED" }} {{ ql.net }}</span>
             </div>
             {% if is_buy_now %}
   <div class="an-vsum__qty-controls">
@@ -265,11 +266,11 @@
         {% include "checkout/partials/coupon_box.html" with next="checkout" %}
 
         <dl class="an-sum__rows">
-          <div class="an-sum__row"><dt>{% trans "Products (excl. VAT)" %}</dt><dd>AED {{ summary.subtotal }}</dd></div>
-          {% if summary.discount_total %}<div class="an-sum__row an-discount-row"><dt>{% trans "Coupon discount (incl. VAT)" %}</dt><dd>&minus; AED {{ summary.discount_total }}</dd></div>{% endif %}
-          <div class="an-sum__row"><dt>{% trans "Delivery (excl. VAT)" %}</dt><dd>AED {{ summary.delivery_charge }}</dd></div>
-          <div class="an-sum__row"><dt>{% trans "VAT" %}</dt><dd>AED {{ summary.vat_total }}</dd></div>
-          <div class="an-sum__row an-sum__row--total"><dt>{% trans "Total payable" %}</dt><dd>AED {{ summary.grand_total }}</dd></div>
+          <div class="an-sum__row"><dt>{% trans "Products (excl. VAT)" %}</dt><dd>{% aed %} {{ summary.subtotal }}</dd></div>
+          {% if summary.discount_total %}<div class="an-sum__row an-discount-row"><dt>{% trans "Coupon discount (incl. VAT)" %}</dt><dd>&minus; {% aed %} {{ summary.discount_total }}</dd></div>{% endif %}
+          <div class="an-sum__row"><dt>{% trans "Delivery (excl. VAT)" %}</dt><dd>{% aed %} {{ summary.delivery_charge }}</dd></div>
+          <div class="an-sum__row"><dt>{% trans "VAT" %}</dt><dd>{% aed %} {{ summary.vat_total }}</dd></div>
+          <div class="an-sum__row an-sum__row--total"><dt>{% trans "Total payable" %}</dt><dd>{% aed %} {{ summary.grand_total }}</dd></div>
         </dl>
         <p class="an-sum__note">{% trans "VAT is included in the total above." %}</p>
 
@@ -291,7 +292,7 @@
 {# Mobile: fixed place-order bar (the bottom navigation is hidden on this page) #}
 {% if summary.lines and not shortages and not summary.has_stock_issues %}
 <div class="an-checkout-bar">
-  <div><small>{% trans "Total payable" %}</small><strong>AED {{ summary.grand_total }}</strong></div>
+  <div><small>{% trans "Total payable" %}</small><strong>{% aed %} {{ summary.grand_total }}</strong></div>
   <button type="submit" form="checkout-form" data-place-order class="btn btn-annoor"><span data-label-cod="{% trans 'Place Order (COD)' %}" data-label-stripe="{% trans 'Pay and Place Order' %}">{% if selected_gateway_key == 'stripe' %}{% trans "Pay and Place Order" %}{% else %}{% trans "Place Order (COD)" %}{% endif %}</span></button>
 </div>
 {% endif %}

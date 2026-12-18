@@ -12,3 +12,4 @@ django-debug-toolbar>=4.4.0
 locust>=2.29.0
 bandit>=1.7
 pip-audit>=2.7
+polib>=1.2,<2   # compiles locale/ar/LC_MESSAGES/django.po into django.mo (no GNU gettext needed)

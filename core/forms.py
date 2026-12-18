@@ -7,6 +7,20 @@ from django import forms
 from core.models import Currency
 
 
+class ArabicFieldsMixin:
+    """Mark every ``<field>_ar`` input as right-to-left Arabic text and explain what it is for."""
+
+    ARABIC_HELP = "Shown instead of the English text when a customer browses in Arabic. Leave empty to show the English."
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, field in self.fields.items():
+            if name.endswith("_ar"):
+                field.widget.attrs.update({"dir": "rtl", "lang": "ar"})
+                field.widget.attrs.setdefault("placeholder", "Arabic (optional)")
+                field.help_text = field.help_text or self.ARABIC_HELP
+
+
 class CurrencyAdminForm(forms.ModelForm):
     """Admin form for Currency with uppercase code normalization."""
 

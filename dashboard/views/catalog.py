@@ -420,7 +420,7 @@ def _render_quick_product_form(request, product=None, *, portal_vendor=None):
             product = create_quick_product(
                 vendor=portal_vendor or data["vendor"], actor=request.user, name=data["name"], price=data["price"],
                 stock_quantity=data["stock_quantity"], images=data["image"], mrp=data["mrp"],
-                category=data["category"], sku=data["sku"],
+                category=data["category"], sku=data["sku"], name_ar=data["name_ar"],
             )
             if product.approval_status == "pending":
                 messages.success(request, f"'{product.name}' added and sent for approval.")
@@ -434,11 +434,12 @@ def _render_quick_product_form(request, product=None, *, portal_vendor=None):
 
         previous = _snapshot_product(product)
         product.name = data["name"]
+        product.name_ar = data["name_ar"]
         product.category = data["category"] or product.category
         product.sku = data["sku"] or product.sku
         if not portal:
             product.vendor = data["vendor"]
-        fields = ["name", "category", "sku", "vendor", "updated_by", "approval_status", "rejection_reason", "updated_at"]
+        fields = ["name", "name_ar", "category", "sku", "vendor", "updated_by", "approval_status", "rejection_reason", "updated_at"]
         if not form.has_variants:
             product.base_price = data["price"]
             product.mrp = data["mrp"] or data["price"]
@@ -464,7 +465,7 @@ def _render_quick_product_form(request, product=None, *, portal_vendor=None):
         "stock_was": stock_was,
         "existing_photos": [{"id": photo.pk, "url": photo.image.url} for photo in form.existing_photos],
         "needs_review": editing and portal and portal_vendor.requires_manual_product_approval,
-        "optional_fields": [form[name] for name in ("category", "mrp", "sku") if name in form.fields],
+        "optional_fields": [form[name] for name in ("name_ar", "category", "mrp", "sku") if name in form.fields],
         "advanced_url": (
             reverse(f"{namespace}:{prefix}-update-advanced", args=[product.pk]) if editing
             else None if portal else reverse("dashboard:product-create-advanced")

@@ -8,9 +8,33 @@ from django import template
 from django.utils.translation import gettext
 from django.utils.html import json_script
 
-from core import meta_pixel
+from core import i18n, meta_pixel
 
 register = template.Library()
+
+
+@register.filter
+def loc(obj, field: str) -> str:
+    """``{{ product|loc:"name" }}``: the Arabic text while browsing in Arabic (if entered), else English."""
+    return i18n.localized(obj, field)
+
+
+@register.filter
+def loc_alt(image, product) -> str:
+    """Alt text of a product photo in the active language, falling back to the product's name."""
+    return i18n.localized(image, "alt_text") or i18n.localized(product, "name")
+
+
+@register.filter
+def currency_symbol(currency) -> str:
+    """Symbol of a Currency (or a plain symbol string) in the active language: AED becomes د.إ in Arabic."""
+    return i18n.currency_symbol(getattr(currency, "symbol", currency) or "")
+
+
+@register.simple_tag
+def aed() -> str:
+    """The dirham sign in the active language, for amounts that are always in AED."""
+    return i18n.currency_symbol("AED")
 
 
 @register.filter
@@ -101,6 +125,6 @@ def meta_pixel_events(context) -> str:
 @register.simple_tag
 def money_label(amount, currency) -> str:
     """Format amount with currency symbol for templates."""
-    symbol = getattr(currency, "symbol", "")
+    symbol = i18n.currency_symbol(getattr(currency, "symbol", ""))
     value = in_display_currency(amount, currency)
     return f"{symbol} {value}".strip()

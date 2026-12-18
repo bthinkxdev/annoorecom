@@ -18,6 +18,7 @@ from catalog.home_selectors import get_products_by_rule
 from catalog.selectors import get_category_tree
 from cms.homepage_registry import REGISTRY, SectionSpec, spec_for
 from cms.selectors import get_hero_slides
+from core.i18n import localized
 from vendors.selectors import get_popular_collections, get_stores_by_rule
 
 EAGER_SECTIONS = 30         # sections rendered in the first response
@@ -75,8 +76,8 @@ def resolve_section(section: dict[str, Any], request: HttpRequest, seen: set[int
     ctx: dict[str, Any] = {
         "section": section,
         "spec": spec,
-        "title": section.get("title") or spec.default_title,
-        "subtitle": section.get("subtitle") or "",
+        "title": localized(section, "title") or spec.default_title,
+        "subtitle": localized(section, "subtitle"),
         "view_all_url": section.get("view_all_url") or spec.default_view_all,
         "layout": section.get("layout") or "grid",
         "desktop_banner": section.get("desktop_banner") or "",

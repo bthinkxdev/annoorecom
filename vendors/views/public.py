@@ -42,7 +42,7 @@ def stores_directory(request: HttpRequest) -> HttpResponse:
         .order_by(*STORE_SORTS[sort], "pk")
     )
     if query:
-        stores = stores.filter(Q(store_name__icontains=query) | Q(description__icontains=query))
+        stores = stores.filter(Q(store_name__icontains=query) | Q(store_name_ar__icontains=query) | Q(description__icontains=query) | Q(description_ar__icontains=query))
     paginator = Paginator(stores, STORES_PAGE_SIZE)
     page_obj = paginator.get_page(request.GET.get("page"))
     return render(

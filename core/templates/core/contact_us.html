@@ -37,7 +37,7 @@
           {{ form.message }}
         </div>
 
-        {% include "shared/image_captcha.html" with scope="contact" field_id="image_captcha_contact" label="Security check" captcha_bust=captcha_bust %}
+        {% include "shared/image_captcha.html" with scope="contact" field_id="image_captcha_contact" label=_("Security check") captcha_bust=captcha_bust %}
 
         <button type="submit" class="btn btn-annoor">{% trans "Send message" %}</button>
       </form>

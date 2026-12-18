@@ -1,11 +1,12 @@
 {% load i18n static catalog_tags %}
+{% load storefront_tags %}
 <div class="an-gal">
   <div class="an-gal__stage" data-bs-toggle="modal" data-bs-target="#pdpGalleryModal">
     {% with primary=product.images.first %}
     {% if primary %}
-    <img id="main-pdp-image" class="an-gal__image" src="{{ primary.image.url }}" alt="{{ primary.alt_text|default:product.name }}" width="800" height="800" fetchpriority="high">
+    <img id="main-pdp-image" class="an-gal__image" src="{{ primary.image.url }}" alt="{{ primary|loc_alt:product }}" width="800" height="800" fetchpriority="high">
     {% else %}
-    <img id="main-pdp-image" class="an-gal__image" src="{% static 'img/product-placeholder.svg' %}" alt="{{ product.name }}" width="800" height="800">
+    <img id="main-pdp-image" class="an-gal__image" src="{% static 'img/product-placeholder.svg' %}" alt="{{ product|loc:"name" }}" width="800" height="800">
     {% endif %}
     {% endwith %}
     <span class="an-card__badge an-gal__badge" data-pdp-discount {% if not price_data.discount_percent %}hidden{% endif %}>{% if price_data.discount_percent %}-{{ price_data.discount_percent }}%{% endif %}</span>
@@ -43,7 +44,7 @@
         <div class="carousel-inner">
           {% for image in product.images.all %}
           <div class="carousel-item {% if forloop.first %}active{% endif %}">
-            <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:product.name }}">
+            <img src="{{ image.image.url }}" alt="{{ image|loc_alt:product }}">
           </div>
           {% endfor %}
         </div>

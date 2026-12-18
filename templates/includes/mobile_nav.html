@@ -1,4 +1,5 @@
 {% load i18n %}
+{% load storefront_tags %}
 {# App-style fixed bottom navigation: Home / Categories / Stores / Orders / Account #}
 <nav class="an-mnav d-lg-none" aria-label="{% trans 'Mobile navigation' %}">
   <a href="{% url 'cms:homepage' %}" class="an-mnav__item {% if request.resolver_match.url_name == 'homepage' %}is-active{% endif %}"><svg aria-hidden="true"><use href="#i-home"/></svg><span>{% trans "Home" %}</span></a>
@@ -15,7 +16,7 @@
   </div>
   <div class="offcanvas-body p-0">
     {% for cat in category_tree %}
-    <a href="{% url 'catalog:plp-category' category_slug=cat.slug %}" class="an-sheet__row {% if request.resolver_match.kwargs.category_slug == cat.slug %}is-active{% endif %}">{{ cat.name }}<svg width="16" height="16" class="an-flip" aria-hidden="true"><use href="#i-chev-right"/></svg></a>
+    <a href="{% url 'catalog:plp-category' category_slug=cat.slug %}" class="an-sheet__row {% if request.resolver_match.kwargs.category_slug == cat.slug %}is-active{% endif %}">{{ cat|loc:"name" }}<svg width="16" height="16" class="an-flip" aria-hidden="true"><use href="#i-chev-right"/></svg></a>
     {% endfor %}
     <a href="{% url 'catalog:plp' %}?deals=1" class="an-sheet__row">{% trans "Deals" %}<svg width="16" height="16" class="an-flip" aria-hidden="true"><use href="#i-chev-right"/></svg></a>
     <a href="{% url 'catalog:plp' %}" class="an-sheet__row an-sheet__row--all">{% trans "Shop All Products" %}<svg width="16" height="16" class="an-flip" aria-hidden="true"><use href="#i-chev-right"/></svg></a>

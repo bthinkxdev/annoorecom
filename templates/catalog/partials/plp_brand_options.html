@@ -1,7 +1,8 @@
+{% load storefront_tags %}
 {% for brand in brand_options %}
-<label class="an-check" data-plp-brand-name="{{ brand.name|lower }}">
+<label class="an-check" data-plp-brand-name="{{ brand.name|lower }} {{ brand.name_ar }}">
   <input type="checkbox" name="brand" value="{{ brand.pk }}" {% if brand.pk in filters.brand_ids %}checked{% endif %}>
-  <span class="an-check__label">{{ brand.name }}</span>
+  <span class="an-check__label">{{ brand|loc:"name" }}</span>
   <span class="an-check__count">({{ brand.count }})</span>
 </label>
 {% endfor %}
