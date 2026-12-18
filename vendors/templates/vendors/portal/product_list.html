@@ -13,14 +13,14 @@
   <thead class="table-light"><tr><th>Product</th><th>SKU</th><th class="text-end">Price</th><th class="text-end">Stock</th><th>Visibility</th><th>Approval</th><th>Active</th><th class="text-end">Actions</th></tr></thead>
   <tbody>
   {% for p in objects %}
-  <tr>
-    <td>{{ p.name }}</td><td>{{ p.sku }}</td><td class="text-end">{{ p.base_price|floatformat:2 }}</td><td class="text-end">{{ p.stock_quantity }}</td>
+  <tr class="row-link position-relative">
+    <td><a class="stretched-link text-reset" href="{% url 'vendors:portal-product-update' p.pk %}">{{ p.name }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td><td>{{ p.sku }}</td><td class="text-end">{{ p.base_price|floatformat:2 }}</td><td class="text-end">{{ p.stock_quantity }}</td>
     <td>{% if p.is_store_visible %}<span class="badge bg-light text-dark border">Store</span>{% endif %} {% if p.is_marketplace_visible %}<span class="badge bg-light text-dark border">Marketplace</span>{% endif %}</td>
     <td><span class="badge {{ p.approval_status|order_status_badge }}">{{ p.get_approval_status_display }}</span>{% if p.rejection_reason %}<div class="small text-danger">{{ p.rejection_reason }}</div>{% endif %}</td>
     <td>{% if p.is_active %}Yes{% else %}No{% endif %}</td>
     <td class="text-end">
-      <a href="{% url 'vendors:portal-product-update' p.pk %}" class="btn btn-sm btn-light"><i class="ti ti-edit"></i></a>
-      <form method="post" action="{% url 'vendors:portal-product-toggle' p.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-light" title="Activate / deactivate"><i class="ti ti-power"></i></button></form>
+      <a href="{% url 'vendors:portal-product-update' p.pk %}" class="btn btn-sm btn-light position-relative z-2" title="Edit"><i class="ti ti-edit"></i></a>
+      <form method="post" action="{% url 'vendors:portal-product-toggle' p.pk %}" class="d-inline position-relative z-2">{% csrf_token %}<button class="btn btn-sm btn-light" title="Activate / deactivate"><i class="ti ti-power"></i></button></form>
     </td>
   </tr>
   {% empty %}<tr><td colspan="8" class="text-center text-secondary py-5">No products yet.</td></tr>{% endfor %}

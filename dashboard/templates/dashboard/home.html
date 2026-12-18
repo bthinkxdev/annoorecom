@@ -144,10 +144,10 @@
       </div>
       <div class="card-body p-0">
         {% for p in top_products %}
-        <div class="list-row">
+        <div class="list-row position-relative">
           {% if p.image %}<img src="{{ p.image }}" class="thumb" alt="">{% else %}<span class="thumb thumb-fallback">{{ p.name|first|upper }}</span>{% endif %}
           <div class="list-main">
-            <p class="list-title">{{ p.name }}</p>
+            <p class="list-title"><a class="stretched-link text-reset" href="{% url 'dashboard:product-update' p.id %}">{{ p.name }}</a></p>
             <p class="list-meta">{{ currency_symbol }} {{ p.revenue|floatformat:0 }} · {{ p.units }} sold</p>
           </div>
           <span class="share-badge">{{ p.share }}%</span>
@@ -167,10 +167,10 @@
       </div>
       <div class="card-body p-0">
         {% for prod in low_stock %}
-        <div class="list-row">
+        <div class="list-row position-relative">
           {% if prod.image %}<img src="{{ prod.image }}" class="thumb" alt="">{% else %}<span class="thumb thumb-fallback">{{ prod.name|first|upper }}</span>{% endif %}
           <div class="list-main">
-            <p class="list-title">{{ prod.name }}</p>
+            <p class="list-title"><a class="stretched-link text-reset" href="{% url 'dashboard:product-update' prod.id %}">{{ prod.name }}</a></p>
             <p class="list-meta">SKU: {{ prod.sku }}</p>
           </div>
           <div class="text-end">
@@ -193,10 +193,10 @@
       </div>
       <div class="card-body p-0">
         {% for order in recent_orders %}
-        <div class="list-row">
+        <div class="list-row position-relative">
           <span class="thumb thumb-fallback">{{ order.customer_profile|default:"G"|stringformat:"s"|first|upper }}</span>
           <div class="list-main">
-            <a href="{% url 'dashboard:order-detail' order.pk %}" class="list-title link">{{ order.order_number }}</a>
+            <a href="{% url 'dashboard:order-detail' order.pk %}" class="list-title link stretched-link">{{ order.order_number }}</a>
             <p class="list-meta">{{ order.customer_profile|default:"Guest" }} · {{ currency_symbol }} {{ order.total_amount|floatformat:0 }}</p>
           </div>
           <span class="pill {{ order.order_status|status_pill }}">{{ order.get_order_status_display }}</span>

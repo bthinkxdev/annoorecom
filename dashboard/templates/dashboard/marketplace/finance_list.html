@@ -7,7 +7,7 @@
 <p class="small text-secondary mb-0">Customer payments (card and Cash on Delivery) are collected by the marketplace; vendors are paid out manually here.</p></div></div>
 <div class="card table-responsive"><table class="table mb-0 align-middle">
   <thead class="table-light"><tr><th>Vendor</th><th>Status</th><th class="text-end">Outstanding (AED)</th><th></th></tr></thead>
-  <tbody>{% for v, balance in rows %}<tr><td>{{ v.store_name }}</td><td>{{ v.get_status_display }}</td><td class="text-end fw-semibold">{{ balance|floatformat:2 }}</td>
-    <td class="text-end"><a href="{% url 'dashboard:finance-vendor' v.pk %}" class="btn btn-sm btn-primary">Open / settle</a></td></tr>
+  <tbody>{% for v, balance in rows %}<tr class="row-link position-relative"><td><a class="stretched-link text-reset" href="{% url 'dashboard:finance-vendor' v.pk %}">{{ v.store_name }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td><td>{{ v.get_status_display }}</td><td class="text-end fw-semibold">{{ balance|floatformat:2 }}</td>
+    <td class="text-end"><a href="{% url 'dashboard:finance-vendor' v.pk %}" class="btn btn-sm btn-primary position-relative z-2">Open / settle</a></td></tr>
   {% empty %}<tr><td colspan="4" class="text-center text-secondary py-5">No vendors.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

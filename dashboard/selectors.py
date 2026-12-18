@@ -167,6 +167,7 @@ def get_top_products(*, limit: int = 5) -> list[dict[str, Any]]:
         product = product_map.get(r["product_id"])
         result.append(
             {
+                "id": r["product_id"],
                 "name": r["product__name"],
                 "units": r["total_units"],
                 "revenue": r["total_revenue"],
@@ -188,6 +189,7 @@ def get_low_stock_products(*, limit: int = 5) -> list[dict[str, Any]]:
     )
     return [
         {
+            "id": p.pk,
             "name": p.name,
             "sku": p.sku,
             "stock": p.stock_quantity,

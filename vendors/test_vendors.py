@@ -704,6 +704,26 @@ class PortalIsolationTests(TestCase):
         self.assertIn(f'class="stretched-link" href="{detail}"', html)
         self.assertNotIn("ti-eye", html)
 
+    def test_portal_lists_open_the_record_on_tap_and_keep_their_buttons(self):
+        from catalog.models import Collection
+
+        collection = Collection.objects.create(vendor=self.a, name="Row link set", slug="row-link-set")
+        row = '<tr class="row-link position-relative">'
+        html = self.client.get(reverse("vendors:portal-products")).content.decode()
+        update = reverse("vendors:portal-product-update", kwargs={"pk": self.pa.pk})
+        self.assertIn(row, html)
+        self.assertIn(f'<a class="stretched-link text-reset" href="{update}">', html)
+        self.assertIn('class="d-inline position-relative z-2"', html)
+        self.assertIn('class="btn btn-sm btn-light position-relative z-2" title="Edit"', html)
+        html = self.client.get(reverse("vendors:portal-collections")).content.decode()
+        edit = reverse("vendors:portal-collection-update", kwargs={"pk": collection.pk})
+        self.assertIn(row, html)
+        self.assertIn(f'<a class="stretched-link text-reset" href="{edit}">', html)
+        self.assertIn('class="d-inline position-relative z-2"', html)
+        html = self.client.get(reverse("vendors:portal-home")).content.decode()
+        self.assertIn(row, html)
+        self.assertIn(f'<a class="stretched-link" href="{reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_a.pk})}">', html)
+
     def test_other_vendors_order_and_product_are_404(self):
         self.assertEqual(self.client.get(reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_b.pk})).status_code, 404)
         self.assertEqual(self.client.post(reverse("vendors:portal-order-transition", kwargs={"pk": self.vo_b.pk}), {"new_status": "confirmed"}).status_code, 404)

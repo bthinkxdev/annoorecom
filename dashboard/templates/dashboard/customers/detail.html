@@ -39,8 +39,8 @@
           <thead class="table-light"><tr><th>Order #</th><th>Status</th><th>Total</th><th>Placed</th></tr></thead>
           <tbody>
             {% for order in orders %}
-            <tr>
-              <td><a href="{% url 'dashboard:order-detail' order.pk %}">{{ order.order_number }}</a></td>
+            <tr class="row-link position-relative">
+              <td><a class="stretched-link" href="{% url 'dashboard:order-detail' order.pk %}">{{ order.order_number }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td>
               <td><span class="badge bg-primary-subtle text-primary">{{ order.get_order_status_display }}</span></td>
               <td>{{ order.total_amount|floatformat:2 }}</td>
               <td>{{ order.created_at|date:"M d, Y" }}</td>

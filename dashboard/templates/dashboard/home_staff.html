@@ -12,7 +12,7 @@
 {% if recent_orders %}
 <div class="card"><div class="card-header bg-transparent"><h3 class="h5 mb-0">Recent orders</h3></div>
   <div class="table-responsive"><table class="table mb-0"><thead class="table-light"><tr><th>Order</th><th>Customer</th><th>Status</th><th>Placed</th></tr></thead><tbody>
-    {% for o in recent_orders %}<tr><td><a href="{% url 'dashboard:order-detail' o.pk %}">{{ o.order_number }}</a></td><td>{{ o.customer_display_name }}</td>
+    {% for o in recent_orders %}<tr class="row-link position-relative"><td><a class="stretched-link" href="{% url 'dashboard:order-detail' o.pk %}">{{ o.order_number }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td><td>{{ o.customer_display_name }}</td>
       <td><span class="badge {{ o.order_status|order_status_badge }}">{{ o.get_order_status_display }}</span></td><td>{{ o.created_at|date:"d M H:i" }}</td></tr>{% endfor %}
   </tbody></table></div></div>
 {% endif %}

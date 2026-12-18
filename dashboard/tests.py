@@ -491,3 +491,80 @@ class OrderListRowLinkTests(TestCase):
         self.assertIn(reverse("dashboard:order-invoice", args=[order.pk]), html)
         self.assertRegex(html, r'class="[^"]*order-checkbox position-relative z-2[^"]*"')
         self.assertRegex(html, r'class="btn btn-sm btn-light position-relative z-2"[^>]*title="Invoice"')
+
+
+class RowLinkListTests(TestCase):
+    """Admin lists open a record by tapping its row; the buttons and switches inside a row keep working on their own."""
+
+    ROW = '<tr class="row-link position-relative">'
+
+    def setUp(self):
+        from catalog.models import Brand
+        from vendors.testing import make_cart, make_product, make_vendor, place_cod_order
+
+        self.vendor = make_vendor(slug="rl-list-v")
+        self.product = make_product(self.vendor)
+        self.brand = Brand.objects.create(name="RL Brand", slug="rl-brand")
+        self.order = place_cod_order(make_cart([(self.product, 1)]))
+        self.admin = User.objects.create_superuser("rl-list-admin", "rl-list-admin@example.com", "testpass12345")
+        self.client.force_login(self.admin)
+
+    def _html(self, name, *args):
+        return self.client.get(reverse(name, args=args)).content.decode()
+
+    def test_vendors_list_opens_the_vendor_and_keeps_the_edit_button(self):
+        html = self._html("dashboard:vendor-list")
+        detail = reverse("dashboard:vendor-detail", args=[self.vendor.pk])
+        self.assertIn(self.ROW, html)
+        self.assertEqual(html.count(f'href="{detail}"'), 1)
+        self.assertIn(f'href="{detail}" class="fw-semibold stretched-link"', html)
+        self.assertNotIn("ti-eye", html)
+        self.assertRegex(html, r'class="btn btn-sm btn-light position-relative z-2" title="Edit" href="[^"]+/edit/"')
+
+    def test_generic_lists_open_the_edit_page_and_keep_edit_and_delete(self):
+        html = self._html("dashboard:brand-list")
+        edit = reverse("dashboard:brand-update", args=[self.brand.pk])
+        self.assertIn(self.ROW, html)
+        self.assertIn(f'<a class="stretched-link text-reset" href="{edit}">', html)
+        self.assertNotIn("ti-eye", html)
+        self.assertRegex(html, r'title="Edit"')
+        self.assertRegex(html, r'text-danger position-relative z-2" title="Delete"')
+
+    def test_product_list_opens_the_product_and_lifts_the_switch_and_buttons(self):
+        html = self._html("dashboard:product-list")
+        edit = reverse("dashboard:product-update", args=[self.product.pk])
+        self.assertIn(self.ROW, html)
+        self.assertIn(f'<a class="stretched-link text-reset" href="{edit}">', html)
+        self.assertIn("d-inline-flex align-items-center position-relative z-2", html)
+        self.assertRegex(html, r'btn-light position-relative z-2" title="Edit"')
+
+    def test_staff_list_opens_the_staff_member_and_lifts_deactivate(self):
+        html = self._html("dashboard:staff-list")
+        edit = reverse("dashboard:staff-update", args=[self.admin.pk])
+        self.assertIn(self.ROW, html)
+        self.assertIn(f'<a class="stretched-link text-reset" href="{edit}">', html)
+        self.assertIn('class="d-inline position-relative z-2"', html)
+
+    def test_order_tables_elsewhere_open_the_order(self):
+        order_url = reverse("dashboard:order-detail", args=[self.order.pk])
+        vo = self.order.vendor_orders.get(vendor=self.vendor)
+        html = self._html("dashboard:vendor-detail", self.vendor.pk)
+        self.assertIn(self.ROW, html)
+        self.assertIn(f'<a class="stretched-link" href="{order_url}">', html)
+        # the admin home is a stack of cards, not a table: recent orders, top sellers and low stock open their record
+        home = self._html("dashboard:home")
+        self.assertIn(f'href="{order_url}" class="list-title link stretched-link"', home)
+        self.assertIn('class="list-row position-relative"', home)
+        self.assertNotIn(">Open</a>", self._html("dashboard:vendor-detail", self.vendor.pk))
+        self.assertIn(f'<a class="stretched-link text-reset" href="{reverse("dashboard:finance-vendor", args=[self.vendor.pk])}">', self._html("dashboard:finance-list"))
+        self.assertIn(vo.reference, self._html("dashboard:vendor-detail", self.vendor.pk))
+
+    def test_home_cards_link_products_by_id(self):
+        from dashboard import selectors
+
+        self.product.stock_quantity = 1
+        self.product.low_stock_threshold = 5
+        self.product.save()
+        (low,) = [p for p in selectors.get_low_stock_products() if p["id"] == self.product.pk]
+        self.assertEqual(low["name"], self.product.name)
+        self.assertIn(f'href="{reverse("dashboard:product-update", args=[self.product.pk])}"', self._html("dashboard:home"))

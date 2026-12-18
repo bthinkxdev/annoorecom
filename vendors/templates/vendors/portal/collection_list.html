@@ -8,10 +8,10 @@
   <thead class="table-light"><tr><th>Name</th><th class="text-center">Products</th><th>Order</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
   <tbody>
   {% for c in collections %}
-  <tr><td><a href="{% url 'vendors:portal-collection-update' c.pk %}">{{ c.name }}</a></td><td class="text-center">{{ c.product_count }}</td><td>{{ c.display_order }}</td>
+  <tr class="row-link position-relative"><td><a class="stretched-link text-reset" href="{% url 'vendors:portal-collection-update' c.pk %}">{{ c.name }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td><td class="text-center">{{ c.product_count }}</td><td>{{ c.display_order }}</td>
     <td>{% if c.is_active %}<span class="badge bg-success-subtle text-success">Visible</span>{% else %}<span class="badge bg-secondary-subtle text-secondary">Hidden</span>{% endif %}</td>
-    <td class="text-end"><a href="{% url 'vendors:portal-collection-update' c.pk %}" class="btn btn-sm btn-light"><i class="ti ti-edit"></i></a>
-      <form method="post" action="{% url 'vendors:portal-collection-delete' c.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-light text-danger" onclick="return confirm('Delete this collection? Products are kept.');"><i class="ti ti-trash"></i></button></form></td></tr>
+    <td class="text-end"><a href="{% url 'vendors:portal-collection-update' c.pk %}" class="btn btn-sm btn-light position-relative z-2" title="Edit"><i class="ti ti-edit"></i></a>
+      <form method="post" action="{% url 'vendors:portal-collection-delete' c.pk %}" class="d-inline position-relative z-2">{% csrf_token %}<button class="btn btn-sm btn-light text-danger" onclick="return confirm('Delete this collection? Products are kept.');"><i class="ti ti-trash"></i></button></form></td></tr>
   {% empty %}<tr><td colspan="5" class="text-center text-secondary py-5">No collections yet. Create your first one.</td></tr>{% endfor %}
   </tbody></table></div>
 {% endblock %}
