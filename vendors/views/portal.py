@@ -99,9 +99,9 @@ def portal_home(request: HttpRequest) -> HttpResponse:
         product_count=products.count(),
         pending_products=products.filter(approval_status=ApprovalStatus.PENDING).count(),
         low_stock_products=sorted(
-            [(p.name, p.stock_quantity) for p in products.filter(variants__isnull=True, stock_quantity__lte=5)]
-            + [(f"{v.product.name} \u2014 {v.name}", v.stock_quantity) for v in ProductVariant.objects.filter(product__vendor=vendor, stock_quantity__lte=5).select_related("product")],
-            key=lambda x: x[1],
+            [(p.pk, p.name, p.stock_quantity) for p in products.filter(variants__isnull=True, stock_quantity__lte=5)]
+            + [(v.product_id, f"{v.product.name} \u2014 {v.name}", v.stock_quantity) for v in ProductVariant.objects.filter(product__vendor=vendor, stock_quantity__lte=5).select_related("product")],
+            key=lambda x: x[2],
         )[:5],
         top_products=(
             OrderItem.objects.filter(vendor_order__vendor=vendor)

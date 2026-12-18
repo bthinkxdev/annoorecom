@@ -53,7 +53,7 @@
       <div class="card-header bg-transparent"><h3 class="h5 mb-0">Top selling products</h3></div>
       <div class="table-responsive"><table class="table mb-0 align-middle">
         <thead class="table-light"><tr><th>Product</th><th class="text-end">Sold</th><th class="text-end">Revenue (AED)</th></tr></thead>
-        <tbody>{% for p in top_products %}<tr><td>{{ p.product__name }}</td><td class="text-end">{{ p.units }}</td><td class="text-end">{{ p.revenue|floatformat:2 }}</td></tr>
+        <tbody>{% for p in top_products %}<tr class="row-link position-relative"><td><a class="stretched-link text-reset" href="{% url 'vendors:portal-product-update' p.product_id %}">{{ p.product__name }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td><td class="text-end">{{ p.units }}</td><td class="text-end">{{ p.revenue|floatformat:2 }}</td></tr>
         {% empty %}<tr><td colspan="3" class="text-center text-secondary py-4">No sales data yet.</td></tr>{% endfor %}</tbody>
       </table></div>
     </div>
@@ -63,7 +63,7 @@
       <div class="card-header bg-transparent d-flex justify-content-between align-items-center"><h3 class="h5 mb-0">Low stock products</h3><a href="{% url 'vendors:portal-inventory' %}" class="btn btn-sm btn-primary">Inventory</a></div>
       <div class="table-responsive"><table class="table mb-0 align-middle">
         <thead class="table-light"><tr><th>Product</th><th class="text-end">In stock</th></tr></thead>
-        <tbody>{% for name, qty in low_stock_products %}<tr><td>{{ name }}</td><td class="text-end">{{ qty }}</td></tr>
+        <tbody>{% for product_id, name, qty in low_stock_products %}<tr class="row-link position-relative"><td><a class="stretched-link text-reset" href="{% url 'vendors:portal-product-update' product_id %}">{{ name }}</a><i class="ti ti-chevron-right row-link-chevron" aria-hidden="true"></i></td><td class="text-end">{{ qty }}</td></tr>
         {% empty %}<tr><td colspan="2" class="text-center text-secondary py-4">All products well stocked.</td></tr>{% endfor %}</tbody>
       </table></div>
     </div>

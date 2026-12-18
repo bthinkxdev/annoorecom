@@ -729,6 +729,14 @@ class PortalIsolationTests(TestCase):
         self.assertIn('<tr class="row-link position-relative">', html)
         self.assertIn(f'<a class="stretched-link" href="{reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_a.pk})}">', html)
 
+    def test_home_top_selling_and_low_stock_cards_open_the_product(self):
+        self.pa.stock_quantity = 2
+        self.pa.save(update_fields=["stock_quantity"])
+        html = self.client.get(reverse("vendors:portal-home")).content.decode()
+        update = reverse("vendors:portal-product-update", kwargs={"pk": self.pa.pk})
+        self.assertEqual(html.count(f'<a class="stretched-link text-reset" href="{update}">'), 2)  # once in each card
+        self.assertNotIn(reverse("vendors:portal-product-update", kwargs={"pk": self.pb.pk}), html)
+
     def test_other_vendors_order_and_product_are_404(self):
         self.assertEqual(self.client.get(reverse("vendors:portal-order-detail", kwargs={"pk": self.vo_b.pk})).status_code, 404)
         self.assertEqual(self.client.post(reverse("vendors:portal-order-transition", kwargs={"pk": self.vo_b.pk}), {"new_status": "confirmed"}).status_code, 404)
